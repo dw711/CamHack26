@@ -393,3 +393,18 @@ describe('anti-farming', () => {
     expect(h.s.ratings.filter((r) => r.kind === 'gear').map((r) => r.rating)).toEqual(['PERFECT', 'MISS']);
   });
 });
+
+describe('road sections', () => {
+  it('alternates straights and bends, with one marker per bend', () => {
+    const r = generateRoute(7);
+    const kinds = r.chunks.slice(2, 16).map((c) => Math.sign(c.curvature));
+    // Within a bend the direction never flips chunk to chunk.
+    for (let i = 1; i < kinds.length; i++) if (kinds[i] !== 0 && kinds[i - 1] !== 0) expect(kinds[i]).toBe(kinds[i - 1]);
+    // Every marker sits 30 m before the first chunk of a bend.
+    for (const m of r.markers) {
+      const i = Math.round((m.z + 30) / 100);
+      expect(r.chunks[i].curvature).not.toBe(0);
+      expect(r.chunks[i - 1].curvature).toBe(0);
+    }
+  });
+});

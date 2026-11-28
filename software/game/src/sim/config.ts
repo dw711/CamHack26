@@ -76,6 +76,9 @@ export const CONFIG = {
   roadHalfWidth: 3.5, // two lanes, centre line at x = 0, UK: drive in the left lane (x < 0)
   carHalfWidth: 0.9,
   verge: 7,
+  // Road shape: straight and curve sections alternate, in 100 m chunks.
+  straightSectionChunks: [1, 2] as const, // a straight lasts 100-200 m. More = calmer road
+  curveSectionChunks: [1, 2] as const, // a bend lasts 100-200 m, one direction and radius. More = longer bends
   offRoadDrag: 0.6, // fraction of speed lost per second with wheels off the road
 
   // Health.

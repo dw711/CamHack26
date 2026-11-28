@@ -31,18 +31,29 @@ export function generateRoute(seed: number, length: number = CONFIG.routeLengthM
   const obstacles: Obstacle[] = [];
   let id = 1;
 
+  // The road alternates straight sections and curve sections (ported from the MANI build).
+  // A curve keeps one radius and one direction for its whole length, so it reads as a real
+  // bend instead of the road wiggling every 100 m, and it gets one corner marker, not one per chunk.
+  const randInt = ([lo, hi]: readonly [number, number]) => lo + Math.floor(r() * (hi - lo + 1));
+  let sectionLeft = 0;
+  let sectionIsCurve = true; // flips first, so the road starts with a straight section
+  let sectionCurvature = 0;
+
   // Extra chunks past home so the road doesn't end in the fog.
   const total = Math.ceil(length / CHUNK_M) + 3;
   for (let i = 0; i < total; i++) {
     const start = i * CHUNK_M;
     let curvature = 0;
     if (i >= STRAIGHT_START && start < length) {
-      const p = r();
-      if (p > 0.4) {
-        const mag = 0.003 + r() * 0.004;
-        curvature = p > 0.7 ? mag : -mag;
-        markers.push({ z: Math.max(0, start - 30), dir: curvature > 0 ? -1 : 1 });
+      if (sectionLeft <= 0) {
+        sectionIsCurve = !sectionIsCurve;
+        sectionLeft = randInt(sectionIsCurve ? CONFIG.curveSectionChunks : CONFIG.straightSectionChunks);
+        const mag = 0.003 + r() * 0.004; // 1/m: radius 143-333 m
+        sectionCurvature = sectionIsCurve ? (r() < 0.5 ? mag : -mag) : 0;
+        if (sectionIsCurve) markers.push({ z: Math.max(0, start - 30), dir: sectionCurvature > 0 ? -1 : 1 });
       }
+      curvature = sectionCurvature;
+      sectionLeft--;
     }
     chunks.push({ start, length: CHUNK_M, curvature });
 
