@@ -13,6 +13,7 @@ export class Effects {
   private vignette: HTMLDivElement;
   private tint: HTMLDivElement;
   private hitFlash: HTMLDivElement;
+  private lightning: HTMLDivElement;
   private crashFade: HTMLDivElement;
   private caption: HTMLDivElement;
   private tear: HTMLCanvasElement;
@@ -40,9 +41,12 @@ export class Effects {
     this.crashFade = layer('crashfade');
     this.caption = layer('caption');
     this.hitFlash = layer('hitflash');
+    this.lightning = layer('lightning');
   }
 
-  update(s: GameState, now: number): void {
+  /** lightning: 0..1 flash brightness from the scene (World.fx.flash). */
+  update(s: GameState, now: number, lightning = 0): void {
+    this.lightning.style.opacity = (0.55 * lightning).toFixed(3);
     const d = drunkenness(s.sync);
     const fx = effectLevels(d);
     const bright = this.projector ? ' brightness(1.45) contrast(1.15)' : '';

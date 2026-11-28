@@ -194,7 +194,7 @@ function frame(now: number): void {
   relay?.publishDrunk(state.phase === 'playing' || state.phase === 'paused' ? drunkenness(state.sync) : 0, now);
   if (relay && world.scenery !== sentScenery) relay.publishScenery((sentScenery = world.scenery)); // the radio plays XMAS FM in the snow
   if (relay && !sound.ambienceMuted !== sentRainOn) relay.publishRain((sentRainOn = !sound.ambienceMuted));
-  effects.update(state, now);
+  effects.update(state, now, world.fx.flash);
   hud.setVisible(state.phase === 'playing' || state.phase === 'paused');
   tutorial.update(state, now);
   hud.update(state, world.fx, now, fps, state.mode === 'tutorial' ? tutorial.wanted() : []);

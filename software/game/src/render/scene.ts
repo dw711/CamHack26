@@ -68,9 +68,16 @@ export function hazardLabel(cause: string, scenery: Scenery): string {
 }
 
 const SAMPLE_M = 2;
-// Lightning flash: lasts FLASH_MS, dark between FLASH_PATTERN[0] and [1] ms for a double flicker.
-const FLASH_MS = 200;
-const FLASH_PATTERN = [70, 115];
+const FLASH_SKY = new THREE.Color(0xe2ecf2);
+// Lightning: a full-brightness strike, a short dip, a second flicker, then a fade. 0..1 over FLASH_MS.
+const FLASH_MS = 380;
+function flashLevel(t: number): number {
+  if (t < 0 || t >= FLASH_MS) return 0;
+  if (t < 90) return 1;
+  if (t < 140) return 0.2;
+  if (t < 260) return 0.8;
+  return 0.8 * (1 - (t - 260) / (FLASH_MS - 260));
+}
 
 /** Road centreline: position and heading every 2 m, integrated from chunk curvature. */
 class Centreline {
@@ -152,6 +159,7 @@ const basic = (color: number, opacity = 1) =>
 
 export interface RenderFx {
   flashUntil: number;
+  flash: number; // 0..1 lightning brightness right now (scene light and the screen overlay)
   thunderIn: number | null; // seconds until the rumble, shown by the HUD
   thunderAt: number | null; // ms when the rumble starts, for the audio
 }
@@ -190,7 +198,7 @@ export class World {
   private homecoming = new Homecoming();
   private cockpitParts: THREE.Object3D[] = [];
   private inertia = { ready: false, last: 0, yaw: 0, roll: 0, pitch: 0, prevYaw: 0, prevSpeed: 0 };
-  readonly fx: RenderFx = { flashUntil: 0, thunderIn: null, thunderAt: null };
+  readonly fx: RenderFx = { flashUntil: 0, flash: 0, thunderIn: null, thunderAt: null };
 
   constructor(canvas: HTMLCanvasElement) {
     // preserveDrawingBuffer so the HUD can copy strips for the screen-tear effect.
@@ -663,15 +671,12 @@ export class World {
     this.fog.density = (0.014 + 0.035 * fx.storm) * this.look.fogMul;
     this.updateRain(fx.storm, car.speed);
     this.updateLightning(now, d);
-    // Lightning: a bright strike, a short dark gap, then a second flicker (FLASH_PATTERN).
-    const since = now - (this.fx.flashUntil - FLASH_MS);
-    const flash = now < this.fx.flashUntil && !(since > FLASH_PATTERN[0] && since < FLASH_PATTERN[1]);
-    this.hemi.intensity = flash ? 10 : 1.1;
-    if (flash) this.fog.density *= 0.45; // the flash lights up the distance
+    const flash = (this.fx.flash = flashLevel(now - (this.fx.flashUntil - FLASH_MS)));
+    this.hemi.intensity = 1.1 + 11 * flash;
+    this.fog.density *= 1 - 0.6 * flash; // the flash lights up the distance
     // Sky and fog change together, so the horizon never shows a seam, even in a flash.
-    const skyHex = flash ? 0xc6d6de : this.look.fog;
-    (this.scene.background as THREE.Color).setHex(skyHex);
-    this.fog.color.setHex(skyHex);
+    const sky = (this.scene.background as THREE.Color).setHex(this.look.fog).lerp(FLASH_SKY, flash);
+    this.fog.color.copy(sky);
 
     if (onSet) this.fog.density = 0.02; // the set is small: keep the storm, lose the thick fog
     this.horizon.position.set(this.rig.position.x, 0, this.rig.position.z);

@@ -24,6 +24,7 @@ html, body { margin: 0; height: 100%; background: var(--night); overflow: hidden
 #game, .tear { image-rendering: pixelated; }
 .vignette { background: radial-gradient(ellipse 58% 52% at 50% 42%, transparent var(--hole, 40%), rgba(0, 0, 0, 0.95) 100%); }
 .tint { background: #7a5a1e; mix-blend-mode: soft-light; }
+.lightning { background: #e4eeff; mix-blend-mode: screen; opacity: 0; }
 .hitflash { background: radial-gradient(ellipse at 50% 50%, transparent 35%, rgba(255, 40, 30, 0.9) 100%); opacity: 0; }
 .scanlines { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 4px); }
 
