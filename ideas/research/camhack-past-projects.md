@@ -28,7 +28,7 @@ The recap does not say these placed. They are only highlighted as examples.
 
 ## CamHack 2024
 
-Source: https://cam-hack-2024.devpost.com/ and its project gallery (read 2026-11-28, all 27 project pages). Raw data: `hackathons/scout/2026-11-28-camhack/projects-2024.all.json`.
+Source: https://cam-hack-2024.devpost.com/ and its project gallery (read 2026-11-28, all 27 project pages). Raw data: `scout-2026-11-28/projects-2024.all.json`.
 
 ### Event context
 - 2–3 Nov 2024, 32 hours, £1,500 in prizes.

@@ -4,7 +4,7 @@ Scout run with the `solo-hackathon` skill (stage 02). Data is in `projects-2024.
 
 **Sources**
 - CamHack 2024: https://cam-hack-2024.devpost.com/ (Nov 2–3, 2024, 32 h, £1,500 prizes). Theme: "revealed on the day", not stated on Devpost. 7 winners read in full, plus their 6 repos.
-- CamHack 2025: https://cam-hack-2025.devpost.com/. Theme **"Unintended Behaviour"**, £1,900+ prizes. 42 projects read. **No project is marked as a winner on Devpost.** The overall winner comes from the CUCaTS recap instead: https://cucats.org/blog/camhack ("CamHack 2025 Recap", 2 Nov 2025, summarised in `../../../camhack-2025-projects.md`).
+- CamHack 2025: https://cam-hack-2025.devpost.com/. Theme **"Unintended Behaviour"**, £1,900+ prizes. 42 projects read. **No project is marked as a winner on Devpost.** The overall winner comes from the CUCaTS recap instead: https://cucats.org/blog/camhack ("CamHack 2025 Recap", 2 Nov 2025, summarised in `../camhack-past-projects.md`).
 - CamHack 2026 (this event): https://camhack.org. Nov 28–29, Cambridge Guildhall. Winners announced Sun 29 Nov 18:00.
 
 ## Judging criteria (2024 Devpost page; 2025 not stated)
@@ -74,7 +74,7 @@ What the 2025 winner shows:
 - **Popular vote:** the most immersive, *crafted* experience, with hand-made art and voice acting.
 - **AI track (CUAI):** LLM agents in a game.
 
-## Copy into our ideas (`ideas.md`)
+## Copy into our ideas (`../../echo-ideas.md`)
 1. **Execution is 50%. It has to work live.** Prioritise the never-cut core of Alibi or Subtext and get it running end to end by the midpoint. Polish comes after.
 2. **Take the theme literally and make it funny.** Winners leaned all the way into the theme and the joke. Alibi (clocks that are actually out of sync, played as a game) and Phase (Echo latency as music) fit what CamHack rewards better than a serious productivity tool like Prelude.
 3. **Put a physical object on the table.** A duck won Funniest. Echos plus an Echo Show on the table is a strength, so make them part of the stage.
