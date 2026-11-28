@@ -15,7 +15,12 @@ export function nextDrunkSend(lastSent: number | null, lastAt: number, d: number
 }
 
 /** Connects to the topic. Returns publishDrunk, to call every frame. */
-export function startRelay(topic: string, onScenery: (scenery: string) => void, onHome: () => void): (d: number, now: number) => void {
+export interface Relay {
+  publishDrunk: (d: number, now: number) => void; // call every frame; throttled
+  publishScenery: (scenery: string) => void; // call when the built world changes scenery
+}
+
+export function startRelay(topic: string, onScenery: (scenery: string) => void, onHome: () => void, onAmbience: () => void): Relay {
   const ntfy = 'https://ntfy.sh/' + encodeURIComponent(topic);
 
   // ntfy wraps the JSON as a string in "message", which is why the receiver parses it twice.
@@ -33,16 +38,20 @@ export function startRelay(topic: string, onScenery: (scenery: string) => void, 
     try { msg = JSON.parse(outer.message); } catch { return; } // not ours
     if (msg.type === 'choice' && typeof msg.scenery === 'string') onScenery(msg.scenery);
     else if (msg.type === 'home') onHome();
+    else if (msg.type === 'ambience') onAmbience();
     else if (msg.type === 'ping') void send({ type: 'pong', id: msg.id });
   };
 
   let lastSent: number | null = null;
   let lastAt = -Infinity;
-  return (d, now) => {
-    const v = nextDrunkSend(lastSent, lastAt, d, now);
-    if (v === null) return;
-    lastSent = v;
-    lastAt = now;
-    void send({ type: 'drunk', d: v });
+  return {
+    publishDrunk(d, now) {
+      const v = nextDrunkSend(lastSent, lastAt, d, now);
+      if (v === null) return;
+      lastSent = v;
+      lastAt = now;
+      void send({ type: 'drunk', d: v });
+    },
+    publishScenery: (scenery) => void send({ type: 'scenery', scenery }),
   };
 }

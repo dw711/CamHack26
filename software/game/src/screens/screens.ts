@@ -19,6 +19,8 @@ export class Screens {
   private title: HTMLDivElement;
   private end: HTMLDivElement;
   private paused: HTMLDivElement;
+  private controls: HTMLDivElement;
+  showControls = false; // the C popup on the title screen
 
   constructor(stage: HTMLElement) {
     this.title = document.createElement('div');
@@ -35,7 +37,15 @@ export class Screens {
       <p class="mode-blurb"></p>
       <p class="difficulty"></p>
       <p class="difficulty scenery"></p>
-      <p class="mode-hint"><kbd>M</kbd> mode · <kbd>H</kbd> easy/hard · <kbd>V</kbd> scenery · <kbd>N</kbd> sound · <kbd>Esc</kbd> title<br>New players: start with the tutorial</p>
+      <p class="mode-hint"><kbd>M</kbd> mode · <kbd>H</kbd> easy/hard · <kbd>V</kbd> scenery · <kbd>C</kbd> controls<br>New players: start with the tutorial</p>
+      <p class="start">PRESS ENTER TO START</p>
+      <div class="scenery-tag"></div>`;
+    this.end = document.createElement('div');
+    this.end.className = 'screen end';
+    this.controls = document.createElement('div');
+    this.controls.className = 'controls-pop';
+    this.controls.innerHTML = `<div class="controls-box">
+      <h2>CONTROLS</h2>
       <table class="keys-table">
         <tr><td>STEER</td><td><kbd>${k('steerLeft')}</kbd> left <kbd>${k('steerRight')}</kbd> right</td><td>hold</td></tr>
         <tr><td>GAS / BRAKE</td><td><kbd>${k('gas')}</kbd> gas <kbd>${k('brake')}</kbd> brake</td><td>hold</td></tr>
@@ -44,18 +54,18 @@ export class Screens {
       </table>
       <p class="how">Pull away: clutch up and gas together. Shift: clutch in, then the stick, fast.<br>
       Into a bend: brake and steer at the same moment. The less in sync, the drunker the car.</p>
-      <p class="start">PRESS ENTER TO START</p>
-      <div class="scenery-tag"></div>`;
-    this.end = document.createElement('div');
-    this.end.className = 'screen end';
+      <p class="close"><kbd>N</kbd> all sound · <kbd>T</kbd> rain sound · <kbd>Esc</kbd> title screen (in a run)<br><kbd>C</kbd> / <kbd>Esc</kbd> close</p>
+    </div>`;
     this.paused = document.createElement('div');
     this.paused.className = 'screen paused';
-    this.paused.innerHTML = '<h2>PAUSED</h2><p>P to resume · R to restart · ESC title screen</p>';
-    stage.append(this.title, this.end, this.paused);
+    this.paused.innerHTML = '<h2>PAUSED</h2><p>P to resume · R to restart · ESC title screen · T rain sound on/off</p>';
+    stage.append(this.title, this.end, this.paused, this.controls);
   }
 
   update(s: GameState, selected: Mode, scenery: Scenery, runScenery: Scenery): void {
     this.title.style.display = s.phase === 'title' ? '' : 'none';
+    if (s.phase !== 'title') this.showControls = false;
+    this.controls.style.display = this.showControls ? 'flex' : 'none';
     for (const li of this.title.querySelectorAll<HTMLElement>('[data-mode]')) {
       const on = li.dataset.mode === selected;
       li.classList.toggle('on', on);

@@ -20,6 +20,7 @@ export class Sound {
   private lastHeadOnAt = -1e9;
   private lastThunderAt: number | null = null;
   muted = false;
+  ambienceMuted = false; // T or the Echo's RAIN button: rain and thunder only
 
   /** Browsers only allow audio after a user gesture: call from a key handler. */
   unlock(): void {
@@ -37,16 +38,16 @@ export class Sound {
     const data = this.noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
 
-    // Rain: looped noise, band-limited to a hiss.
+    // Rain: looped noise, band-limited to a soft wash.
     const rain = ctx.createBufferSource();
     rain.buffer = this.noise;
     rain.loop = true;
     const hp = ctx.createBiquadFilter();
     hp.type = 'highpass';
-    hp.frequency.value = 500;
+    hp.frequency.value = 300;
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = 5000;
+    lp.frequency.value = 2400;
     this.rainGain = ctx.createGain();
     this.rainGain.gain.value = 0;
     rain.connect(hp).connect(lp).connect(this.rainGain).connect(this.master);
@@ -74,13 +75,18 @@ export class Sound {
     if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.8, this.ctx.currentTime, 0.05);
   }
 
+  toggleAmbience(): void {
+    this.ambienceMuted = !this.ambienceMuted;
+  }
+
   update(s: GameState, fx: RenderFx, now: number): void {
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime;
     const playing = s.phase === 'playing';
     const storm = effectLevels(drunkenness(s.sync)).storm;
-    this.rainGain.gain.setTargetAtTime((playing ? 0.05 + 0.13 * storm : 0.03) * (now < fx.flashUntil ? 1.4 : 1), t, 0.3);
+    const rain = this.ambienceMuted ? 0 : (playing ? 0.02 + 0.06 * storm : 0.015) * (now < fx.flashUntil ? 1.15 : 1);
+    this.rainGain.gain.setTargetAtTime(rain, t, 0.3);
 
     // Engine pitch follows how far through the current gear's band the car is.
     const car = s.car;
@@ -121,7 +127,7 @@ export class Sound {
 
     if (fx.thunderAt !== null && fx.thunderAt !== this.lastThunderAt && now >= fx.thunderAt) {
       this.lastThunderAt = fx.thunderAt;
-      this.rumble();
+      if (!this.ambienceMuted) this.rumble();
     }
   }
 
@@ -183,7 +189,7 @@ export class Sound {
   }
 
   private rumble(): void {
-    this.burst(2.8, 0.55, 'lowpass', 140);
-    this.burst(1.2, 0.2, 'lowpass', 400);
+    this.burst(2.8, 0.3, 'lowpass', 140);
+    this.burst(1.2, 0.1, 'lowpass', 400);
   }
 }

@@ -91,6 +91,10 @@ export class CueBar {
   private label: HTMLDivElement;
   private marker: HTMLDivElement;
   private placedFor = '';
+  /** The player whose box the cue bar is over right now, if any. */
+  get role(): string {
+    return this.placedFor;
+  }
   // The last live cue, so its result can be shown where it was after the rating lands.
   private lastLive: (Cue & { startedAt: number }) | null = null;
   private result: { rating: Rating; at: number; pos: number; role: Role; until: number } | null = null;

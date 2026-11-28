@@ -58,7 +58,14 @@ function restart(toTitle: boolean, mode: Mode = state.mode): void {
 }
 
 function onDebug(key: DebugKey): void {
-  if (key === 'start') {
+  // The controls popup on the title swallows Enter and Esc so they just close it.
+  if (screens.showControls && (key === 'start' || key === 'title' || key === 'controls')) {
+    screens.showControls = false;
+    return;
+  }
+  if (key === 'controls' && state.phase === 'title') screens.showControls = true;
+  else if (key === 'ambience') sound.toggleAmbience();
+  else if (key === 'start') {
     if (state.phase === 'crashing' || state.phase === 'arriving') skipCutscene(state);
     else if (state.phase === 'title') {
       // Tutorial teaches the keys itself; the other modes get the key check first.
@@ -112,7 +119,8 @@ function applyScenery(next: string): void {
 
 // Echo Show relay, only with ?topic=… so GitHub Pages visitors never post to the shared topic.
 const topicParam = new URLSearchParams(location.search).get('topic');
-const publishDrunk = topicParam !== null ? startRelay(topicParam || DEFAULT_TOPIC, applyScenery, goToTitle) : null;
+const relay = topicParam !== null ? startRelay(topicParam || DEFAULT_TOPIC, applyScenery, goToTitle, () => sound.toggleAmbience()) : null;
+let sentScenery: Scenery | null = null; // what the Echo Show was last told the world looks like
 
 // Keep the 1280x720 stage fitted to the window.
 function fit(): void {
@@ -158,7 +166,8 @@ function frame(now: number): void {
   // Draw partway between the last two ticks (acc / TICK_MS of the way), so motion is smooth at any refresh rate.
   drawInterpolated(state, prevTick, acc / TICK_MS, () => world.render(state, now));
   sound.update(state, world.fx, now);
-  publishDrunk?.(state.phase === 'playing' || state.phase === 'paused' ? drunkenness(state.sync) : 0, now);
+  relay?.publishDrunk(state.phase === 'playing' || state.phase === 'paused' ? drunkenness(state.sync) : 0, now);
+  if (relay && world.scenery !== sentScenery) relay.publishScenery((sentScenery = world.scenery)); // the radio plays XMAS FM in the snow
   effects.update(state, now);
   hud.setVisible(state.phase === 'playing' || state.phase === 'paused');
   tutorial.update(state, now);
