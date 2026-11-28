@@ -88,6 +88,16 @@
   .seek button { width: 48px; height: 40px; font-size: 18px; }
   .seek button:active, #home:active, #rain:active { transform: translateY(2px); box-shadow: 0 1px 0 #050506, inset 0 1px 0 #ffffff1f; }
   #home, #rain { padding: 8px 16px; font-size: 13px; font-weight: 700; letter-spacing: .18em; }
+  /* RAIN shows the game's real state: lit with a green dot = on, dim and crossed out = off. */
+  #rain { display: inline-flex; align-items: center; gap: 8px; min-width: 132px; justify-content: center; }
+  #rain i { width: 9px; height: 9px; border-radius: 50%; background: #2a2d33; }
+  #rain.on { box-shadow: 0 3px 0 #050506, inset 0 0 0 2px var(--led-ok); }
+  #rain.on i { background: var(--led-ok); box-shadow: 0 0 8px var(--led-ok); }
+  #rain.off { color: var(--muted); }
+  #rain.off span { text-decoration: line-through; }
+  #rain.unknown, #rain.pending { color: var(--muted); }
+  #rain.pending i { animation: rainwait .5s steps(2) infinite; background: var(--amber); }
+  @keyframes rainwait { 50% { opacity: .2; } }
   #st-name { color: #fff3d6; }
 
   /* ---- LCD ---- */
@@ -172,7 +182,7 @@
   <div class="top">
     <div class="badge">SYNC <em>FM</em></div>
     <div class="spacer"></div>
-    <button id="rain" aria-label="Rain and thunder sound on or off">☂ RAIN</button>
+    <button id="rain" class="unknown" aria-label="Rain and thunder sound in the game" aria-pressed="false"><i></i><span>RAIN ?</span></button>
     <button id="home" aria-label="Back to the title screen">⌂ HOME</button>
     <div class="link"><span class="led" id="led"></span>LINK</div>
   </div>
@@ -263,7 +273,10 @@
 
   function listen(onMessage) {
     const es = new EventSource(NTFY + '/sse');
-    es.onopen = () => setStatus(`Connected to ${TOPIC} as ${role}`, true);
+    es.onopen = () => {
+      setStatus(`Connected to ${TOPIC} as ${role}`, true);
+      send({ type: 'hello' }); // ask the game for its current scenery and rain state
+    };
     es.onerror = () => setStatus('Connection lost, retrying…', false);
     es.onmessage = (e) => {
       const outer = JSON.parse(e.data);
@@ -631,7 +644,18 @@
   $('seek-prev').onclick = () => { seek(-1); rdsPos = 0; log('station ' + STATIONS[station].name); };
   $('seek-next').onclick = () => { seek(1); rdsPos = 0; log('station ' + STATIONS[station].name); };
   $('home').onclick = () => { send({ type: 'home' }); log('sent home'); };
-  $('rain').onclick = () => { send({ type: 'ambience' }); log('sent rain on/off'); };
+  // The game decides; this button just asks it to flip and then shows what the game reports back.
+  function showRain(on) {
+    const b = $('rain');
+    b.className = on ? 'on' : 'off';
+    b.setAttribute('aria-pressed', String(on));
+    b.querySelector('span').textContent = on ? '☂ RAIN ON' : '☂ RAIN OFF';
+  }
+  $('rain').onclick = () => {
+    send({ type: 'ambience' });
+    $('rain').classList.add('pending');
+    log('asked game to flip rain');
+  };
 
   $('svc-toggle').onclick = () => { $('svc').hidden = !$('svc').hidden; };
 
@@ -639,6 +663,9 @@
     if (msg.type === 'drunk' && typeof msg.d === 'number') {
       dTarget = Math.min(1, Math.max(0, msg.d));
       log(`drunk d=${dTarget}`);
+    } else if (msg.type === 'rain' && typeof msg.on === 'boolean') {
+      showRain(msg.on);
+      log('game rain ' + (msg.on ? 'on' : 'off'));
     } else if (msg.type === 'scenery' && typeof msg.scenery === 'string') {
       followScenery(msg.scenery);
       log('game scenery ' + msg.scenery);

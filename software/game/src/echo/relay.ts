@@ -18,9 +18,17 @@ export function nextDrunkSend(lastSent: number | null, lastAt: number, d: number
 export interface Relay {
   publishDrunk: (d: number, now: number) => void; // call every frame; throttled
   publishScenery: (scenery: string) => void; // call when the built world changes scenery
+  publishRain: (on: boolean) => void; // call when rain/thunder sound is turned on or off
 }
 
-export function startRelay(topic: string, onScenery: (scenery: string) => void, onHome: () => void, onAmbience: () => void): Relay {
+export interface RelayHandlers {
+  scenery: (scenery: string) => void; // Show picked a scenery
+  home: () => void; // HOME button
+  ambience: () => void; // RAIN button: toggle rain/thunder sound
+  hello: () => void; // the Show (re)connected: send it the current scenery and rain state again
+}
+
+export function startRelay(topic: string, on: RelayHandlers): Relay {
   const ntfy = 'https://ntfy.sh/' + encodeURIComponent(topic);
 
   // ntfy wraps the JSON as a string in "message", which is why the receiver parses it twice.
@@ -36,9 +44,10 @@ export function startRelay(topic: string, onScenery: (scenery: string) => void, 
     if (outer.event !== 'message') return;
     let msg;
     try { msg = JSON.parse(outer.message); } catch { return; } // not ours
-    if (msg.type === 'choice' && typeof msg.scenery === 'string') onScenery(msg.scenery);
-    else if (msg.type === 'home') onHome();
-    else if (msg.type === 'ambience') onAmbience();
+    if (msg.type === 'choice' && typeof msg.scenery === 'string') on.scenery(msg.scenery);
+    else if (msg.type === 'home') on.home();
+    else if (msg.type === 'ambience') on.ambience();
+    else if (msg.type === 'hello') on.hello();
     else if (msg.type === 'ping') void send({ type: 'pong', id: msg.id });
   };
 
@@ -53,5 +62,6 @@ export function startRelay(topic: string, onScenery: (scenery: string) => void, 
       void send({ type: 'drunk', d: v });
     },
     publishScenery: (scenery) => void send({ type: 'scenery', scenery }),
+    publishRain: (rainOn) => void send({ type: 'rain', on: rainOn }),
   };
 }

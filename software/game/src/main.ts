@@ -119,8 +119,17 @@ function applyScenery(next: string): void {
 
 // Echo Show relay, only with ?topic=… so GitHub Pages visitors never post to the shared topic.
 const topicParam = new URLSearchParams(location.search).get('topic');
-const relay = topicParam !== null ? startRelay(topicParam || DEFAULT_TOPIC, applyScenery, goToTitle, () => sound.toggleAmbience()) : null;
+// The game owns the scenery and rain state; the Show only displays what it is told, so they can't drift apart.
 let sentScenery: Scenery | null = null; // what the Echo Show was last told the world looks like
+let sentRainOn: boolean | null = null; // and whether rain/thunder sound is on (T or the Show's RAIN button)
+const relay = topicParam !== null
+  ? startRelay(topicParam || DEFAULT_TOPIC, {
+      scenery: applyScenery,
+      home: goToTitle,
+      ambience: () => sound.toggleAmbience(),
+      hello: () => { sentScenery = null; sentRainOn = null; }, // the frame loop resends both
+    })
+  : null;
 
 // Keep the 1280x720 stage fitted to the window.
 function fit(): void {
@@ -168,6 +177,7 @@ function frame(now: number): void {
   sound.update(state, world.fx, now);
   relay?.publishDrunk(state.phase === 'playing' || state.phase === 'paused' ? drunkenness(state.sync) : 0, now);
   if (relay && world.scenery !== sentScenery) relay.publishScenery((sentScenery = world.scenery)); // the radio plays XMAS FM in the snow
+  if (relay && !sound.ambienceMuted !== sentRainOn) relay.publishRain((sentRainOn = !sound.ambienceMuted));
   effects.update(state, now);
   hud.setVisible(state.phase === 'playing' || state.phase === 'paused');
   tutorial.update(state, now);
