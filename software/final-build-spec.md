@@ -14,7 +14,7 @@ Everything below is settled; a new session should treat it as fixed unless the t
 | Message | Don't drink and drive. The PSA shows on every end screen |
 | Roles | 4 players: steer, gas/brake, stick, clutch |
 | Gears | 4 gears, shift up and shift down are separate inputs |
-| Input to the game | Keystrokes only. The hardware types keys; the key map is one config file so it is easy to change. **One exception (branch `echo-radio`):** the Echo Show can pick the scenery over the ntfy relay. It is cosmetic only, and V does the same on the keyboard |
+| Input to the game | Keystrokes only. The hardware types keys; the key map is one config file so it is easy to change. **One exception (branch `echo-radio`):** the Echo Show can pick the scenery over the MQTT relay. It is cosmetic only, and V does the same on the keyboard |
 | Echo Show | Car radio and scenery picker, see "Echo Show radio and scenery" under Software build |
 | Renderer | three.js from scratch: primitive low-poly shapes, fixed driver's-seat camera. Game logic kept separate from rendering |
 | MANI engine | **Dropped on Sat 28 Nov.** The MANI build looked much worse than the three.js one. Its prompts are archived in `mani/`; don't build on it |
@@ -269,7 +269,7 @@ The sim runs on a fixed 60 Hz tick and exposes a plain state object; render and 
 ### Echo Show radio and scenery
 
 - The Echo Show 8 opens `radio.html?topic=<topic>` in Silk. The game runs with the same `?topic=<topic>`. Without `?topic=` the game never connects.
-- Transport: the same as `public/relay-test.html` (ntfy.sh topic, POST to send, `EventSource` on `/sse` to listen, JSON inside `message`). The game is the "laptop" role and the Show is the "Echo Show" role. relay-test still works against the real game.
+- Transport: a free public MQTT broker over secure WebSockets (`wss://broker.emqx.io:8084/mqtt`, MQTT topic `out-of-sync/<topic>`, plain JSON payloads; override with `?broker=` on both pages). Same message shapes as `public/relay-test.html`; the game is the "laptop" role and the Show the "Echo Show" role. It replaced ntfy.sh on 28 Nov: ntfy's free tier allows only 250 messages per 12 h per internet address, and the laptop and Show share one address, so a day of testing locked the link out. relay-test.html still uses ntfy, so it no longer talks to the game. The game only loads the MQTT library when `?topic=` is set. One-way delay measured at about 110 ms.
 - Show → game: `{type:'choice', scenery}` sets the scenery (forest, snow, mountain, desert, city). It rebuilds the world on the title screen; mid-run, the next run picks it up. `{type:'home'}` (the radio's HOME button) does the same as Esc, and `{type:'ambience'}` (its RAIN button) the same as T. `{type:'ping', id}` gets `{type:'pong', id}` back.
 - Game → Show: `{type:'scenery', scenery}` whenever the built world's scenery changes (so the radio plays XMAS FM in the snow), `{type:'rain', on}` whenever rain/thunder sound is turned on or off (T or the RAIN button), and `{type:'drunk', d}`. The game owns these states; the Show only displays them. When the Show (re)connects it sends `{type:'hello'}` and the game resends scenery and rain, so the two can't get out of step. d is rounded to 0.1, sent only when it changes, at most once a second (`CONFIG.echo`), and 0 when not playing.
 - The radio is a generated WebAudio loop (no files). As d rises it gets pitch wobble and drift, a harder waveshaper, a muffled and drifting low-pass, static (≈0.4·d²), drums slipping up to 120 ms behind the band, and dropouts above d = 0.7. Its constants are at the top of `radio.html`.
@@ -280,7 +280,7 @@ The sim runs on a fixed 60 Hz tick and exposes a plain state object; render and 
 - The keys table lives in a controls popup (C) instead of on the title. While driving, the four key boxes stay small and dim until a player is needed. Rain and thunder are quieter and softer.
 - The title screen is a left-hand panel, so the picked scenery shows on the right, with its name in the bottom-right corner.
 - `radio.html` looks like a retro car stereo: power knob, amber LCD that wobbles and scrambles with d, tuning needle, 5 scenery presets, ping/log behind SERVICE.
-- Unverified: ntfy.sh free-tier message cap, and how well Silk handles WebAudio and EventSource on the Show 8.
+- Unverified: MQTT over WebSockets on the Show 8's Silk browser (it is Chromium-based, so expected to work), and the public broker's uptime on the day. Anyone who knows the topic can read or send on it: use a random `?topic=`.
 
 ### Tuning constants
 

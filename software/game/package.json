@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "mqtt": "5.16.1",
     "three": "0.170.0"
   },
   "devDependencies": {

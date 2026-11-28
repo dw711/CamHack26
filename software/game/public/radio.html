@@ -6,11 +6,13 @@
 <title>Sync FM: Echo Show radio</title>
 <!--
   The car radio and scenery picker, run on the Echo Show 8 in its Silk browser.
-  Built on relay-test.html's "Echo Show" role: same ntfy.sh topic, same send/listen,
-  same {type:'choice', scenery} and ping/pong messages. New: the game (laptop role,
-  src/echo/relay.ts) sends {type:'drunk', d} and the music distorts as d rises.
+  The "Echo Show" role of relay-test.html, with the same message shapes ({type:'choice', scenery},
+  ping/pong), talking to the game (laptop role, src/echo/relay.ts) over a public MQTT broker
+  instead of ntfy.sh (ntfy's free tier allows only 250 messages per 12 h per internet address).
+  The game sends {type:'drunk', d} and the music distorts as d rises.
 
   Open on the Show:  …/radio.html?topic=<same topic as the game's ?topic=>
+  Optional ?broker=wss://… to use another MQTT-over-WebSocket broker (must match the game's).
   Music is generated with WebAudio (spec: no audio files). Plain JS on purpose:
   Vite copies public/ as is, so this page is not bundled and does not touch the game.
 -->
@@ -236,16 +238,19 @@
   <div id="log"></div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js"></script>
 <script>
-  // ---- Relay: copied from relay-test.html (Echo Show role) ----
+  // ---- Relay (Echo Show role): MQTT over secure WebSockets, same messages as relay-test.html ----
 
-  // ntfy topic both devices share. Anyone who knows it can send to it, so
-  // change the random tail before the demo. Override with ?topic=... in the URL.
-  const TOPIC = new URLSearchParams(location.search).get('topic') || 'camhack-driving-k7q2m9x4p1';
+  // Topic both devices share. Anyone who knows it can send to it, so use a random
+  // one for the demo. Set with ?topic=... in the URL (and the same on the game).
+  const PARAMS = new URLSearchParams(location.search);
+  const TOPIC = PARAMS.get('topic') || 'camhack-driving-k7q2m9x4p1';
+  const BROKER = PARAMS.get('broker') || 'wss://broker.emqx.io:8084/mqtt'; // same default as src/echo/relay.ts
+  const CHANNEL = 'out-of-sync/' + TOPIC; // same as channelFor() in src/echo/relay.ts
   const PING_TIMEOUT_MS = 5000;
   const BURST_GAP_MS = 300;
 
-  const NTFY = 'https://ntfy.sh/' + encodeURIComponent(TOPIC);
   const statusEl = document.getElementById('status');
   const logEl = document.getElementById('log');
   const role = 'show';
@@ -263,28 +268,31 @@
     document.getElementById('led').classList.toggle('ok', ok);
   }
 
-  async function send(obj) {
-    try {
-      await fetch(NTFY, { method: 'POST', body: JSON.stringify(obj) });
-    } catch (err) {
-      log('send failed: ' + err);
-    }
+  // Reconnects by itself every 2 s after a dropout; messages sent while offline are queued.
+  const client = window.mqtt
+    ? mqtt.connect(BROKER, { clientId: 'oos-show-' + Math.random().toString(36).slice(2, 10), reconnectPeriod: 2000, connectTimeout: 8000 })
+    : null;
+  if (!client) setStatus('MQTT library failed to load (no internet?)', false);
+
+  function send(obj) {
+    if (client) client.publish(CHANNEL, JSON.stringify(obj));
   }
 
   function listen(onMessage) {
-    const es = new EventSource(NTFY + '/sse');
-    es.onopen = () => {
+    if (!client) return;
+    client.on('connect', () => {
+      client.subscribe(CHANNEL);
       setStatus(`Connected to ${TOPIC} as ${role}`, true);
       send({ type: 'hello' }); // ask the game for its current scenery and rain state
-    };
-    es.onerror = () => setStatus('Connection lost, retrying…', false);
-    es.onmessage = (e) => {
-      const outer = JSON.parse(e.data);
-      if (outer.event !== 'message') return;
-      let inner;
-      try { inner = JSON.parse(outer.message); } catch { return; } // not ours
-      onMessage(inner);
-    };
+    });
+    client.on('reconnect', () => setStatus('Connection lost, retrying…', false));
+    client.on('offline', () => setStatus('Offline, retrying…', false));
+    client.on('error', (err) => log('link error: ' + err.message));
+    client.on('message', (_topic, payload) => {
+      let msg;
+      try { msg = JSON.parse(payload.toString()); } catch { return; } // not ours
+      onMessage(msg); // our own messages echo back too; the handler ignores their types
+    });
   }
 
   function ping() {
@@ -687,7 +695,7 @@
 
   document.getElementById('ping1').onclick = () => ping();
   document.getElementById('ping20').onclick = burst;
-  setStatus('Connecting…', false);
+  if (client) setStatus('Connecting…', false);
 </script>
 </body>
 </html>

@@ -10,7 +10,7 @@ For the next Claude session or teammate. Read this, then [`software/final-build-
 - **Project:** Out of Sync, the four-player drunk-driving game (see the [README](README.md)).
 - **Plan changed Sat 28 Nov:** the old "Designated Drivers" plan (2D canvas, Web Serial, servo wheel, taxi button, Echo) is dropped. See the "What changed" table in the README.
 - **Built so far:** the three.js game in `software/game/` (`npm install && npm run dev`, `npm test`). All three modes, sync events, drunk model, PS1 storm look, HUD with a big speedometer, sound, breakdown/repair, head-on crash cinematic. MANI was tried and dropped.
-- **Branch `echo-radio`:** Echo Show car radio that distorts with drunkenness, and a scenery picker (forest, snow, mountain, desert, neon city) over the relay-test ntfy link. See the spec, "Echo Show radio and scenery". Not yet tried on the real Show.
+- **Branch `echo-radio`:** Echo Show car radio that distorts with drunkenness, and a scenery picker (forest, snow, mountain, desert, neon city) over a public MQTT broker (it replaced the relay-test ntfy link, which hit ntfy's 250 messages per 12 h limit). See the spec, "Echo Show radio and scenery". Not yet tried on the real Show.
 - **Next:** make it easier (playtesters found it too hard), deploy, hook up the hardware keystrokes, playtest and tune `software/game/src/sim/config.ts`.
 
 ## Decisions already made (don't reopen them without the team)

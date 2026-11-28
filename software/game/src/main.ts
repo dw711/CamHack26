@@ -7,7 +7,7 @@ import { Keyboard, type DebugKey } from './input/keyboard';
 import { Effects } from './render/effects';
 import { drawInterpolated, snapshot, type Snapshot } from './render/interpolate';
 import { SCENERIES, World, type Scenery } from './render/scene';
-import { DEFAULT_TOPIC, startRelay } from './echo/relay';
+import type { Relay } from './echo/relay';
 import { drunkenness } from './sim/drunk';
 import { Calibration } from './screens/calibration';
 import { Screens, type MenuAction } from './screens/screens';
@@ -134,18 +134,23 @@ function applyScenery(next: string): void {
 }
 
 // Echo Show relay, only with ?topic=… so GitHub Pages visitors never post to the shared topic.
-const topicParam = new URLSearchParams(location.search).get('topic');
+// Loaded on demand, so visitors without ?topic= don't download the MQTT library.
+const params = new URLSearchParams(location.search);
+const topicParam = params.get('topic');
 // The game owns the scenery and rain state; the Show only displays what it is told, so they can't drift apart.
 let sentScenery: Scenery | null = null; // what the Echo Show was last told the world looks like
 let sentRainOn: boolean | null = null; // and whether rain/thunder sound is on (T or the Show's RAIN button)
-const relay = topicParam !== null
-  ? startRelay(topicParam || DEFAULT_TOPIC, {
+let relay: Relay | null = null;
+if (topicParam !== null) {
+  void import('./echo/relay').then(({ startRelay, DEFAULT_TOPIC, DEFAULT_BROKER }) => {
+    relay = startRelay(topicParam || DEFAULT_TOPIC, {
       scenery: applyScenery,
       home: goToTitle,
       ambience: () => sound.toggleAmbience(),
       hello: () => { sentScenery = null; sentRainOn = null; }, // the frame loop resends both
-    })
-  : null;
+    }, params.get('broker') || DEFAULT_BROKER);
+  });
+}
 
 // Keep the 1280x720 stage fitted to the window.
 function fit(): void {
