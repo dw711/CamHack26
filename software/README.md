@@ -6,7 +6,7 @@ Four players drive one car home through a storm: one steers, one works gas and b
 
 ## Stack
 
-- Vite + TypeScript + three.js. No backend; the leaderboard lives in localStorage.
+- Vite + TypeScript + three.js. No backend. No leaderboard for now.
 - Low-poly primitives only (box cars, plane road, cone trees) and a fixed driver's-seat camera.
 - Rendered at about 320×180 and upscaled with `image-rendering: pixelated` for the PS1 look.
 - Vitest for everything in `sim/`.
@@ -45,7 +45,7 @@ game/
       sdlp.ts      lane-position log and SDLP breathalyser
     render/    three.js scene, camera, rain, fog, lightning, drunk post effects
     hud/       DOM overlay: scoreboard, health, clock, key boxes, rating pops
-    screens/   title, calibration check, tutorial, end, leaderboard
+    screens/   title and select, calibration check, tutorial, end
     main.ts    fixed 60 Hz sim loop -> render
 ```
 

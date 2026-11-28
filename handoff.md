@@ -17,7 +17,7 @@ For the next Claude session or teammate. Read this, then [`software/final-build-
 The full list is the Decisions table in the spec. The ones most likely to trip someone up:
 
 1. **Keystrokes only.** The game reads the keyboard and nothing else. The key map in `software/game/src/input/keymap.json` is the contract between hardware and software.
-2. **Stack:** Vite + TypeScript + three.js, no backend, leaderboard in localStorage, deployed to GitHub Pages. Vitest for `sim/`.
+2. **Stack:** Vite + TypeScript + three.js, no backend, no leaderboard for now, deployed to GitHub Pages. Vitest for `sim/`.
 3. **Sim and render are separate.** `src/sim/` never imports three.js; render and HUD only read the state.
 4. **4 roles:** steer, gas/brake, stick, clutch. 4 gears, separate shift up and shift down.
 5. **Drunkenness = 1 − sync/100.** No pints counter.
@@ -49,7 +49,7 @@ The hour-by-hour plan per person (H1, H2, S1, S2) is the Build plan section of t
 
 ## Open questions
 
-The spec's "Still to answer" list is the master copy. The software team is also confirming the finer game rules (timing edge cases, clutch physics, side of the road, leaderboard name entry) and will add the answers to the spec.
+The spec's "Still to answer" list is the master copy. The finer game rules (clutch, stall, side of the road, Endless window floor, road-edge penalty, select screen) were confirmed on Sat 28 Nov and are now in the spec.
 
 ## Repo map
 

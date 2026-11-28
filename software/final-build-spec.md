@@ -28,6 +28,10 @@ Everything below is settled; a new session should treat it as fixed unless the t
 | Submission | Live demo, plus repo and video. Deadline assumed Sunday 14:30 |
 | Demo laptop | Linux + Chrome, plus a projector |
 | Visual style | Mockup A in `../mockups/art-direction/`: PS1 low-poly storm at night, cyan scoreboard top right |
+| Side of the road | UK: drive on the left, gear stick on the driver's left, oncoming traffic in the right lane |
+| Clutch | Behaves like a real clutch (see Car and gears) |
+| Leaderboard | Not for now. May come back later |
+| Menu | One select screen: Drive Home, Endless, Tutorial |
 
 ## Game rules
 
@@ -56,8 +60,13 @@ Arcade physics, not a simulation.
 | 4 | 70–130 km/h | |
 
 - Gas only accelerates inside the current gear's band; at the top it hits a rev limiter and stops accelerating.
-- Below the band the engine lugs; below half the band's minimum it stalls (needs a pull-away).
+- Below the band the engine lugs: weak acceleration and the engine shudders. Below half the band's minimum it stalls.
+- **Stall:** counts as a Miss. The engine cuts out, the car rolls to a stop, and the team needs a pull-away to move again.
+- **Clutch held:** the engine is disconnected from the wheels. The car coasts (gas does nothing) and the gear can be changed.
+- **Pull-away (like real life):** gas goes on as the clutch comes up. Clutch up with no gas = stall. Lots of gas with a sudden release = the car lurches.
+- **Stopping:** braking to a stop without the clutch held stalls the engine (a Miss).
 - Shifting without the clutch held is a Miss: gears grind, the car lurches and loses 10% speed.
+- No neutral and no reverse. Shift down in 1st or shift up in 4th is ignored (no penalty).
 - Curves push the car outward, so the steer player must hold into each curve.
 
 ### Sync events and ratings
@@ -66,8 +75,8 @@ All timing uses key timestamps (`performance.now()` on keydown and keyup).
 
 | Event | What is timed | Window |
 | --- | --- | --- |
-| Gear change | Clutch down, then stick pressed: gap between the two | 300 ms. Stick before clutch = Miss |
-| Pull-away | Clutch released and gas pressed: gap between the two | 400 ms. Too far apart = stall |
+| Gear change | Clutch down, then stick pressed: gap between the two | 300 ms (to be tuned in playtests). Stick before clutch = Miss |
+| Pull-away | Clutch released and gas pressed: gap between the two, either order | 400 ms. Too far apart = stall |
 | Cornering | Brake and steer both start after a curve marker: gap between the two | 500 ms, both within 1.5 s of the marker |
 | Repair (Drive Home) | All four players press their main key (D, W, E, Space) after the prompt: spread from first to last | 500 ms, 3 times in a row |
 
@@ -79,6 +88,8 @@ All timing uses key timestamps (`performance.now()` on keydown and keyup).
 | MISS | Outside the window | −15 | Reset | 0 |
 
 The rating pops beside the key box of the player who was latest. Sync starts at 80 and drains 1 per second.
+
+Ratings always use the real key timestamps, before any drunk input delay. The delay only changes how the car responds, so a drunk team is never rated on lag it can't see.
 
 ### Drunk model
 
@@ -97,7 +108,9 @@ Drunkenness d = 1 − sync/100. Everything scales with d:
 
 ### Health
 
-100 at the start. Pothole −10, other car −25, fallen tree −35, clipping a curve −5.
+100 at the start. Pothole −10, other car −25, fallen tree −35.
+
+Crossing the road edge: −5 for each wheel past the edge line, so more wheels over means a bigger penalty (up to −20 with all four). Counted once each time the car leaves the road, not every tick.
 
 - Drive Home: at 0 the car breaks down and the repair event starts; passing it restores 50. The clock keeps running.
 - Endless: at 0 the run ends.
@@ -109,7 +122,7 @@ Drunkenness d = 1 − sync/100. Everything scales with d:
 | Goal | Reach home before the clock hits 0 | Survive as long as possible |
 | Route | 1.5 km, generated from road chunks with a random seed | Endless chunks, generated ahead of the car |
 | Clock | Starts at 1:15; 3 checkpoints give +10 s each | None |
-| Difficulty | Fixed | Every 20 s: +10% top speed, more obstacles, sync windows 10% tighter |
+| Difficulty | Fixed | Every 20 s: +10% top speed, more obstacles, sync windows 10% tighter (compounding, never below 40% of the starting window) |
 | Ends | Home reached (HOME SAFE) or clock out | Health reaches 0 |
 | Score | Sync points + 100 per second left | Distance (1 per metre) + sync points |
 
@@ -117,13 +130,14 @@ Sync points = rating points × the streak multiplier (×1, +0.5 per Perfect or G
 
 ### Screens
 
-1. Title and mode select.
-2. Calibration check: each player presses their key, and the game shows it light up.
-3. Clutch tutorial: a scripted first gear change, about 20 s.
+1. Title and select screen: **Drive Home**, **Endless**, **Tutorial**.
+2. Calibration check: each player presses their key, and the game shows it light up. Skippable with Enter.
+3. Tutorial (picked from the select screen): a scripted pull-away and first gear change, about 20 s.
 4. Driving (mockup A), with rating pops (mockup B) and drunk effects (mockup C).
 5. Breakdown and repair (Drive Home).
 6. End screen: result, score, best streak, the latest player most often, the breathalyser (peak BAC and SDLP verdict), and "Don't drink and drive."
-7. Leaderboard: top 10 per mode, stored in the browser.
+
+No leaderboard for now.
 
 ## Architecture
 
@@ -175,7 +189,7 @@ Every key still works from the laptop keyboard, so any dead channel can be playe
 
 ### Stack
 
-- Vite + TypeScript, three.js, no backend. Leaderboard in localStorage.
+- Vite + TypeScript, three.js, no backend.
 - Lives in this repo under `software/game/`. Deployed to GitHub Pages from the first hour.
 - Unit tests with Vitest for everything in `sim/`.
 
@@ -195,7 +209,7 @@ game/
       sdlp.ts      lane-position log and SDLP at the end
     render/    three.js scene, camera, rain, fog, lightning, post effects
     hud/       DOM overlay: scoreboard, health, clock, key boxes, rating pops
-    screens/   title, calibration check, tutorial, end, leaderboard
+    screens/   title and select, calibration check, tutorial, end
     main.ts    fixed 60 Hz sim loop -> render
 ```
 
@@ -208,6 +222,8 @@ The sim runs on a fixed 60 Hz tick and exposes a plain state object; render and 
 - `FogExp2` density, rain particle count and lightning rate all follow d.
 - Blur, sway, tunnel vision and tint: CSS filters and overlays on the canvas, driven by d (cheap and easy to tune).
 - Projector mode (key B): +45% brightness, +15% contrast.
+- Sound is generated in the browser with WebAudio (no audio files): rain loop, thunder, engine pitch that follows speed and gear, gear grind, rating dings.
+- The pseudo-3D canvas renderer is built only if three.js is too slow on the demo laptop.
 
 ### Tuning constants
 
@@ -224,11 +240,14 @@ All in `src/sim/config.ts`, so playtesting only edits one file.
 | Max input delay | 300 ms |
 | Drive Home clock | 75 s + 10 s per checkpoint |
 | Route length | 1.5 km |
-| Endless ramp | every 20 s |
+| Endless ramp | every 20 s, windows ×0.9 each time |
+| Endless window floor | 40% of the starting window |
+| Road-edge penalty | −5 health per wheel over the line |
+| Lane width | 3.5 m |
 
 ### SDLP breathalyser
 
-Log the car's lateral offset from the lane centre every sim tick. At the end, SDLP = the standard deviation of that offset in cm. Show it with a verdict line. The mapping from SDLP to an equivalent BAC needs a source before it goes on screen (Still to answer).
+Log the car's lateral offset from the centre of the left lane (3.5 m wide) every sim tick. At the end, SDLP = the standard deviation of that offset in cm. Show it with a verdict line. The mapping from SDLP to an equivalent BAC needs a source before it goes on screen (Still to answer).
 
 ## Build plan
 
@@ -240,7 +259,7 @@ About 22 hours from Saturday 16:00 to Sunday 14:30. Feature freeze Sunday 11:00.
 | Checkpoint Sat 18:00 | A real clench types a key; car drives on keyboard | | | |
 | Sat 18:00–22:00 | All 6 muscle channels + calibration button | Hysteresis, tap lockout, wiring harness | HUD: scoreboard, health, clock, key boxes, rating pops | Drive Home: route generator, checkpoints, health, repair |
 | Checkpoint Sat 22:00 | Drive Home playable start to finish on keyboard; hardware types all 7 keys | | | |
-| Sat 22:00–02:00 | Plug hardware into the game, tune thresholds | Same, plus spare electrode kits | Drunk effects, rain, fog, lightning, sound | Endless mode, end screens, breathalyser, leaderboard |
+| Sat 22:00–02:00 | Plug hardware into the game, tune thresholds | Same, plus spare electrode kits | Drunk effects, rain, fog, lightning, sound | Endless mode, select screen, end screens, breathalyser |
 | Sat 02:00–08:00 | Sleep in shifts | | | |
 | Sun 08:00–11:00 | Playtests with fresh people; re-tune | Projector and laptop test | MANI environment attempt; polish | Tune windows in `config.ts`; record a backup run |
 | Sun 11:00 | Feature freeze | | | |
