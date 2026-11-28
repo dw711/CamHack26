@@ -1,0 +1,141 @@
+// Fixed 60 Hz sim loop -> render + HUD. Render and HUD only read the state.
+
+import './style.css';
+import { Sound } from './audio/audio';
+import { Hud } from './hud/hud';
+import { Keyboard, type DebugKey } from './input/keyboard';
+import { Effects } from './render/effects';
+import { drawInterpolated, snapshot, type Snapshot } from './render/interpolate';
+import { World } from './render/scene';
+import { Calibration } from './screens/calibration';
+import { Screens } from './screens/screens';
+import { Tutorial } from './screens/tutorial';
+import { CONFIG } from './sim/config';
+import { createState, startRun, step } from './sim/sim';
+import type { GameState, Mode } from './sim/state';
+
+const stage = document.getElementById('stage')!;
+const canvas = document.getElementById('game') as HTMLCanvasElement;
+
+const world = new World(canvas);
+const effects = new Effects(stage, canvas);
+const hud = new Hud(stage);
+const screens = new Screens(stage);
+const tutorial = new Tutorial(stage);
+let selected: Mode = 'tutorial'; // new players should start here
+
+const sound = new Sound();
+const MODES: Mode[] = ['driveHome', 'endless', 'tutorial'];
+
+let state: GameState = newState();
+const keyboard = new Keyboard(onDebug);
+const calibration = new Calibration(stage, keyboard);
+// Audio may only start after a user gesture; any key counts.
+window.addEventListener('keydown', () => sound.unlock());
+
+// Dev only: lets the console (and test scripts) inspect the live state.
+if (import.meta.env.DEV) (window as unknown as { __state: () => GameState }).__state = () => state;
+
+function newState(mode: Mode = selected): GameState {
+  const s = createState((Math.random() * 2 ** 31) | 0, performance.now(), mode);
+  world.setRoute(s.route, mode === 'driveHome');
+  return s;
+}
+
+function restart(toTitle: boolean, mode: Mode = state.mode): void {
+  state = newState(mode);
+  tutorial.reset();
+  calibration.reset();
+  sound.reset();
+  keyboard.clear();
+  hud.reset();
+  effects.reset();
+  if (!toTitle) startRun(state, performance.now());
+}
+
+function onDebug(key: DebugKey): void {
+  if (key === 'start') {
+    if (state.phase === 'title') {
+      // Tutorial teaches the keys itself; the other modes get the key check first.
+      if (selected === 'tutorial') restart(false, selected);
+      else {
+        restart(true, selected);
+        state.phase = 'calibrate';
+      }
+    } else if (state.phase === 'calibrate') restart(false);
+    else if (state.phase === 'ended') restart(true);
+    else if (state.mode === 'tutorial' && tutorial.finished) {
+      selected = 'driveHome';
+      restart(false, 'driveHome');
+    }
+  } else if (key === 'restart') restart(false);
+  else if (key === 'pause') {
+    if (state.phase === 'playing') state.phase = 'paused';
+    else if (state.phase === 'paused') {
+      // Keys held across the pause would be rated against stale times.
+      keyboard.releaseAll();
+      keyboard.clear();
+      state.phase = 'playing';
+      last = performance.now();
+    }
+  } else if (key === 'projector') effects.projector = !effects.projector;
+  else if (key === 'overlay') hud.showDebug = !hud.showDebug;
+  else if (key === 'mute') sound.toggleMute();
+  else if (key === 'mode' && state.phase === 'title') {
+    selected = MODES[(MODES.indexOf(selected) + 1) % MODES.length];
+    state = newState(selected);
+  }
+}
+
+// Keep the 1280x720 stage fitted to the window.
+function fit(): void {
+  const k = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+  stage.style.transform = `translate(-50%, -50%) scale(${k})`;
+}
+window.addEventListener('resize', fit);
+fit();
+
+const TICK_MS = 1000 / CONFIG.tickHz;
+let last = performance.now();
+let acc = 0;
+let fps = 60;
+let prevTick: Snapshot | null = null; // the moving values before the latest tick, for smooth drawing
+
+function frame(now: number): void {
+  const dtMs = Math.min(250, now - last);
+  last = now;
+  fps = fps * 0.95 + (1000 / Math.max(1, dtMs)) * 0.05;
+
+  if (state.phase === 'playing') {
+    acc += dtMs;
+    // Sim time trails real time by up to one tick; each tick takes the key events up to its own time.
+    let simNow = now - acc;
+    while (acc >= TICK_MS && state.phase === 'playing') {
+      simNow += TICK_MS;
+      prevTick = snapshot(state);
+      step(state, keyboard.drain(simNow), TICK_MS / 1000, simNow);
+      acc -= TICK_MS;
+    }
+  } else if (state.phase === 'crashing') {
+    // Head-on crash: the sim only waits out the animation; keys do nothing until the end screen.
+    acc = 0;
+    keyboard.clear();
+    step(state, [], 0, now);
+  } else {
+    acc = 0;
+    if (state.phase !== 'paused') keyboard.clear();
+  }
+
+  if (calibration.update(state.phase === 'calibrate', now)) restart(false);
+
+  // Draw partway between the last two ticks (acc / TICK_MS of the way), so motion is smooth at any refresh rate.
+  drawInterpolated(state, prevTick, acc / TICK_MS, () => world.render(state, now));
+  sound.update(state, world.fx, now);
+  effects.update(state, now);
+  hud.setVisible(state.phase === 'playing' || state.phase === 'paused');
+  tutorial.update(state, now);
+  hud.update(state, world.fx, now, fps, state.mode === 'tutorial' ? tutorial.wanted() : []);
+  screens.update(state, selected);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);

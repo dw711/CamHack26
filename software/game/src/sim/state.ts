@@ -1,0 +1,167 @@
+// GameState: the contract between sim and render/HUD. The sim writes it every tick;
+// render and HUD only read it. Change only with both software people agreeing.
+
+export type Role = 'steer' | 'gas' | 'stick' | 'clutch';
+export type Action = 'steerLeft' | 'steerRight' | 'gas' | 'brake' | 'shiftUp' | 'shiftDown' | 'clutch';
+export type Rating = 'PERFECT' | 'GREAT' | 'GOOD' | 'MISS';
+
+export const ACTIONS: Action[] = ['steerLeft', 'steerRight', 'gas', 'brake', 'shiftUp', 'shiftDown', 'clutch'];
+export const ROLE_OF: Record<Action, Role> = {
+  steerLeft: 'steer',
+  steerRight: 'steer',
+  gas: 'gas',
+  brake: 'gas',
+  shiftUp: 'stick',
+  shiftDown: 'stick',
+  clutch: 'clutch',
+};
+
+/** One key change, timestamped with performance.now() (ms). */
+export interface InputEvent {
+  action: Action;
+  down: boolean;
+  t: number;
+}
+
+export type SyncKind = 'gear' | 'pullaway' | 'corner' | 'stall' | 'repair';
+
+export interface RatingEvent {
+  id: number;
+  kind: SyncKind;
+  rating: Rating;
+  late: Role; // the player who was latest (where the pop appears)
+  gapMs: number | null;
+  t: number;
+  note: string;
+}
+
+export type ObstacleKind = 'pothole' | 'cones' | 'car' | 'oncoming' | 'tree';
+
+export interface Obstacle {
+  id: number;
+  kind: ObstacleKind;
+  z: number; // metres along the route
+  x: number; // metres from the road centre, negative = left
+  w: number; // width across the road
+  speed: number; // km/h along the route (negative = oncoming)
+  hit: boolean;
+  hitAt?: number; // ms, for the crash animation
+  hitSide?: number; // -1 / 1: which way the obstacle was knocked
+  hitSpeed?: number; // km/h of our car at impact
+}
+
+export interface Chunk {
+  start: number;
+  length: number;
+  curvature: number; // 1/m, positive = bends left
+}
+
+export interface CornerMarker {
+  z: number;
+  dir: -1 | 1; // -1 left curve, 1 right curve
+}
+
+export interface Route {
+  seed: number;
+  length: number;
+  chunks: Chunk[];
+  markers: CornerMarker[];
+  checkpoints: number[];
+  obstacles: Obstacle[];
+  nextId: number;
+}
+
+export type Held = Record<Action, boolean>;
+
+export interface CarState {
+  z: number;
+  x: number;
+  vx: number;
+  heading: number; // rad relative to the road direction, positive = pointing right
+  speed: number; // km/h
+  gear: number; // 1..4
+  engineOn: boolean;
+  connected: boolean; // driveline engaged after a pull-away
+  steer: number; // -1..1 (can exceed by overshoot)
+  drift: number;
+  lugging: boolean;
+  wheelsOff: number;
+}
+
+/** Something that happens to the car after the drunk input delay. */
+export type Effect =
+  | { kind: 'input'; ev: InputEvent }
+  | { kind: 'shift'; dir: 1 | -1 }
+  | { kind: 'grind' }
+  | { kind: 'pullaway'; lurch: boolean }
+  | { kind: 'stall' };
+export type Pending = Effect & { at: number };
+
+export type Outcome = 'HOME SAFE' | 'OUT OF TIME' | 'WRECKED' | 'HEAD-ON CRASH' | 'END OF THE ROAD';
+
+export interface Result {
+  outcome: Outcome;
+  score: number;
+  bestStreak: number;
+  mostLate: Role | null;
+  peakBac: number;
+  sdlpCm: number;
+  distance: number;
+}
+
+export type Mode = 'driveHome' | 'endless' | 'tutorial';
+
+export interface Repair {
+  promptAt: number; // GO time, ms
+  presses: Partial<Record<Role, number>>;
+  good: number; // good presses in a row
+}
+
+export interface GameState {
+  mode: Mode;
+  // crashing: a head-on crash happened; the sim waits out the crash animation, then ends the run.
+  phase: 'title' | 'calibrate' | 'playing' | 'crashing' | 'paused' | 'ended';
+  now: number; // ms, same clock as InputEvent.t
+  runTime: number; // s since the run started
+  car: CarState;
+  raw: Held; // what the players are pressing (ratings use this)
+  rawDownAt: Record<Action, number | null>;
+  delayed: Held; // what the car sees after the drunk delay
+  pending: Pending[];
+  lastScheduledAt: number;
+
+  sync: number;
+  streak: number; // consecutive PERFECT/GREAT
+  bestStreak: number;
+  syncPoints: number;
+  peakBac: number;
+  ratings: RatingEvent[]; // newest last, capped
+  nextRatingId: number;
+  lateCounts: Record<Role, number>;
+
+  pullAwayClutchUpAt: number | null;
+  shiftRatedThisClutch: boolean; // only the first shift per clutch press is rated
+  lastGearRatedAt: number; // anti-farming cooldown
+  corner: { marker: number; openAt: number; brakeAt: number | null; steerAt: number | null } | null;
+  nextMarker: number;
+
+  health: number;
+  edgeMax: number; // most wheels over the edge in the current excursion
+  lastHitAt: number;
+  lastHitKind: ObstacleKind | 'edge' | null;
+  lastHitSeverity: number; // 0..1, scales camera shake and the red flash
+
+  clock: number;
+  repair: Repair | null;
+  level: number; // Endless difficulty level, 0 at the start
+  spawnedTo: number; // Endless: obstacles exist up to this distance
+  nextCheckpoint: number;
+  banner: { text: string; at: number } | null;
+
+  sdlp: { n: number; sum: number; sumSq: number };
+  route: Route;
+  rng: number;
+  result: Result | null;
+  /** Set at a head-on crash: when, how fast we were going (km/h), and which oncoming car. */
+  headOn: { at: number; speed: number; otherId: number } | null;
+}

@@ -16,7 +16,7 @@ Everything below is settled; a new session should treat it as fixed unless the t
 | Gears | 4 gears, shift up and shift down are separate inputs |
 | Input to the game | Keystrokes only. The hardware types keys; the key map is one config file so it is easy to change |
 | Renderer | three.js from scratch: primitive low-poly shapes, fixed driver's-seat camera. Game logic kept separate from rendering |
-| MANI engine | Used to generate an environment and a backup version from prompts (MANI engine prompts) |
+| MANI engine | **Dropped on Sat 28 Nov.** The MANI build looked much worse than the three.js one. Its prompts are archived in `mani/`; don't build on it |
 | Drive Home mode | Reach home before the clock runs out. Crashes drain health; at 0 the car breaks down and a 4-player repair quick-time event fixes it while the clock runs |
 | Endless mode | No clock. Crashes drain health; at 0 the run ends with the PSA |
 | Sync feedback | Rhythm-game ratings per event: Perfect, Great, Good, Miss |
@@ -41,12 +41,12 @@ The key map lives in one file (`src/input/keymap.json`) so keys can change witho
 
 | Role | Action | Default key | Type |
 | --- | --- | --- | --- |
-| Steer | Steer left / right | A / D | Hold: wheel turns while held, centres on release |
+| Steer | Steer left / right | A / D | Hold: the car turns while held. On release the wheel centres but the car keeps the heading it has (see Car and gears) |
 | Gas / brake | Accelerate / brake | W / S | Hold |
 | Stick | Shift up / shift down | E / Q | Tap: one gear per press |
 | Clutch | Clutch in | Space | Hold |
 
-Debug keys (not used by the hardware): R restart, P pause, M mode select, B projector brightness, F1 debug overlay with live sync timings.
+Debug keys (not used by the hardware): R restart, P pause, M mode select, B projector brightness, N sound on/off, F1 debug overlay with live sync timings.
 
 ### Car and gears
 
@@ -67,7 +67,8 @@ Arcade physics, not a simulation.
 - **Stopping:** braking to a stop without the clutch held stalls the engine (a Miss).
 - Shifting without the clutch held is a Miss: gears grind, the car lurches and loses 10% speed.
 - No neutral and no reverse. Shift down in 1st or shift up in 4th is ignored (no penalty).
-- Curves push the car outward, so the steer player must hold into each curve.
+- **Steering keeps its heading.** Holding left or right turns the car; letting go does not straighten it. The car carries on in the direction it is pointing, so the steer player straightens up by steering the other way. Steering is grip-limited: full lock bends the car's path to the tightest turn grip allows, an 8 m radius when slow and v²/6 m/s² when fast, so the tightest bend can only be held up to about 105 km/h and fast bends need braking. The car can point at most 0.6 rad away from the road.
+- Curves push the car outward, so the steer player must hold into each curve. (This falls out of the steering: the road bends away under a car that holds its heading.)
 
 ### Sync events and ratings
 
@@ -75,7 +76,7 @@ All timing uses key timestamps (`performance.now()` on keydown and keyup).
 
 | Event | What is timed | Window |
 | --- | --- | --- |
-| Gear change | Clutch down, then stick pressed: gap between the two | 300 ms (to be tuned in playtests). Stick before clutch = Miss |
+| Gear change | Clutch down, then stick pressed: gap between the two | 300 ms (to be tuned in playtests). Stick before clutch = Miss. Only shifts the speed calls for are rated, at most one every 4 s (see below) |
 | Pull-away | Clutch released and gas pressed: gap between the two, either order | 400 ms. Too far apart = stall |
 | Cornering | Brake and steer both start after a curve marker: gap between the two | 500 ms, both within 1.5 s of the marker |
 | Repair (Drive Home) | All four players press their main key (D, W, E, Space) after the prompt: spread from first to last | 500 ms, 3 times in a row |
@@ -90,6 +91,14 @@ All timing uses key timestamps (`performance.now()` on keydown and keyup).
 The rating pops beside the key box of the player who was latest. Sync starts at 80 and drains 1 per second.
 
 Ratings always use the real key timestamps, before any drunk input delay. The delay only changes how the car responds, so a drunk team is never rated on lag it can't see.
+
+**No farming sync with the stick.** Shifting back and forth would otherwise earn a PERFECT every time. A gear change is rated only when all of these hold; any other shift still changes gear but scores nothing:
+
+- **The speed calls for it.** Shift up: the speed is already inside the new gear's band (within 3 km/h). Shift down: the speed is not above the lower gear's band (within 3 km/h).
+- **At least 4 s since the last rated gear change.**
+- **It is the first shift in this clutch press.** Going 3rd → 1st in one clutch press is timed once, on the first tap.
+
+Penalties are never skipped: a clutch that comes too late is still a MISS, and shifting without the clutch still grinds (MISS), cooldown or not.
 
 ### Drunk model
 
@@ -108,7 +117,24 @@ Drunkenness d = 1 − sync/100. Everything scales with d:
 
 ### Health
 
-100 at the start. Pothole −10, slow car (hit from behind) −25, fallen tree −35. A head-on crash with an oncoming car ends the run immediately (HEAD-ON CRASH), in both modes.
+100 at the start. Pothole −10, roadworks cones −10, slow car (hit from behind) −25, fallen tree −35. A head-on crash with an oncoming car ends the run immediately (HEAD-ON CRASH), in both modes.
+
+Obstacles on the road: potholes, roadworks cones (a diagonal line of four cones with a flashing lamp, closing one lane), slow cars in our lane, fallen trees (with a warning triangle 8 m before them) and oncoming cars in the right lane. 0–2 per 100 m after the first 100 m, at least 45 m apart, so one lane is always clear. The HUD warns when one is in our lane within 70 m and says which way to steer.
+
+**Crashes slow the car only slightly** and knock it away from what it hit:
+
+| Hit | Speed kept | Knock (rad) |
+| --- | --- | --- |
+| Pothole | 94% | 0.02 |
+| Cones | 90% | 0.035 |
+| Slow car | 80% | 0.07 |
+| Fallen tree | 70% | 0.11 |
+
+- A glancing blow (hitting the edge of the obstacle) slows the car less and knocks it sideways more than a dead-centre hit.
+- Faster impacts knock harder, up to the full value.
+- The knock adds to the car's heading plus a short sideways shove that fades out, so the steer player has to correct it.
+- Each hit shakes the camera and flashes the screen edges red, both scaled to the hit. The obstacle reacts: cones scatter, cars get shunted and spun, the tree swings round.
+- Crossing the road edge also costs 4% speed.
 
 Crossing the road edge: −5 for each wheel past the edge line, so more wheels over means a bigger penalty (up to −20 with all four). Counted once each time the car leaves the road, not every tick.
 
@@ -131,7 +157,7 @@ Sync points = rating points × the streak multiplier (×1, +0.5 per Perfect or G
 ### Screens
 
 1. Title and select screen: **Drive Home**, **Endless**, **Tutorial**.
-2. Calibration check: each player presses their key, and the game shows it light up. Skippable with Enter.
+2. Calibration check (before Drive Home and Endless; the Tutorial skips it): each player presses their key, and the game shows it light up. Starts the run by itself 1.2 s after all four have pressed. Skippable with Enter.
 3. Tutorial (picked from the select screen): a scripted pull-away and first gear change, about 20 s.
 4. Driving (mockup A), with rating pops (mockup B) and drunk effects (mockup C).
 5. Breakdown and repair (Drive Home).
@@ -232,6 +258,8 @@ All in `src/sim/config.ts`, so playtesting only edits one file.
 | Constant | Start value |
 | --- | --- |
 | Gear change window | 300 ms |
+| Gear rating cooldown | 4 s (one rated gear change at most this often) |
+| Gear fit margin | 3 km/h (how far outside the new gear's band a shift may be and still count) |
 | Pull-away window | 400 ms |
 | Cornering window | 500 ms |
 | Repair window | 500 ms × 3 |
@@ -242,7 +270,13 @@ All in `src/sim/config.ts`, so playtesting only edits one file.
 | Route length | 1.5 km |
 | Endless ramp | every 20 s, windows ×0.9 each time |
 | Endless window floor | 40% of the starting window |
-| Road-edge penalty | −5 health per wheel over the line |
+| Road-edge penalty | −5 health per wheel over the line, and 4% speed |
+| Steering | grip-limited: 8 m tightest turn when slow, 6 m/s² sideways grip, 0.6 rad max heading |
+| Road shape | straights of 100–200 m alternate with bends of 100–200 m (one direction and radius each, one corner marker per bend) |
+| Camera inertia (render only) | view trails turns by 0.12 s, leans outward up to 3.4°, dips under braking up to 2.9°, settling over 0.25 s |
+| Crash speed kept / knock | see the table under Health |
+| Obstacles | 0–2 per 100 m, at least 45 m apart, first 100 m clear; oncoming car 30% per 100 m |
+| Hazard warning | 70 m |
 | Lane width | 3.5 m |
 
 ### SDLP breathalyser
@@ -261,34 +295,12 @@ About 22 hours from Saturday 16:00 to Sunday 14:30. Feature freeze Sunday 11:00.
 | Checkpoint Sat 22:00 | Drive Home playable start to finish on keyboard; hardware types all 7 keys | | | |
 | Sat 22:00–02:00 | Plug hardware into the game, tune thresholds | Same, plus spare electrode kits | Drunk effects, rain, fog, lightning, sound | Endless mode, select screen, end screens, breathalyser |
 | Sat 02:00–08:00 | Sleep in shifts | | | |
-| Sun 08:00–11:00 | Playtests with fresh people; re-tune | Projector and laptop test | MANI environment attempt; polish | Tune windows in `config.ts`; record a backup run |
+| Sun 08:00–11:00 | Playtests with fresh people; re-tune | Projector and laptop test | Polish | Tune windows in `config.ts`; record a backup run |
 | Sun 11:00 | Feature freeze | | | |
 | Sun 11:00–13:30 | Fix bugs only | Pack the hardware for the table | Video edit | README and submission page |
 | Sun 13:30–14:30 | Rehearse the demo 3 times; submit by 14:15 | | | |
 
-MANI work is a side track: if it isn't working by Sunday 10:00, drop it.
-
-## MANI engine prompts
-
-Use these in order. The first gives the world, the second makes it playable, the third adds our systems. Paste the whole Game rules section after prompt 3 if MANI accepts long input.
-
-**1. Environment**
-
-```
-Create a low-poly night driving environment in a PS1 style: flat-shaded polygons, low-resolution textures, dithering, thick green-black distance fog. A two-lane country road winding through pine forest, with orange sodium streetlamps every 80 m, a few fallen trees and potholes on the road, and occasional slow cars with red tail lights ahead. A thunderstorm: heavy rain, lightning flashes that light the scene for 2 frames, wet road reflections. The camera sits in the driver's seat of an old car: dark dashboard, octagonal steering wheel, two round gauges, a gear stick on the right, a rear-view mirror with a small hanging air freshener, A-pillars framing the windscreen, and two wipers.
-```
-
-**2. Playable car**
-
-```
-Make the road endless by generating road chunks ahead of the car (straights, left and right curves, hills) and remove chunks behind it. Controls: W accelerate, S brake, A and D steer (hold), Space clutch (hold), E shift up, Q shift down. The car has 4 gears with speed bands 0-30, 20-60, 45-90 and 70-130 km/h; gas only accelerates within the current band; shifting without holding Space grinds the gears and loses 10% speed. Curves push the car outward. Collisions with obstacles reduce car health from 100.
-```
-
-**3. Out-of-sync systems and HUD**
-
-```
-Add a sync value from 0 to 100 that starts at 80 and drains 1 per second. Rate each gear change by the time between Space going down and E or Q being pressed: within 100 ms PERFECT (+10), 200 ms GREAT (+6), 300 ms GOOD (+3), otherwise MISS (-15, gears grind). Let drunkenness = 1 - sync/100 and scale with it: camera roll up to 10 degrees, screen blur, black tunnel-vision vignette, yellow-brown tint, rain and fog density, and up to 300 ms delay on every key. HUD: a glowing cyan scoreboard top right with IN SYNC %, score, streak, best streak and a BAC readout (0.02% + 0.14% x drunkenness) that turns red and says OVER LIMIT above 0.08%; green car health and a countdown labelled DRIVE HOME SAFE top left; four key boxes at the bottom (STEER, GAS/BRK, STICK, CLUTCH) where a comic-book MISS! or PERFECT! burst pops beside the latest player. End screen: result, score, peak BAC and the line "Don't drink and drive."
-```
+MANI was dropped on Sat 28 Nov (see Decisions).
 
 ## Risks and fallbacks
 
@@ -312,5 +324,4 @@ None of these blocks the software team from starting; the defaults in this spec 
 - [ ] Confirm the deadline is Sunday 14:30 and the video length / format required
 - [ ] Team names against H1, H2, S1, S2
 - [ ] A sourced mapping from SDLP to equivalent BAC, or show SDLP in cm only
-- [ ] Does MANI let us export code or assets, or only host the game?
 - [ ] Projector resolution at the venue (sets the render size)

@@ -1,0 +1,96 @@
+import { CONFIG } from './config';
+import { curvatureAt, rand } from './route';
+import type { GameState } from './state';
+
+export function band(gear: number): readonly [number, number] {
+  return CONFIG.gearBands[gear - 1];
+}
+
+function gauss(s: GameState): number {
+  const [u1, n1] = rand(s.rng);
+  const [u2, n2] = rand(n1);
+  s.rng = n2;
+  return Math.sqrt(-2 * Math.log(Math.max(1e-9, u1))) * Math.cos(2 * Math.PI * u2);
+}
+
+export type StallReason = 'lugged' | 'stopped';
+
+/**
+ * Advance the car by dt seconds using the *delayed* inputs.
+ * Returns a stall reason if the engine cut out this tick (the sim rates it as a Miss).
+ */
+export function updateCar(s: GameState, dt: number, d: number, prevSteerTarget: number, topFactor = 1): StallReason | null {
+  const car = s.car;
+  const k = s.delayed;
+  const clutchIn = k.clutch;
+  const [lo, bandHi] = band(car.gear);
+  const hi = car.gear === 4 ? bandHi * topFactor : bandHi; // Endless raises the top speed
+  let stall: StallReason | null = null;
+
+  // Stalled: holding the clutch restarts the engine; then the team needs a pull-away.
+  if (!car.engineOn && clutchIn) car.engineOn = true;
+  if (!car.engineOn) car.connected = false;
+  // Stopped with the clutch in: the driveline needs a fresh pull-away.
+  if (clutchIn && car.speed < 1) car.connected = false;
+
+  const drive = car.engineOn && car.connected && !clutchIn;
+  let a = 0;
+  car.lugging = false;
+  if (drive) {
+    if (car.speed > hi + 0.5) a = -CONFIG.overBandDecel;
+    else if (k.gas) {
+      car.lugging = car.speed < lo;
+      a = car.speed >= hi ? 0 : CONFIG.gearAccel[car.gear - 1] * (car.lugging ? CONFIG.lugFactor : 1);
+    } else a = -CONFIG.engineBrake;
+  } else a = -CONFIG.coastDecel;
+  if (k.brake) a -= CONFIG.brakeDecel;
+  car.speed = Math.max(0, car.speed + a * dt);
+  if (drive && car.speed > hi && a >= 0) car.speed = hi; // rev limiter
+
+  if (drive) {
+    if (car.gear > 1 && car.speed < lo / 2) stall = 'lugged';
+    else if (car.gear === 1 && car.speed < CONFIG.stallGear1Speed && !k.gas) stall = 'stopped';
+  }
+  if (stall) {
+    car.engineOn = false;
+    car.connected = false;
+  }
+
+  // Steering: ramps while held, centres on release, overshoots when drunk.
+  const target = (k.steerRight ? 1 : 0) - (k.steerLeft ? 1 : 0);
+  if (target !== 0) {
+    const step = CONFIG.steerRate * dt;
+    car.steer += Math.max(-step, Math.min(step, target - car.steer));
+  } else {
+    if (prevSteerTarget !== 0) car.steer *= 1 + CONFIG.maxOvershoot * d;
+    const step = CONFIG.steerCentre * dt;
+    car.steer = Math.abs(car.steer) <= step ? 0 : car.steer - Math.sign(car.steer) * step;
+  }
+
+  // Slow random drift the steer player must correct (Ornstein-Uhlenbeck).
+  car.drift += -0.6 * car.drift * dt + CONFIG.driftStrength * d * Math.sqrt(dt) * gauss(s);
+
+  // The wheel turns the car; released, the car keeps its heading. The road bending under
+  // a car that holds its heading is what pushes it outward on curves.
+  const v = car.speed / 3.6;
+  const grip = Math.min(1, v / 12); // drift builds up with speed
+  // Full lock = the tightest path grip allows: 1/minTurnRadius slow, gripLateral / v^2 fast.
+  const maxCurvature = v > 0 ? Math.min(1 / CONFIG.minTurnRadius, CONFIG.gripLateral / (v * v)) : 0;
+  const yaw = car.steer * v * maxCurvature + curvatureAt(s.route, car.z) * v;
+  car.heading = Math.max(-CONFIG.maxHeading, Math.min(CONFIG.maxHeading, car.heading + yaw * dt));
+  car.vx = v * Math.sin(car.heading) + car.drift * grip;
+  const x = car.x + car.vx * dt;
+  car.x = Math.max(-CONFIG.verge, Math.min(CONFIG.verge, x));
+  if (car.x !== x) car.heading = 0; // stopped by the verge
+  if (car.wheelsOff > 0) car.speed *= 1 - CONFIG.offRoadDrag * dt;
+  car.z += v * Math.cos(car.heading) * dt;
+  return stall;
+}
+
+export function shift(s: GameState, dir: 1 | -1): void {
+  s.car.gear = Math.min(4, Math.max(1, s.car.gear + dir));
+}
+
+export function grind(s: GameState): void {
+  s.car.speed *= 1 - CONFIG.grindSpeedLoss;
+}
