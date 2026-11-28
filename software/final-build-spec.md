@@ -108,7 +108,7 @@ Drunkenness d = 1 − sync/100. Everything scales with d:
 
 ### Health
 
-100 at the start. Pothole −10, other car −25, fallen tree −35.
+100 at the start. Pothole −10, slow car (hit from behind) −25, fallen tree −35. A head-on crash with an oncoming car ends the run immediately (HEAD-ON CRASH), in both modes.
 
 Crossing the road edge: −5 for each wheel past the edge line, so more wheels over means a bigger penalty (up to −20 with all four). Counted once each time the car leaves the road, not every tick.
 
