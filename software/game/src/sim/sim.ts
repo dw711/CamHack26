@@ -67,10 +67,17 @@ export function createState(seed: number, now = 0, mode: Mode = 'driveHome', dif
     rng: seed ^ 0x9e3779b9,
     result: null,
     headOn: null,
+    arrivedAt: null,
     losses: [],
     nextLossId: 1,
     lossTally: {},
   };
+}
+
+/** Enter during a cutscene: skip straight to the end screen. */
+export function skipCutscene(s: GameState): void {
+  if (s.phase === 'arriving') end(s, 'HOME SAFE');
+  else if (s.phase === 'crashing') end(s, 'HEAD-ON CRASH');
 }
 
 export function startRun(s: GameState, now: number): void {
@@ -210,6 +217,12 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
     // Head-on crash: nothing moves in the sim; wait for the animation, then end the run.
     s.now = now;
     if (s.headOn && now - s.headOn.at >= CONFIG.headOnAnimMs) end(s, 'HEAD-ON CRASH');
+    return;
+  }
+  if (s.phase === 'arriving') {
+    // Home reached: the clock and score are frozen; wait for the homecoming cutscene.
+    s.now = now;
+    if (s.arrivedAt !== null && now - s.arrivedAt >= CONFIG.homeCutsceneMs) end(s, 'HOME SAFE');
     return;
   }
   if (s.phase !== 'playing') return;

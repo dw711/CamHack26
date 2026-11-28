@@ -13,7 +13,11 @@ export function updateDriveHome(s: GameState, dt: number): void {
     s.nextCheckpoint += 1;
     s.banner = { text: `CHECKPOINT +${CONFIG.checkpointBonusS}s`, at: s.now };
   }
-  if (s.car.z >= s.route.length) end(s, 'HOME SAFE');
+  if (s.car.z >= s.route.length) {
+    // Home! The run ends after the homecoming cutscene (render/homecoming.ts), not straight away.
+    s.arrivedAt = s.now;
+    s.phase = 'arriving';
+  }
   else if (s.clock <= 0) end(s, 'OUT OF TIME');
   else if (s.health <= 0 && !s.repair) startRepair(s);
 }

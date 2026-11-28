@@ -11,7 +11,7 @@ import { Calibration } from './screens/calibration';
 import { Screens } from './screens/screens';
 import { Tutorial } from './screens/tutorial';
 import { CONFIG } from './sim/config';
-import { createState, startRun, step } from './sim/sim';
+import { createState, skipCutscene, startRun, step } from './sim/sim';
 import type { Difficulty, GameState, Mode } from './sim/state';
 
 const stage = document.getElementById('stage')!;
@@ -56,7 +56,8 @@ function restart(toTitle: boolean, mode: Mode = state.mode): void {
 
 function onDebug(key: DebugKey): void {
   if (key === 'start') {
-    if (state.phase === 'title') {
+    if (state.phase === 'crashing' || state.phase === 'arriving') skipCutscene(state);
+    else if (state.phase === 'title') {
       // Tutorial teaches the keys itself; the other modes get the key check first.
       if (selected === 'tutorial') restart(false, selected);
       else {
@@ -121,8 +122,8 @@ function frame(now: number): void {
       step(state, keyboard.drain(simNow), TICK_MS / 1000, simNow);
       acc -= TICK_MS;
     }
-  } else if (state.phase === 'crashing') {
-    // Head-on crash: the sim only waits out the animation; keys do nothing until the end screen.
+  } else if (state.phase === 'crashing' || state.phase === 'arriving') {
+    // Cutscene (head-on crash or homecoming): the sim only waits it out; Enter skips it.
     acc = 0;
     keyboard.clear();
     step(state, [], 0, now);

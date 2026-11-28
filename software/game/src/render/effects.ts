@@ -3,6 +3,7 @@
 
 import { CONFIG } from '../sim/config';
 import { drunkenness, effectLevels } from '../sim/drunk';
+import { homeTimeline } from './homecoming';
 import type { GameState } from '../sim/state';
 import { RENDER_H, RENDER_W } from './scene';
 
@@ -13,6 +14,7 @@ export class Effects {
   private tint: HTMLDivElement;
   private hitFlash: HTMLDivElement;
   private crashFade: HTMLDivElement;
+  private caption: HTMLDivElement;
   private tear: HTMLCanvasElement;
   private tearCtx: CanvasRenderingContext2D;
   private lastMissId = 0;
@@ -36,6 +38,7 @@ export class Effects {
     this.tint = layer('tint');
     layer('scanlines');
     this.crashFade = layer('crashfade');
+    this.caption = layer('caption');
     this.hitFlash = layer('hitflash');
   }
 
@@ -54,7 +57,13 @@ export class Effects {
     const FADE_MS = 800;
     const crashAge = s.headOn ? now - s.headOn.at : -1;
     const fade = crashAge < 0 ? 0 : Math.min(1, Math.max(0, (crashAge - (CONFIG.headOnAnimMs - FADE_MS)) / FADE_MS));
-    this.crashFade.style.opacity = fade.toFixed(3);
+    // Homecoming cutscene: its own fades, captions, and a skip hint.
+    const home = s.arrivedAt !== null ? homeTimeline(now - s.arrivedAt) : null;
+    this.crashFade.style.opacity = (home ? home.black : fade).toFixed(3);
+    const cutscene = s.phase === 'crashing' || s.phase === 'arriving';
+    const text = home && s.phase === 'arriving' && home.caption ? `<p>${home.caption}</p>` : '';
+    const html = text + (cutscene ? '<small>ENTER to skip</small>' : '');
+    if (this.caption.innerHTML !== html) this.caption.innerHTML = html;
 
     // Screen tear: two horizontal strips of the road shift sideways for a moment after a Miss.
     const miss = [...s.ratings].reverse().find((r) => r.rating === 'MISS');

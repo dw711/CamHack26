@@ -76,7 +76,8 @@ export class Screens {
     const good = r.outcome === 'HOME SAFE';
     const over = r.peakBac > CONFIG.bacLimit;
     this.end.innerHTML = `
-      <h2 class="${good ? 'good' : 'bad'}">${r.outcome}</h2>
+      <h2 class="${good ? 'twist' : 'bad'}">${good ? 'HOME SAFE?' : r.outcome}</h2>
+      ${good ? '<p class="twist-line">You never made it home. Your car is totalled outside the pub.</p>' : ''}
       <div class="end-grid">
         <div><span>SCORE</span><b>${r.score.toLocaleString('en-GB')}</b></div>
         <div><span>BEST STREAK</span><b>${r.bestStreak}</b></div>
