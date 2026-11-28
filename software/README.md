@@ -56,7 +56,7 @@ game/
 | | S1: world and feel | S2: rules and systems |
 | --- | --- | --- |
 | Folders | `render/`, `hud/`, `screens/` | `input/`, `sim/`, `main.ts`, tests |
-| Also | MANI side track, video | Deploy, hardware hook-up, F1 debug overlay |
+| Also | Video | Deploy, hardware hook-up, F1 debug overlay |
 
 Merge to `main` at each checkpoint in the spec's build plan (Sat 18:00, Sat 22:00, feature freeze Sun 11:00).
 
