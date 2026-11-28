@@ -8,6 +8,16 @@ Every value here comes from [`../final-build-spec.md`](../final-build-spec.md) o
 Build a 3D driving game in three.js that runs in Chrome. Build ONLY what is described below. Do not add features, sounds, weather, menus, music, extra modes or effects that are not listed. Where something is not described, choose the simplest option.
 
 ========================================
+0. MANI ENGINE REQUIREMENTS (read first)
+========================================
+- This is a VEHICLE game with its own car controller. Do NOT include the default Walk runtime: no WASD walking, no mouse look, no Shift to run, no Space to jump, no gravity or jumping. W, A, S, D, Space, E and Q do only what section 2 says.
+- Keep exactly one top-level PerspectiveCamera named "Camera" in the scene, and render with it. Do not parent it to anything. Every frame, set its world position and rotation from the car (section 5).
+- Do not use THREE.Group or parent objects. Every mesh is a top-level object of the scene with a unique name (for example Dashboard, Bonnet, SteeringWheel, GearStick, SpeedGauge, EngineGauge, PillarLeft, PillarRight, Roof, Mirror, RoadChunk_012, Tree_045, Pothole_003, SlowCar_002, FallenTree_001, Checkpoint_1, Home). Car-interior meshes are positioned every frame relative to the car, like the camera. Reuse geometries and materials for repeated objects.
+- Gameplay runs only in Test (and on the shared page). In Edit everything is paused, including the clock and the car. When Test starts, show the start screen.
+- One single-file HTML scene, three.js from the importmap. Everything is built in code: no external files, textures or models.
+- Listen for keys on window. Ignore key presses while editing or while typing in an input field.
+
+========================================
 1. CODE STRUCTURE
 ========================================
 - Keep game logic separate from rendering. The logic (car, gears, clutch, stall, ratings, health, obstacles, timer, score) must not import three.js. It updates one plain "state" object every tick; the renderer and HUD only read that state.
@@ -28,7 +38,7 @@ Keyboard only. Use KeyboardEvent.code so the keys work on any layout.
 - Enter: start a run from the start screen, or play again from the end screen.
 - KeyR: restart immediately with a new run (skips the start screen).
 - KeyP: pause and unpause. While paused, logic and the clock stop and "PAUSED" shows in the centre.
-- F1: toggle a debug panel (bottom left) showing: speed, gear, engine state (running / stalled), clutch held, lateral offset in metres, current road curvature, and the last clutch-to-shift time in ms. Call preventDefault on F1.
+- Backquote (the ` key, KeyboardEvent.code "Backquote"): toggle a debug panel (bottom left) showing: speed, gear, engine state (running / stalled), clutch held, lateral offset in metres, current road curvature, and the last clutch-to-shift time in ms.
 Record performance.now() on every keydown and keyup. Timing rules below use these timestamps, not the tick time.
 If A and D are both held, steering input is 0. If W and S are both held, brake applies and gas is ignored.
 
@@ -184,3 +194,5 @@ These fill gaps so MANI has nothing to guess. They are starting values; tune the
 | No stall until the first Space press | Otherwise the car stalls the instant the run starts |
 | Right-hand drive, camera 0.4 m right of centre | UK car, as agreed |
 | Fog 80–300 m | Hides road chunks appearing in the distance |
+| Section 0 (MANI requirements) | MANI adds a WASD walk controller with Space to jump by default and expects one named Camera and no Groups. Without section 0 our car keys would clash with it |
+| Debug panel on the backquote key, not F1 | F1 may be caught by the browser or the MANI editor. The three.js build keeps F1 as in the spec |
