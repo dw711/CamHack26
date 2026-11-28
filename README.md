@@ -1,76 +1,71 @@
-# CamHack26: Designated Drivers
+# CamHack26: Out of Sync
 
-> Four sober people each control one muscle of a drunk driver, and together they drive worse than the legal limit. Our breathalyser proves it.
+> Four drunk university students drive one car home through a storm. The less in sync they are, the drunker the car gets.
 
 CamHack 2026, Cambridge Guildhall, 28–29 Nov 2026. Theme: **"Out of Sync"**.
 
-Four players are wired up with muscle sensors (EMG), with a webcam fist-tracking fallback. Each one is a single muscle of one drunk driver: steer left, steer right, gas or brake. The game adds alcohol-style delay and noise to every channel, so the limbs drift out of sync. A servo-driven steering wheel lags visibly behind what the players asked for. After each run, a "breathalyser" turns the wobble (SDLP) into an equivalent blood alcohol level. The only way to win is the **CALL A TAXI** button.
+> [!IMPORTANT]
+> **The plan changed on Sat 28 Nov.** [`software/final-build-spec.md`](software/final-build-spec.md) is now the single source of truth and overrides every other file in this repo, including the older ideas in `ideas/`. If anything here disagrees with the spec, the spec wins. Change the spec first, then this README.
 
-The reasoning, stress test and scores behind this choice are in [`ideas/designated-drivers-review.md`](ideas/designated-drivers-review.md).
+## The game in one paragraph
+
+Four players share one car. One steers, one works gas and brake, one shifts gears, one works the clutch. Every gear change, pull-away and corner needs two players to act together, and each one is rated like a rhythm game: PERFECT, GREAT, GOOD or MISS. Sync (0–100) drops on a Miss, and drunkenness = 1 − sync/100. The drunker the car, the more input delay, steering drift, camera sway, blur and storm. There are two modes: **Drive Home** (reach home before the clock runs out) and **Endless** (survive until the car is wrecked). Every end screen shows a breathalyser and the line "Don't drink and drive."
+
+Players wear muscle sensors (plus one leg accelerometer for gas), and the hardware turns each clench into a **keystroke**. The game only ever reads the keyboard, so any role can also be played on the laptop keyboard.
+
+## What changed from the old plan
+
+| Old plan (dropped) | New plan (law) |
+|---|---|
+| Plain JS + 2D canvas | Vite + TypeScript + **three.js** (low-poly, PS1 look) |
+| Web Serial frames between laptop and Arduinos | **Keystrokes only.** The hardware types keys; the game reads the keyboard |
+| Roles: steer left, steer right, gas, brake | Roles: **steer, gas/brake, stick, clutch** |
+| Servo steering wheel, servo gauges | Dropped. No output to hardware |
+| CALL A TAXI button | Dropped |
+| Echo sat-nav, webcam (MediaPipe) as main fallback | Dropped. Fallback is the laptop keyboard (MediaPipe is a stretch only) |
+| Breathalyser from SDLP only | End screen shows peak BAC from sync **and** an SDLP verdict |
+| Interface contracts = serial frame formats | Interface contract = **the key map** (below) |
 
 ## Folders
 
 | Folder | What's in it | Owner |
 |---|---|---|
-| [`software/`](software/) | The Chrome game: input mux, calibration, drunk model, physics, road renderer, breathalyser, sat-nav audio | B (game), C (algorithm/integration) |
-| [`hardware/`](hardware/) | Arduino firmware (EMG sensor board, servo board), wiring, power, the cardboard cockpit and parts list | A (hardware) |
-| [`mockups/`](mockups/) | Image mockups: screens, cockpit sketches, pitch slides | anyone |
-| [`ideas/`](ideas/) | Every idea we didn't pick, the full review of this one, and the past-winners research | reference only |
-| [`handoff.md`](handoff.md) | Status and rules for the next Claude or teammate picking this up | keep updated |
+| [`software/`](software/) | The game (`software/game/`, not built yet) and **the spec** | S1 (world and feel), S2 (rules and systems) |
+| [`hardware/`](hardware/) | Sensor boards, signal → key firmware, wiring | H1, H2 |
+| [`mockups/`](mockups/) | Art direction: mockup A "Ominous storm" | anyone |
+| [`ideas/`](ideas/) | Old ideas and research; `ideas/look-and-feel/` holds the target screens A, B, C | reference only |
+| [`handoff.md`](handoff.md) | Status and rules for the next Claude or teammate | keep updated |
 
 ## How the parts talk to each other
 
 ```
- hardware/sensor-board (Arduino Uno)          software/ (one Chrome page)            hardware/servo-board (Arduino Nano)
- EMG x4 -> rectify -> EMA envelope  --USB-->  Web Serial in --+                       
- taxi / clutch / gear buttons                                 |                      
-                                     webcam -> MediaPipe -----+-> InputMux (4 x 0..1)
-                                                                  -> Calibration -> DrunkModel -> Physics
-                                                                  -> renderer, sync meter, breathalyser
-                                                                  -> Web Serial out  --USB-->  MG996R wheel, SG90 gauges
-                                                                  -> TTS sat-nav --Bluetooth--> Echo (speaker)
+ Sensors (6 muscle, 1 accelerometer)
+   -> Board: filter, calibrate, threshold with hysteresis
+   -> Path A: board is a USB keyboard (Leonardo, Micro, Pro Micro, ESP32-S3)
+      Path B: board streams 7 values over serial -> Python bridge (pyserial + uinput) types keys
+   -> Chrome: input layer (keymap.json, timestamps every keydown/keyup)
+   -> Sim at 60 Hz (car, sync, drunk, modes)  -> Render + HUD (three.js, DOM overlay)
 ```
 
-The laptop is the only "brain". Both Arduinos are simple I/O. They never talk to each other, only to the laptop over USB serial.
+The hardware team picks path A or B by the Sat 18:00 checkpoint.
 
-### Contract 1: sensor board → laptop
+### The contract: the key map
 
-- **Link:** USB serial, **115200 baud**, 8N1.
-- **Rate:** one frame every **10 ms** (100 Hz).
-- **Frame:** 6 bytes.
+This is the only interface between hardware and software. It lives in `software/game/src/input/keymap.json`. If you change a key, change it there and tell the other team in the same commit.
 
-  | Byte | Value |
-  |---|---|
-  | 0 | `0xFF` sync byte (never appears in other bytes) |
-  | 1 | channel 0 envelope, 0–254: **steer left** |
-  | 2 | channel 1 envelope, 0–254: **steer right** |
-  | 3 | channel 2 envelope, 0–254: **gas** |
-  | 4 | channel 3 envelope, 0–254: **brake** |
-  | 5 | buttons bitmask: bit 0 = taxi, bit 1 = clutch held, bit 2 = gear shift |
+| Role | Action | Key | Type |
+|---|---|---|---|
+| Steer | Left / right | A / D | Hold |
+| Gas / brake | Accelerate / brake | W / S | Hold |
+| Stick | Shift up / down | E / Q | Tap: one gear per press (hardware: 250 ms lockout) |
+| Clutch | Clutch in | Space | Hold |
 
-- Envelopes are **raw, uncalibrated** (DC removed, rectified, smoothed). Per-player rest/max normalisation happens in the browser, so the firmware never needs reflashing for a new judge.
-- An unplugged channel sends `0`. The software then hands that channel to the webcam or to autopilot.
+Debug keys, never typed by the hardware: R restart, P pause, M mode select, B projector brightness, F1 debug overlay.
 
-### Contract 2: laptop → servo board
+### Rule inside the software
 
-- **Link:** USB serial, **115200 baud**, 8N1.
-- **Rate:** sent when a value changes, at most 50 Hz.
-- **Frame:** 4 bytes.
-
-  | Byte | Value |
-  |---|---|
-  | 0 | `0xFF` sync byte |
-  | 1 | wheel angle, 0–254 (127 = centre); the Nano maps it to the servo's range |
-  | 2 | speedometer needle, 0–254 |
-  | 3 | BAC needle, 0–254 |
-
-- The software sends the **actual** (delayed, noisy) wheel angle, not the requested one. That lag is the demo.
-- If no frame arrives for 1 s, the Nano centres the wheel and drops the needles to 0.
-
-### Contract 3: inside the software
-
-Everything downstream of the InputMux sees only `activation[4]`, four numbers from 0 to 1 in the same channel order as above. EMG, webcam and autopilot are interchangeable per channel. If you change the channel order or a frame layout, update this README and both sides in the same commit.
+The sim (`src/sim/`) is pure logic with no three.js imports. It writes the game state every tick; render and HUD only read it.
 
 ## Running it
 
-Not built yet. See [`handoff.md`](handoff.md) for the current status, then `software/README.md` and `hardware/README.md` for setup.
+Not built yet. See [`handoff.md`](handoff.md) for the status and [`software/README.md`](software/README.md) for setup.

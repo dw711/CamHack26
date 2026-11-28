@@ -1,5 +1,8 @@
 # Mockups
 
+> [!WARNING]
+> **Out of date. The plan changed on Sat 28 Nov.** [`../software/final-build-spec.md`](../software/final-build-spec.md) is law. The game is three.js (not 2D canvas), there is no pint counter, taxi button or servo cockpit. The target screens are in [`../ideas/look-and-feel/`](../ideas/look-and-feel/).
+
 Image mockups for Designated Drivers: PNG, JPG or SVG. Photos of paper sketches are fine.
 
 Name files by what they show, for example `screen-driving.png`, `screen-breathalyser.png`, `cockpit-sketch.jpg`, `slide-1-pitch.png`.

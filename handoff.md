@@ -1,62 +1,65 @@
 # Handoff
 
-For the next Claude session or teammate. Read this, then the [root README](README.md), before changing anything.
+For the next Claude session or teammate. Read this, then [`software/final-build-spec.md`](software/final-build-spec.md), before changing anything.
+
+> [!IMPORTANT]
+> **The spec is law.** [`software/final-build-spec.md`](software/final-build-spec.md) overrides everything else in the repo, including older notes in `ideas/` and `hardware/README.md`. The live copy is https://claude.ai/artifact/DTyCVLprYjtEnpPscszwMt; keep the two in step.
 
 ## Status (2026-11-28)
 
-- **Chosen project:** Designated Drivers (see [README](README.md)).
-- **Built so far:** nothing. The repo holds the plan, the interface contracts and the research.
-- **Next:** the hour-0 tasks below.
+- **Project:** Out of Sync, the four-player drunk-driving game (see the [README](README.md)).
+- **Plan changed Sat 28 Nov:** the old "Designated Drivers" plan (2D canvas, Web Serial, servo wheel, taxi button, Echo) is dropped. See the "What changed" table in the README.
+- **Built so far:** nothing. The repo holds the spec, mockups and research. Target screens are in `ideas/look-and-feel/` and `mockups/art-direction/`.
+- **Next:** the Sat 16:00–18:00 block of the spec's build plan.
 
 ## Decisions already made (don't reopen them without the team)
 
-1. Designated Drivers is the project. Other ideas live in `ideas/` for reference only.
-2. **EMG sensing only. No EMS or TENS, ever.**
-3. **Go/no-go at hour 3:** if at least 2 EMG channels aren't reading by hour 3, switch inputs to the webcam (MediaPipe) fallback. The review suggests Out-of-Sync Swimming (`ideas/hardware-ideas.md`) as the alternative build.
-4. One Chrome page, plain JS + canvas, Web Serial. No backend, no Unity, no three.js, no Alexa skill.
-5. The laptop is the only brain; the Arduinos are dumb I/O. The frame formats in the README are the contract between `software/` and `hardware/`.
-6. **Never cut:** the servo wheel, the breathalyser and the taxi button. Cut order otherwise: FPGA → gear/clutch → bobblehead → Echo → EMG beyond 2 channels → gauges → all EMG.
-7. The PSA is one punchline line at the end, not the pitch.
+The full list is the Decisions table in the spec. The ones most likely to trip someone up:
 
-## Hour-0 tasks
+1. **Keystrokes only.** The game reads the keyboard and nothing else. The key map in `software/game/src/input/keymap.json` is the contract between hardware and software.
+2. **Stack:** Vite + TypeScript + three.js, no backend, leaderboard in localStorage, deployed to GitHub Pages. Vitest for `sim/`.
+3. **Sim and render are separate.** `src/sim/` never imports three.js; render and HUD only read the state.
+4. **4 roles:** steer, gas/brake, stick, clutch. 4 gears, separate shift up and shift down.
+5. **Drunkenness = 1 − sync/100.** No pints counter.
+6. **Two modes:** Drive Home and Endless.
+7. **Sensing only. No EMS or TENS, ever.**
+8. Every key also works from the laptop keyboard. That is the fallback for any dead sensor channel.
+9. MANI engine is a side track. Drop it if it isn't working by Sun 10:00.
 
-| Who | Task |
+## Checkpoints
+
+| When | What must work |
 |---|---|
-| A (hardware) | Find EMG boards and gel electrodes (hardware desk, CUED, Amazon same-day); get 1 channel reading on the Uno |
-| B (game) | Road renderer plus keyboard driving in `software/` |
-| C (algorithm) | MediaPipe fist → 0–1 in the browser; InputMux following Contract 3 |
+| Sat 18:00 | A real clench types a key; the car drives on the keyboard |
+| Sat 22:00 | Drive Home playable start to finish on the keyboard; hardware types all 7 keys |
+| Sun 11:00 | Feature freeze |
+| Sun 14:15 | Submitted (deadline assumed 14:30) |
 
-The full 30-hour plan and the 90-second demo script are in `ideas/designated-drivers-review.md`, section 3.
+The hour-by-hour plan per person (H1, H2, S1, S2) is the Build plan section of the spec.
 
 ## Rules for working in this repo
 
 - **Don't commit** `.claude/`, `skills-lock.json` or `CamHack26/` (local skill files and a stray nested checkout).
-- Code goes in `software/` or `hardware/`, images in `mockups/`, anything not about the chosen build in `ideas/`.
-- If you change a serial frame or the channel order, update the README and both sides in the same commit.
-- Mark anything you haven't verified (prices, citations, the SDLP → BAC curve) as unverified.
+- Game code goes in `software/game/`, firmware in `hardware/`, images in `mockups/`.
+- If you change a key or a rule, update the spec first, then the code, and say so in the commit message.
+- Tuning constants live only in `software/game/src/sim/config.ts`.
+- Mark anything you haven't verified (prices, citations, the SDLP → BAC mapping) as unverified.
 - Update the Status section of this file whenever you finish something.
 - Commit messages end with the Co-Authored-By line given in the session.
 
 ## Open questions
 
-- Will the organisers allow electrodes on judges, even sensing only?
-- Which EMG boards can we actually get, and how many?
-- Which published SDLP → BAC relation to cite, or should we calibrate our own?
-- Does anyone on the team already know yosys (the FPGA stretch only makes sense if so)?
+The spec's "Still to answer" list is the master copy. The software team is also confirming the finer game rules (timing edge cases, clutch physics, side of the road, leaderboard name entry) and will add the answers to the spec.
 
 ## Repo map
 
 ```
-README.md            project, folders, interface contracts
-handoff.md           this file
-software/README.md   game spec and module layout
-hardware/README.md   boards, wiring, power, cockpit, parts
-mockups/             mockup checklist; art-direction/ = mockup A (ominous storm)
-ideas/
-  designated-drivers-review.md   full review, 30 h plan, demo script, scores
-  echo-ideas.md                  Alibi, Subtext, Phase, Lag Bridge, Prelude
-  hardware-ideas.md              hardware and Rubik's cube ideas
-  skills-recs.md                 recommended Claude Code skills per idea
-  research/camhack-past-projects.md   CamHack 2024 and 2025 projects
-  research/scout-2026-11-28/          winner analysis (rollup.md) and raw Devpost data
+README.md                    project, what changed, the key map contract
+handoff.md                   this file
+software/final-build-spec.md THE SPEC (law)
+software/README.md           game stack, layout, who owns what
+hardware/README.md           older hardware notes; follow the spec's Hardware pipeline section where they differ
+mockups/art-direction/       mockup A (ominous storm)
+ideas/look-and-feel/         target screens A driving, B missed shift, C very drunk
+ideas/                       old ideas and research, reference only
 ```

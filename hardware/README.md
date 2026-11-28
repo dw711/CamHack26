@@ -1,5 +1,8 @@
 # Hardware
 
+> [!WARNING]
+> **Out of date. The plan changed on Sat 28 Nov.** [`../software/final-build-spec.md`](../software/final-build-spec.md) is law. The hardware now only **types keystrokes** (see the key map in the [root README](../README.md)). The serial frames, servo wheel, gauges and taxi button below are dropped. Follow the spec's "Hardware pipeline" section; the EMG notes, safety rule and known problems below still apply.
+
 Two Arduinos, both simple I/O over USB serial to the laptop. Frame formats are in the [root README](../README.md#how-the-parts-talk-to-each-other).
 
 | Board | Folder (suggested) | Job |
