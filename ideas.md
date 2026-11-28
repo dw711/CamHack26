@@ -5,15 +5,12 @@
 | Idea | Pitch | Theme | Feasibility | Demo | Total |
 |---|---|---|---|---|---|
 | **Alibi** | Murder mystery across three Echos (with an Echo Show screen): every suspect tells the truth, but their clocks don't agree | 9 | 8 | 9 | **26** |
+| **Subtext** | Your words say yes, your face says no: see when your words, face and voice are out of sync, and how you'll be heard (no Echo) | 8 | 7 | 9 | 24 |
 | **Phase** | Echo ensemble that turns latency into music | 10 | 5 | 9 | 24 |
 | **Lag Bridge** | Grandma ↔ grandkid messaging across time zones & generations | 8 | 8 | 7 | 23 |
-| **Body Clock** | Jet-lag / circadian resync coach | 9 | 8 | 6 | 23 |
 | **Prelude** | Refined original: laptop intent syncs the physical room | 7 | 7 | 7 | 21 |
-| **Tide** | Ambient time sense for time blindness (ADHD) | 7 | 8 | 5 | 20 |
-| **House Meeting** | Neutral chore ledger for out-of-sync flatmates | 6 | 9 | 5 | 20 |
-| **Subtext** | Your words say yes, your face says no: see when your words, face and voice are out of sync, and how you'll be heard (no Echo) | 8 | 7 | 9 | 24 |
 
-**Recommended top 3:** 1. Alibi (or Subtext if the Echo is optional) · 2. Lag Bridge · 3. Phase (pivot to Prelude if two Echos aren't playing triggered audio by hour 12).
+**Ranked strongest to weakest:** 1. Alibi · 2. Subtext (best pick if the Echo is optional) · 3. Phase (pivot to Prelude if two Echos aren't playing triggered audio by hour 12) · 4. Lag Bridge · 5. Prelude.
 
 ---
 
@@ -34,65 +31,9 @@
 
 ---
 
-## 1. Prelude (refined original idea)
+## 1. Alibi (expanded)
 
-**Original:** A prediction model on an Amazon Echo that performs an action before the user has done so on their laptop.
-
-**Pitch:** *"Your laptop knows what you're about to do. Your room doesn't. Prelude keeps the two in sync, and asks before it acts."*
-
-**Theme fit:** Your digital life and physical environment are out of sync: joining standup in a dark room with music playing, deploying at 1 a.m. under bright white light. In the deeper framing, two devices each see half the picture. The laptop sees intent (apps, calendar, camera) and the Echo sees the room (occupancy, sound, voice). Prelude fuses them and acts on any mismatch.
-
-**Why the Echo is essential:**
-1. Actuator hub for the physical world (lights, music, DND, volume via routines).
-2. A sensor the laptop lacks: occupancy/sound detection.
-3. Hands-free consent channel at the moment of transition.
-
-**Architecture:**
-```
-Laptop agent (Python)
-  - frontmost app, camera/mic in use, ICS calendar
-  - n-gram/Markov over app switches + hand-written priors
-  - P(next = "join_meeting") > 0.7 → POST /predict
-Backend (FastAPI or inside Alexa-hosted Lambda)
-  - store pending suggestion (DynamoDB)
-  - Voice Monkey → routine "Prelude Ask" → "open prelude"
-Alexa skill
-  - Launch: "Standup in 2 minutes. Set the room?" (session open)
-  - Yes → routine "Meeting Mode" (bulb bright, music paused, DND)
-  - No → lower that transition's weight
-  - APL card: prediction, confidence, signals used
-Echo sensor routine (optional): "room unoccupied" → mismatch flag
-Laptop dashboard: event stream, transition heatmap, confidence
-```
-
-**Cold start:** hand-coded priors from minute one, plus live online learning (repeat a 3-step pattern twice and it predicts the third). The Laplace-smoothed Markov model is about 40 lines.
-
-**Act-before-user policy:** suggest-then-act. Above 0.9 confidence and for low-stakes actions it acts with a veto ("say 'undo' to revert").
-
-**Demo (~2.5 min):**
-1. Hook: "Who's joined a call in a dark room with Spotify playing?"
-2. Priors: work in VS Code with a calendar event in 2 min. The Echo speaks unprompted: "Set the room?" On "yes", the bulb goes bright and the music pauses.
-3. Learning: a novel pattern twice → predicted the third time. A "no" visibly drops confidence.
-4. Sync moment: the presenter walks away. The Echo says the room is empty while the laptop shows a live call, so the dashboard shows "OUT OF SYNC" → mic/camera muted, "You stepped away, I muted you."
-5. Close: "Two devices, each seeing half your life. Prelude syncs them."
-
-**Risks and mitigations:**
-| Risk | Mitigation |
-|---|---|
-| Voice Monkey/routine latency on venue Wi-Fi | Travel router, manual-fire hotkey, backup video by hour 30 |
-| Dev skill not selectable in routines | Custom action "open prelude", or announcement + "Alexa, tell prelude yes" |
-| Occupancy/sound detection unavailable | Webcam presence check; pitch the Echo as actuator + consent channel |
-| Wrong prediction on stage | Suggest-then-act, deterministic rehearsal, high threshold |
-| Creepiness | Local processing only, send labels not window titles, "what I know" panel |
-| Smart bulb pairing | Buy an Alexa-native bulb (Govee/Kasa) and test the night before |
-
-**Scores:** Theme 7 · Feasibility 7 · Demo 7. Without the sensing framing it reads as "smart-home macro".
-
----
-
-## 2. Alibi (expanded)
-
-### 2.1 Pitch
+### 1.1 Pitch
 
 **Winner:** *Alibi is a murder mystery played across three Echos. Every suspect tells the truth, but their clocks don't agree.*
 
@@ -102,7 +43,7 @@ Alternates:
 
 ---
 
-### 2.2 Core twist (the case "The 9:40 Tea")
+### 1.2 Core twist (the case "The 9:40 Tea")
 
 The real times below are the hidden ground truth. Each suspect reports times by their own clock.
 
@@ -119,7 +60,7 @@ The real times below are the hidden ground truth. Each suspect reports times by 
 
 ---
 
-### 2.3 Hardware topology and graceful degradation
+### 1.3 Hardware topology and graceful degradation
 
 **Primary design: 1 Echo Show + 2 screenless Echos.** This is the hardware a team most likely has, and the design is built around it.
 
@@ -147,7 +88,7 @@ const vp = handlerInput.requestEnvelope.context.Viewport; // size/shape/touch
 
 ---
 
-### 2.4 Screen features (each one is load-bearing)
+### 1.4 Screen features (each one is load-bearing)
 
 | Feature | Why it is essential | APL mechanism |
 |---|---|---|
@@ -157,13 +98,13 @@ const vp = handlerInput.requestEnvelope.context.Viewport; // size/shape/touch
 | **Sync Board** (one lane per suspect, claim cards on a time axis, −5/+5 buttons per lane, "Lock" button) | This is the puzzle itself. When the cook's lane hits −20, her hallway card **snaps onto the CCTV card** and turns green, and the gardener's "tea at 9:40" card slides **past** the red murder line. | Local `SetValue` on a bound `offsetMin` gives instant feedback with no network. `SendEvent ["lockOffset", suspect, offsetMin]` persists the value. |
 | **Portrait reactions** | Feedback that you are onto something. The cook's portrait goes from calm to flustered, then relieved once she is synced. | `Image` source bound to `${portraitState}`, changed via `ExecuteCommands` with `SetValue` and `AnimateItem` (a small shake). |
 | **Accuse screen** | You choose a suspect and the clock that was wrong. Both are needed for a perfect score. | Pager or two `TouchWrapper` rows, then `SendEvent ["accuse", who, clockOwner]`. |
-| **Reveal: all clocks sync** | The theme payoff. Every clock hand sweeps to true time together. | A blend bound to `utcTime` against a server-provided `syncAtUtc`. Each Show animates at the same wall-clock instant, even if it rendered seconds apart (section 2.7). |
+| **Reveal: all clocks sync** | The theme payoff. Every clock hand sweeps to true time together. | A blend bound to `utcTime` against a server-provided `syncAtUtc`. Each Show animates at the same wall-clock instant, even if it rendered seconds apart (section 1.7). |
 
 Stretch features: APLA audio mixing (kitchen rain and clock ticks under the cook's voice), and `AlexaSlider` from alexa-layouts instead of the ±5 buttons.
 
 ---
 
-### 2.5 Gameplay loop (what each device says and shows)
+### 1.5 Gameplay loop (what each device says and shows)
 
 | Step | Show (Kitchen / Case Table) | Dot: Butler (Study) | Dot: Gardener (Greenhouse) | Projector |
 |---|---|---|---|---|
@@ -177,7 +118,7 @@ Stretch features: APLA audio mixing (kitchen rain and clock ticks under the cook
 
 ---
 
-### 2.6 Architecture
+### 1.6 Architecture
 
 ```
 Echo Show ─────┐                       ┌─> DynamoDB (Alexa-hosted): game, devices, claims
@@ -233,7 +174,7 @@ alibiBroken(claim) = claim.with && assumedTrue(claim) > murder.trueTime
 
 ---
 
-### 2.7 APL specifics
+### 1.7 APL specifics
 
 **Documents (3 total, kept small):**
 1. `room.json`: portrait, room background, the clock pair, and "Case Table" / "Accuse" buttons. Used for every suspect role on a Show.
@@ -295,7 +236,7 @@ The detective's true watch is the same component with `offsetMs: 0`. **You must 
 
 ---
 
-### 2.8 Demo script (about 2:45, judge plays detective)
+### 1.8 Demo script (about 2:45, judge plays detective)
 
 Before judges arrive, all 3 devices are mapped, the game is launched to the Kitchen screen and the projector shows the empty timeline.
 
@@ -319,7 +260,7 @@ Coaching:
 
 ---
 
-### 2.9 Build plan (about 30 h)
+### 1.9 Build plan (about 30 h)
 
 - **A (Backend):** Lambda, Dynamo, LLM, contradiction engine, Voice Monkey.
 - **B (APL):** all screen work.
@@ -347,7 +288,7 @@ The **live skewed clock, Sync Board and Accuse** must never be cut.
 
 ---
 
-### 2.10 Top risks and mitigations
+### 1.10 Top risks and mitigations
 
 | Risk | Likelihood | Mitigation |
 |---|---|---|
@@ -370,84 +311,19 @@ The **live skewed clock, Sync Board and Accuse** must never be cut.
 
 ---
 
-## 3. Phase: an Echo ensemble that turns latency into music
-
-**Pitch:** Every Echo is out of sync with every other one, so we composed for that. A live Steve Reich-style phasing piece played by Echos, plus a latency lab that measures the drift.
-
-- **Theme fit:** turns a platform limitation into the medium.
-- **Why the Echo:** the Echos are the instruments, and their cloud jitter is the subject.
-- **Build:**
-  - *Latency lab:* trigger each Echo (Voice Monkey → routine) to play a chirp. The laptop mic records it, and cross-correlation gives per-device latency. Show a live histogram.
-  - *The piece:* pre-render a 3–5 min MP3 per Echo with the same motif at slightly different tempos (120 vs 120.5 BPM). The drift is deterministic, and jitter only affects the start offset.
-  - *Stretch "resync":* restart with AudioPlayer `offsetInMilliseconds` compensated by measured latency (realistically ~100–300 ms).
-  - *Risks:* HTTPS audio hosting, hall noise, AudioPlayer plumbing.
-- **Wow:** very high for creativity judges, weaker on impact. Pitch it as art plus a multi-device audio measurement tool.
-- **Checkpoint:** if two Echos aren't playing triggered audio by hour 12, pivot to Prelude (same pipeline).
-- **Scores:** Theme 10 · Feasibility 5 · Demo 9
-
----
-
-## 4. Lag Bridge: messages across time zones and generations
-
-**Pitch:** Grandma talks to her Echo and her grandson texts in slang. Lag Bridge translates between them and delivers each message when the other person is actually awake.
-
-- **Theme fit:** out of sync by time zone and by generation.
-- **Why the Echo:** voice in the kitchen is the only interface many elderly users will adopt. The young side uses a web app or Telegram bot.
-- **Build:** teen → LLM rewrite into warm plain language (slang decoded) → held until Grandma's waking window → Voice Monkey announcement (optionally gated on occupancy). Grandma replies with "Alexa, tell family post: tell Sam I loved the photos" (SearchQuery) → LLM → teen register. APL renders photos on a Show. **Limit:** no raw audio, so it's TTS of recognised text, not her real voice.
-- **Wow:** two-sided live demo (phone and Echo) plus a "time-travel slider" showing a message held until 08:00 Lagos time. Strong emotional hook.
-- **Scores:** Theme 8 · Feasibility 8 · Demo 7
-
----
-
-## 5. Body Clock: jet-lag / circadian resync coach
-
-**Pitch:** Your body thinks it's 3 a.m. and the wall says 11 a.m. Body Clock drags the two back into sync with timed light, sound and voice cues.
-
-- **Theme fit:** a desynced circadian rhythm is the literal definition of jet lag. It also covers shift work and "social jet lag".
-- **Why the Echo:** the interventions happen in the bedroom when screens should be off. The Echo plus a bulb controls the light, and an Echo Show is a bedside dual-clock display.
-- **Build:** a plan generator using standard heuristics. The core-body-temperature minimum is ~2–3 h before habitual wake. Light after it advances the clock and light before it delays it. Shift ~1 h/day east and 1.5 h/day west ("wellness guide, not medical advice"). Cues come from scheduled Voice Monkey announcements or the Reminders API, plus routines for bulb colour temperature. "Alexa, ask body clock what should I do now." The APL dual-ring clock converges day by day.
-- **Wow:** medium. Needs a "fast-forward 3 days" simulation.
-- **Scores:** Theme 9 · Feasibility 8 · Demo 6
-
----
-
-## 6. Tide: an ambient time sense for time blindness
-
-**Pitch:** When you're out of sync with time itself, another screen notification won't save you, but the room can. Tide makes time audible.
-
-- **Theme fit:** with time blindness (ADHD, hyperfocus) your internal clock is out of sync with real time.
-- **Why the Echo:** hyperfocused people ignore on-screen notifications, but ambient room sound gets through. A tone every 15 min rises in pitch and texture as the next commitment approaches, with spoken anchors at key moments. "Alexa, tell tide I'm switching to the essay" logs task switches.
-- **Build:** calendar ICS → scheduler → Voice Monkey → routine → skill → SSML `<audio>` chosen by time pressure. Shares ~70% of its plumbing with Prelude.
-- **Wow:** low-medium on stage. Compress time to show it, and lean on the impact story.
-- **Scores:** Theme 7 · Feasibility 8 · Demo 5
-
----
-
-## 7. House Meeting: the neutral arbiter for out-of-sync flatmates
-
-**Pitch:** Everyone in a shared house thinks they do the most dishes. The kitchen Echo keeps the only honest ledger and settles it.
-
-- **Theme fit:** moderate. Flatmates' perceived and actual fairness are out of sync, and so are their schedules.
-- **Why the Echo:** a shared, hands-full kitchen interface. "Alexa, tell house I took the bins out" costs nothing at the moment of the chore. Identify people by name in the utterance, because voice profiles aren't reliably exposed to skills.
-- **Build:** a CRUD skill + DynamoDB + an LLM "mediator" summarising the perception gap ("Alex thinks 60%, the ledger says 31%") + an APL leaderboard.
-- **Wow:** relatable and funny, but risks reading as "chore app".
-- **Scores:** Theme 6 · Feasibility 9 · Demo 5
-
----
-
-## 8. Subtext: see when your words, face and voice are out of sync
+## 2. Subtext: see when your words, face and voice are out of sync
 
 > Original idea: "Speech-to-text, then an LLM reads the sentiment of the words. A browser face expression model reads facial expression and body language and a voice-tone model reads the voice. It auto-translates to what you actually mean."
 
-### 8.1 Verdict up front
+### 2.1 Verdict up front
 
-The raw idea, "it reads anyone and translates what they actually mean", is a mind-reading or lie-detector claim. The science doesn't support it, ethics-minded judges will challenge it, and it falls apart on stage the first time the model gets someone wrong. One change fixes most of this: **translate how you'll come across, not what someone secretly feels.** The tool faces the user, the user consents, and the output is worded as "likely heard as", never "really means". Drop the Echo. It adds nothing here (see 8.9).
+The raw idea, "it reads anyone and translates what they actually mean", is a mind-reading or lie-detector claim. The science doesn't support it, ethics-minded judges will challenge it, and it falls apart on stage the first time the model gets someone wrong. One change fixes most of this: **translate how you'll come across, not what someone secretly feels.** The tool faces the user, the user consents, and the output is worded as "likely heard as", never "really means". Drop the Echo. It adds nothing here (see 2.9).
 
 Also make "sync" literal. Besides showing that the channels disagree (words positive, face flat), measure how far apart in time they are: the smile arrives 900 ms after "great", or the head starts shaking before the "yes". Measuring timing between channels is what separates this project from the many "emotion AI" entries judges have already seen.
 
 ---
 
-### 8.2 Stress test
+### 2.2 Stress test
 
 | Concern | Honest assessment | What we do about it |
 |---|---|---|
@@ -458,14 +334,14 @@ Also make "sync" literal. Besides showing that the channels disagree (words posi
 | **Latency of fusing 3 streams** | Continuous fusion through an LLM is slow and pointless. | Fuse **once per utterance**. The lanes and sync score are computed on the client at 30 fps. Only the subtitle waits for the LLM (about 1.5–2 s after you stop talking). |
 | **Ethics, surveillance, "lie detector"** | Pointing this at other people on calls is covert affect surveillance. The EU AI Act restricts emotion recognition in workplaces and education. | Self-facing Mirror mode. **No video frames leave the browser**: only numeric features and the transcript go to the server, nothing is stored, and an indicator shows when it's live. Slide: "Not a lie detector. It can't tell what you feel, only how you might come across." |
 | **"Who is this for?"** | "Everyone" is the wrong answer. | People rehearsing high-stakes speech (interviews, hard conversations, presentations), especially those often misread: ND users who *want* the feedback, and non-native speakers whose prosody reads as rude or bored. |
-| **Demo fragility** | Hall lighting, crowd noise, beards or glasses, a cold laptop GPU. | Bring a desk lamp or ring light and a headset or lav mic. Do a 5 s baseline for each judge. Keep a fallback that runs recorded clips through the same pipeline (8.7). Acted emotions are fine: the use case is intentional delivery. |
+| **Demo fragility** | Hall lighting, crowd noise, beards or glasses, a cold laptop GPU. | Bring a desk lamp or ring light and a headset or lav mic. Do a 5 s baseline for each judge. Keep a fallback that runs recorded clips through the same pipeline (2.7). Acted emotions are fine: the use case is intentional delivery. |
 | **"It's just sentiment analysis"** | The biggest scoring risk. | Show three lanes and a sync meter on a shared timeline, plus measured lags. The money shot is the **same transcript with a different translation**. |
 
 **Don't cite Mehrabian's "7% words / 38% voice / 55% face".** It's a famous misquote, and a judge who knows that will discount the whole pitch.
 
 ---
 
-### 8.3 Use case and framing
+### 2.3 Use case and framing
 
 **Recommended: Subtext Mirror, a delivery coach for when what you say and how you say it come apart.** You practise a line ("Yes, I'd be happy to take that on", "I'm fine", "I don't think that's a good idea"). Subtext shows three live lanes (words, face, voice), a sync meter, and a subtitle with how you'll likely be heard: *"Heard as: 'I'll do it, but I resent being asked.'"* It explains why ("words +0.8; no smile; pitch 1.3σ flatter than your baseline; 0.9 s pause before 'yes'") and gives one tip.
 
@@ -485,7 +361,7 @@ Why it wins:
 
 ---
 
-### 8.4 Pitch
+### 2.4 Pitch
 
 **Winner:** *"Your words say yes. Your face says no. Subtext shows you when you're out of sync, and how you'll actually be heard."*
 
@@ -497,7 +373,7 @@ Alternates:
 
 ---
 
-### 8.5 Architecture
+### 2.5 Architecture
 
 ```
 BROWSER (Chrome, one page)                                     SERVER (tiny Node/Express or Vercel fn)
@@ -561,7 +437,7 @@ Prompt rules:
 
 ---
 
-### 8.6 The "out of sync" visual
+### 2.6 The "out of sync" visual
 
 - **Three lanes on one scrolling timeline,** like a video editor's A/V tracks:
   - WORDS: transcript chips at their timestamps, coloured by valence.
@@ -575,7 +451,7 @@ Prompt rules:
 
 ---
 
-### 8.7 Demo script (2:30)
+### 2.7 Demo script (2:30)
 
 **Setup:** laptop plus projector, a desk lamp, a lav or headset mic, and a laminated prompt card. Hidden keys: `B` = baseline, `1`–`4` = recorded-clip fallback, `R` = reset.
 
@@ -592,7 +468,7 @@ Prompt rules:
 
 ---
 
-### 8.8 Build plan (24 h core, 36 h stretch)
+### 2.8 Build plan (24 h core, 36 h stretch)
 
 - **A, Vision and UI:** MediaPipe, head nod and shake, the lanes canvas, sync visuals.
 - **B, Audio:** mic graph, Deepgram, pitch and energy, the baseline, utterance packets.
@@ -629,7 +505,7 @@ Prompt rules:
 
 ---
 
-### 8.9 Echo: does it add anything?
+### 2.9 Echo: does it add anything?
 
 **No. It's a gimmick here, and it actively costs you.**
 - Custom skills get no raw audio (transcript only), so you lose the prosody channel.
@@ -640,7 +516,7 @@ The only plausible role is a game host for Poker Face, which adds Wi-Fi, locale 
 
 ---
 
-### 8.10 Scores and comparison with Alibi
+### 2.10 Scores and comparison with Alibi
 
 | | Theme | Feasibility | Demo | Total |
 |---|---|---|---|---|
@@ -668,6 +544,91 @@ The only plausible role is a game host for Poker Face, which adds Wi-Fi, locale 
 - Don't merge the two ideas.
 
 > ⚠️ The research citations and library recommendations come from the AI strategist and haven't been independently verified.
+
+---
+
+## 3. Phase: an Echo ensemble that turns latency into music
+
+**Pitch:** Every Echo is out of sync with every other one, so we composed for that. A live Steve Reich-style phasing piece played by Echos, plus a latency lab that measures the drift.
+
+- **Theme fit:** turns a platform limitation into the medium.
+- **Why the Echo:** the Echos are the instruments, and their cloud jitter is the subject.
+- **Build:**
+  - *Latency lab:* trigger each Echo (Voice Monkey → routine) to play a chirp. The laptop mic records it, and cross-correlation gives per-device latency. Show a live histogram.
+  - *The piece:* pre-render a 3–5 min MP3 per Echo with the same motif at slightly different tempos (120 vs 120.5 BPM). The drift is deterministic, and jitter only affects the start offset.
+  - *Stretch "resync":* restart with AudioPlayer `offsetInMilliseconds` compensated by measured latency (realistically ~100–300 ms).
+  - *Risks:* HTTPS audio hosting, hall noise, AudioPlayer plumbing.
+- **Wow:** very high for creativity judges, weaker on impact. Pitch it as art plus a multi-device audio measurement tool.
+- **Checkpoint:** if two Echos aren't playing triggered audio by hour 12, pivot to Prelude (same pipeline).
+- **Scores:** Theme 10 · Feasibility 5 · Demo 9
+
+---
+
+## 4. Lag Bridge: messages across time zones and generations
+
+**Pitch:** Grandma talks to her Echo and her grandson texts in slang. Lag Bridge translates between them and delivers each message when the other person is actually awake.
+
+- **Theme fit:** out of sync by time zone and by generation.
+- **Why the Echo:** voice in the kitchen is the only interface many elderly users will adopt. The young side uses a web app or Telegram bot.
+- **Build:** teen → LLM rewrite into warm plain language (slang decoded) → held until Grandma's waking window → Voice Monkey announcement (optionally gated on occupancy). Grandma replies with "Alexa, tell family post: tell Sam I loved the photos" (SearchQuery) → LLM → teen register. APL renders photos on a Show. **Limit:** no raw audio, so it's TTS of recognised text, not her real voice.
+- **Wow:** two-sided live demo (phone and Echo) plus a "time-travel slider" showing a message held until 08:00 Lagos time. Strong emotional hook.
+- **Scores:** Theme 8 · Feasibility 8 · Demo 7
+
+---
+
+## 5. Prelude (refined original idea)
+
+**Original:** A prediction model on an Amazon Echo that performs an action before the user has done so on their laptop.
+
+**Pitch:** *"Your laptop knows what you're about to do. Your room doesn't. Prelude keeps the two in sync, and asks before it acts."*
+
+**Theme fit:** Your digital life and physical environment are out of sync: joining standup in a dark room with music playing, deploying at 1 a.m. under bright white light. In the deeper framing, two devices each see half the picture. The laptop sees intent (apps, calendar, camera) and the Echo sees the room (occupancy, sound, voice). Prelude fuses them and acts on any mismatch.
+
+**Why the Echo is essential:**
+1. Actuator hub for the physical world (lights, music, DND, volume via routines).
+2. A sensor the laptop lacks: occupancy/sound detection.
+3. Hands-free consent channel at the moment of transition.
+
+**Architecture:**
+```
+Laptop agent (Python)
+  - frontmost app, camera/mic in use, ICS calendar
+  - n-gram/Markov over app switches + hand-written priors
+  - P(next = "join_meeting") > 0.7 → POST /predict
+Backend (FastAPI or inside Alexa-hosted Lambda)
+  - store pending suggestion (DynamoDB)
+  - Voice Monkey → routine "Prelude Ask" → "open prelude"
+Alexa skill
+  - Launch: "Standup in 2 minutes. Set the room?" (session open)
+  - Yes → routine "Meeting Mode" (bulb bright, music paused, DND)
+  - No → lower that transition's weight
+  - APL card: prediction, confidence, signals used
+Echo sensor routine (optional): "room unoccupied" → mismatch flag
+Laptop dashboard: event stream, transition heatmap, confidence
+```
+
+**Cold start:** hand-coded priors from minute one, plus live online learning (repeat a 3-step pattern twice and it predicts the third). The Laplace-smoothed Markov model is about 40 lines.
+
+**Act-before-user policy:** suggest-then-act. Above 0.9 confidence and for low-stakes actions it acts with a veto ("say 'undo' to revert").
+
+**Demo (~2.5 min):**
+1. Hook: "Who's joined a call in a dark room with Spotify playing?"
+2. Priors: work in VS Code with a calendar event in 2 min. The Echo speaks unprompted: "Set the room?" On "yes", the bulb goes bright and the music pauses.
+3. Learning: a novel pattern twice → predicted the third time. A "no" visibly drops confidence.
+4. Sync moment: the presenter walks away. The Echo says the room is empty while the laptop shows a live call, so the dashboard shows "OUT OF SYNC" → mic/camera muted, "You stepped away, I muted you."
+5. Close: "Two devices, each seeing half your life. Prelude syncs them."
+
+**Risks and mitigations:**
+| Risk | Mitigation |
+|---|---|
+| Voice Monkey/routine latency on venue Wi-Fi | Travel router, manual-fire hotkey, backup video by hour 30 |
+| Dev skill not selectable in routines | Custom action "open prelude", or announcement + "Alexa, tell prelude yes" |
+| Occupancy/sound detection unavailable | Webcam presence check; pitch the Echo as actuator + consent channel |
+| Wrong prediction on stage | Suggest-then-act, deterministic rehearsal, high threshold |
+| Creepiness | Local processing only, send labels not window titles, "what I know" panel |
+| Smart bulb pairing | Buy an Alexa-native bulb (Govee/Kasa) and test the night before |
+
+**Scores:** Theme 7 · Feasibility 7 · Demo 7. Without the sensing framing it reads as "smart-home macro".
 
 ---
 
