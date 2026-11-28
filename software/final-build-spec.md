@@ -41,12 +41,12 @@ The key map lives in one file (`src/input/keymap.json`) so keys can change witho
 
 | Role | Action | Default key | Type |
 | --- | --- | --- | --- |
-| Steer | Steer left / right | A / D | Hold: wheel turns while held, centres on release |
+| Steer | Steer left / right | A / D | Hold: the car turns while held. On release the wheel centres but the car keeps the heading it has (see Car and gears) |
 | Gas / brake | Accelerate / brake | W / S | Hold |
 | Stick | Shift up / shift down | E / Q | Tap: one gear per press |
 | Clutch | Clutch in | Space | Hold |
 
-Debug keys (not used by the hardware): R restart, P pause, M mode select, B projector brightness, F1 debug overlay with live sync timings.
+Debug keys (not used by the hardware): R restart, P pause, M mode select, B projector brightness, N sound on/off, F1 debug overlay with live sync timings.
 
 ### Car and gears
 
@@ -67,7 +67,8 @@ Arcade physics, not a simulation.
 - **Stopping:** braking to a stop without the clutch held stalls the engine (a Miss).
 - Shifting without the clutch held is a Miss: gears grind, the car lurches and loses 10% speed.
 - No neutral and no reverse. Shift down in 1st or shift up in 4th is ignored (no penalty).
-- Curves push the car outward, so the steer player must hold into each curve.
+- **Steering keeps its heading.** Holding left or right turns the car; letting go does not straighten it. The car carries on in the direction it is pointing, so the steer player straightens up by steering the other way. Turn rate is at most 0.4 rad/s at full lock, and the car can point at most 0.6 rad away from the road.
+- Curves push the car outward, so the steer player must hold into each curve. (This falls out of the steering: the road bends away under a car that holds its heading.)
 
 ### Sync events and ratings
 
@@ -75,7 +76,7 @@ All timing uses key timestamps (`performance.now()` on keydown and keyup).
 
 | Event | What is timed | Window |
 | --- | --- | --- |
-| Gear change | Clutch down, then stick pressed: gap between the two | 300 ms (to be tuned in playtests). Stick before clutch = Miss |
+| Gear change | Clutch down, then stick pressed: gap between the two | 300 ms (to be tuned in playtests). Stick before clutch = Miss. Only shifts the speed calls for are rated, at most one every 4 s (see below) |
 | Pull-away | Clutch released and gas pressed: gap between the two, either order | 400 ms. Too far apart = stall |
 | Cornering | Brake and steer both start after a curve marker: gap between the two | 500 ms, both within 1.5 s of the marker |
 | Repair (Drive Home) | All four players press their main key (D, W, E, Space) after the prompt: spread from first to last | 500 ms, 3 times in a row |
@@ -90,6 +91,14 @@ All timing uses key timestamps (`performance.now()` on keydown and keyup).
 The rating pops beside the key box of the player who was latest. Sync starts at 80 and drains 1 per second.
 
 Ratings always use the real key timestamps, before any drunk input delay. The delay only changes how the car responds, so a drunk team is never rated on lag it can't see.
+
+**No farming sync with the stick.** Shifting back and forth would otherwise earn a PERFECT every time. A gear change is rated only when all of these hold; any other shift still changes gear but scores nothing:
+
+- **The speed calls for it.** Shift up: the speed is already inside the new gear's band (within 3 km/h). Shift down: the speed is not above the lower gear's band (within 3 km/h).
+- **At least 4 s since the last rated gear change.**
+- **It is the first shift in this clutch press.** Going 3rd → 1st in one clutch press is timed once, on the first tap.
+
+Penalties are never skipped: a clutch that comes too late is still a MISS, and shifting without the clutch still grinds (MISS), cooldown or not.
 
 ### Drunk model
 
@@ -108,7 +117,24 @@ Drunkenness d = 1 − sync/100. Everything scales with d:
 
 ### Health
 
-100 at the start. Pothole −10, slow car (hit from behind) −25, fallen tree −35. A head-on crash with an oncoming car ends the run immediately (HEAD-ON CRASH), in both modes.
+100 at the start. Pothole −10, roadworks cones −10, slow car (hit from behind) −25, fallen tree −35. A head-on crash with an oncoming car ends the run immediately (HEAD-ON CRASH), in both modes.
+
+Obstacles on the road: potholes, roadworks cones (a diagonal line of four cones with a flashing lamp, closing one lane), slow cars in our lane, fallen trees (with a warning triangle 8 m before them) and oncoming cars in the right lane. 0–2 per 100 m after the first 100 m, at least 45 m apart, so one lane is always clear. The HUD warns when one is in our lane within 70 m and says which way to steer.
+
+**Crashes slow the car only slightly** and knock it away from what it hit:
+
+| Hit | Speed kept | Knock (rad) |
+| --- | --- | --- |
+| Pothole | 94% | 0.02 |
+| Cones | 90% | 0.035 |
+| Slow car | 80% | 0.07 |
+| Fallen tree | 70% | 0.11 |
+
+- A glancing blow (hitting the edge of the obstacle) slows the car less and knocks it sideways more than a dead-centre hit.
+- Faster impacts knock harder, up to the full value.
+- The knock adds to the car's heading plus a short sideways shove that fades out, so the steer player has to correct it.
+- Each hit shakes the camera and flashes the screen edges red, both scaled to the hit. The obstacle reacts: cones scatter, cars get shunted and spun, the tree swings round.
+- Crossing the road edge also costs 4% speed.
 
 Crossing the road edge: −5 for each wheel past the edge line, so more wheels over means a bigger penalty (up to −20 with all four). Counted once each time the car leaves the road, not every tick.
 
@@ -131,7 +157,7 @@ Sync points = rating points × the streak multiplier (×1, +0.5 per Perfect or G
 ### Screens
 
 1. Title and select screen: **Drive Home**, **Endless**, **Tutorial**.
-2. Calibration check: each player presses their key, and the game shows it light up. Skippable with Enter.
+2. Calibration check (before Drive Home and Endless; the Tutorial skips it): each player presses their key, and the game shows it light up. Starts the run by itself 1.2 s after all four have pressed. Skippable with Enter.
 3. Tutorial (picked from the select screen): a scripted pull-away and first gear change, about 20 s.
 4. Driving (mockup A), with rating pops (mockup B) and drunk effects (mockup C).
 5. Breakdown and repair (Drive Home).
@@ -232,6 +258,8 @@ All in `src/sim/config.ts`, so playtesting only edits one file.
 | Constant | Start value |
 | --- | --- |
 | Gear change window | 300 ms |
+| Gear rating cooldown | 4 s (one rated gear change at most this often) |
+| Gear fit margin | 3 km/h (how far outside the new gear's band a shift may be and still count) |
 | Pull-away window | 400 ms |
 | Cornering window | 500 ms |
 | Repair window | 500 ms × 3 |
@@ -242,7 +270,11 @@ All in `src/sim/config.ts`, so playtesting only edits one file.
 | Route length | 1.5 km |
 | Endless ramp | every 20 s, windows ×0.9 each time |
 | Endless window floor | 40% of the starting window |
-| Road-edge penalty | −5 health per wheel over the line |
+| Road-edge penalty | −5 health per wheel over the line, and 4% speed |
+| Steering | 0.4 rad/s turn rate at full lock, 0.6 rad max heading |
+| Crash speed kept / knock | see the table under Health |
+| Obstacles | 0–2 per 100 m, at least 45 m apart, first 100 m clear; oncoming car 30% per 100 m |
+| Hazard warning | 70 m |
 | Lane width | 3.5 m |
 
 ### SDLP breathalyser
