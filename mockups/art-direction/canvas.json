@@ -1,0 +1,36 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Main.dc.html": {
+      "h": 1000,
+      "title": "A \u00b7 Ominous storm",
+      "w": 1280,
+      "x": 0,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-28T14:53:53Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "head": {
+      "kind": "title1",
+      "maxW": 2640,
+      "text": "Out of Sync \u2014 pick a look",
+      "w": 240,
+      "x": 0,
+      "y": -260
+    }
+  },
+  "order": [
+    "Main.dc.html"
+  ],
+  "pages": [],
+  "title": "Out of Sync: art direction (A \u00b7 Ominous storm)"
+}

@@ -11,3 +11,5 @@ Wanted:
 - [ ] "YOU GOT HOME SAFELY" taxi screen
 - [ ] Cardboard cockpit with the wheel, gauges and taxi button
 - [ ] 4 pitch slides
+
+Done so far: [`art-direction/`](art-direction/), mockup A "Ominous storm" (a Claude Design artboard; needs the canvas runtime to open). Its README mentions Three.js, but the plan is a 2D canvas page, so treat it as a style reference only.

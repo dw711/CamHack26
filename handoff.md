@@ -51,11 +51,12 @@ README.md            project, folders, interface contracts
 handoff.md           this file
 software/README.md   game spec and module layout
 hardware/README.md   boards, wiring, power, cockpit, parts
-mockups/README.md    mockup checklist
+mockups/             mockup checklist; art-direction/ = mockup A (ominous storm)
 ideas/
   designated-drivers-review.md   full review, 30 h plan, demo script, scores
   echo-ideas.md                  Alibi, Subtext, Phase, Lag Bridge, Prelude
   hardware-ideas.md              hardware and Rubik's cube ideas
+  skills-recs.md                 recommended Claude Code skills per idea
   research/camhack-past-projects.md   CamHack 2024 and 2025 projects
   research/scout-2026-11-28/          winner analysis (rollup.md) and raw Devpost data
 ```
