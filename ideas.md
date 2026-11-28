@@ -11,8 +11,9 @@
 | **Prelude** | Refined original: laptop intent syncs the physical room | 7 | 7 | 7 | 21 |
 | **Tide** | Ambient time sense for time blindness (ADHD) | 7 | 8 | 5 | 20 |
 | **House Meeting** | Neutral chore ledger for out-of-sync flatmates | 6 | 9 | 5 | 20 |
+| **Subtext** | Your words say yes, your face says no: see when your words, face and voice are out of sync, and how you'll be heard (no Echo) | 8 | 7 | 9 | 24 |
 
-**Recommended top 3:** 1. Alibi · 2. Lag Bridge · 3. Phase (pivot to Prelude if two Echos aren't playing triggered audio by hour 12).
+**Recommended top 3:** 1. Alibi (or Subtext if the Echo is optional) · 2. Lag Bridge · 3. Phase (pivot to Prelude if two Echos aren't playing triggered audio by hour 12).
 
 ---
 
@@ -431,6 +432,242 @@ The **live skewed clock, Sync Board and Accuse** must never be cut.
 - **Build:** a CRUD skill + DynamoDB + an LLM "mediator" summarising the perception gap ("Alex thinks 60%, the ledger says 31%") + an APL leaderboard.
 - **Wow:** relatable and funny, but risks reading as "chore app".
 - **Scores:** Theme 6 · Feasibility 9 · Demo 5
+
+---
+
+## 8. Subtext: see when your words, face and voice are out of sync
+
+> Original idea: "Speech-to-text, then an LLM reads the sentiment of the words. A browser face expression model reads facial expression and body language and a voice-tone model reads the voice. It auto-translates to what you actually mean."
+
+### 8.1 Verdict up front
+
+The raw idea, "it reads anyone and translates what they actually mean", is a mind-reading or lie-detector claim. The science doesn't support it, ethics-minded judges will challenge it, and it falls apart on stage the first time the model gets someone wrong. One change fixes most of this: **translate how you'll come across, not what someone secretly feels.** The tool faces the user, the user consents, and the output is worded as "likely heard as", never "really means". Drop the Echo. It adds nothing here (see 8.9).
+
+Also make "sync" literal. Besides showing that the channels disagree (words positive, face flat), measure how far apart in time they are: the smile arrives 900 ms after "great", or the head starts shaking before the "yes". Measuring timing between channels is what separates this project from the many "emotion AI" entries judges have already seen.
+
+---
+
+### 8.2 Stress test
+
+| Concern | Honest assessment | What we do about it |
+|---|---|---|
+| **Scientific validity** | Barrett et al. 2019 (*Psych. Sci. in the Public Interest*): facial configurations don't reliably map to emotion categories, and context matters a lot. "Basic emotions from a face" classifiers sit on that weak foundation. | **Never output an emotion label from a face.** Measure observable behaviour (smile intensity, brow lowering, gaze aversion, head nod or shake, pitch variability, pauses, speech rate). Let the LLM reason about how a listener might *read* those cues in context, with hedged confidence. Say this out loud in the pitch. |
+| **Cultural variation** | How much people smile, how they nod, and how sarcasm sounds all vary by culture and language. | Use a **personal baseline** (about 10 s of neutral speech), with z-scores against *you*, not a population. State the scope: "tuned for English speakers". |
+| **Neurodivergent users** | Autistic people's expressions are often misread by non-autistic observers, and the misreading goes both ways (the "double empathy problem"). A tool that says "your face is wrong" pushes people to mask. | Frame it as **information, not correction**: "a typical listener may read this as X". No scores for "appropriateness", and the user decides. |
+| **Browser model accuracy** | MediaPipe blendshapes are good at geometry (mouth corners, jaw, brow, blink, head pose) with good light and a frontal face, and weak on subtle movements, poor light, glasses glare and side profiles. Head nod and shake are **very reliable**. Pose is mostly shrug, lean, arms crossed and fidgeting. Anything beyond that is pseudoscience. | Lean on the robust signals. Make pose at most a minor lane and cut it first. |
+| **Latency of fusing 3 streams** | Continuous fusion through an LLM is slow and pointless. | Fuse **once per utterance**. The lanes and sync score are computed on the client at 30 fps. Only the subtitle waits for the LLM (about 1.5–2 s after you stop talking). |
+| **Ethics, surveillance, "lie detector"** | Pointing this at other people on calls is covert affect surveillance. The EU AI Act restricts emotion recognition in workplaces and education. | Self-facing Mirror mode. **No video frames leave the browser**: only numeric features and the transcript go to the server, nothing is stored, and an indicator shows when it's live. Slide: "Not a lie detector. It can't tell what you feel, only how you might come across." |
+| **"Who is this for?"** | "Everyone" is the wrong answer. | People rehearsing high-stakes speech (interviews, hard conversations, presentations), especially those often misread: ND users who *want* the feedback, and non-native speakers whose prosody reads as rude or bored. |
+| **Demo fragility** | Hall lighting, crowd noise, beards or glasses, a cold laptop GPU. | Bring a desk lamp or ring light and a headset or lav mic. Do a 5 s baseline for each judge. Keep a fallback that runs recorded clips through the same pipeline (8.7). Acted emotions are fine: the use case is intentional delivery. |
+| **"It's just sentiment analysis"** | The biggest scoring risk. | Show three lanes and a sync meter on a shared timeline, plus measured lags. The money shot is the **same transcript with a different translation**. |
+
+**Don't cite Mehrabian's "7% words / 38% voice / 55% face".** It's a famous misquote, and a judge who knows that will discount the whole pitch.
+
+---
+
+### 8.3 Use case and framing
+
+**Recommended: Subtext Mirror, a delivery coach for when what you say and how you say it come apart.** You practise a line ("Yes, I'd be happy to take that on", "I'm fine", "I don't think that's a good idea"). Subtext shows three live lanes (words, face, voice), a sync meter, and a subtitle with how you'll likely be heard: *"Heard as: 'I'll do it, but I resent being asked.'"* It explains why ("words +0.8; no smile; pitch 1.3σ flatter than your baseline; 0.9 s pause before 'yes'") and gives one tip.
+
+Why it wins:
+- **Lowest ethics risk:** self-facing, consented, assistive.
+- **Best demo:** identical words get a different subtitle, and it lands in 10 seconds.
+- **Clear users:** interview candidates, ND people who want to understand how they're read, non-native speakers.
+- **Universal theme fit:** everyone knows the feeling of their mouth saying yes while their face says no.
+
+**Alternate A: Poker Face (party mode).** Same engine, reversed goal. Players draw prompts ("Say 'I love this gift' about a sock") and try to stay **in sync** while lying, or go out of sync on purpose for points. Ship it as a mode and a 20-second demo add-on, not as the main pitch.
+
+**Alternate B: Subtext for Screens.** It reads recorded TV and film clips, not people, as a sarcasm and subtext caption track for autistic viewers or language learners. There are no consent issues and the demo is deterministic, but it's weaker on live wow. Pick it if live-demo reliability is the main worry.
+
+**Not recommended:**
+- **Meeting assistant** that flags when a colleague's "yes" doesn't sound like a yes. It's surveillance of colleagues.
+- **"Decode what others mean"** live tool. It's unconsented, and it's the claim Barrett et al. undercut.
+
+---
+
+### 8.4 Pitch
+
+**Winner:** *"Your words say yes. Your face says no. Subtext shows you when you're out of sync, and how you'll actually be heard."*
+
+Alternates:
+- *"Same words, different meaning: Subtext translates what you said into what they heard."*
+- *"Closed captions for subtext: see your words, face and voice drift apart before your interviewer does."*
+
+**Theme fit:** three channels of one message (text, face, voice) are plotted as out-of-sync tracks on one timeline. The tool measures both *disagreement* (valence mismatch) and *timing drift* (smile lag, pause before yes, head shake leading the speech). Under the hood, aligning three sensor streams on one clock is a real sync problem.
+
+---
+
+### 8.5 Architecture
+
+```
+BROWSER (Chrome, one page)                                     SERVER (tiny Node/Express or Vercel fn)
+getUserMedia(video+audio) ── one MediaStream
+ ├─ video → MediaPipe Face Landmarker (blendshapes + transform matrix) @30fps
+ │          [optional] MediaPipe Pose Landmarker @10fps
+ ├─ audio → AudioWorklet/Analyser → Meyda (RMS, spectral) + pitchy (F0)  @~50Hz
+ ├─ audio → WebSocket → Deepgram streaming STT ──────────────(temp key minted by server)
+ │          (interim + final words with timestamps, utterance-end events)
+ └─ Timeline store: ring buffer of {t: performance.now(), channel, features}
+        │  live: per-channel score + sync meter (client, deterministic, instant)
+        │  on utterance end: build packet (transcript + feature summary for that window)
+        └──────────── POST /interpret ───────────────────────────▶ fast LLM (structured JSON)
+                                                    ◀──────────── {heard_as, mismatch, why, tip}
+```
+
+| Channel | Use | Notes | Fallback |
+|---|---|---|---|
+| STT | **Deepgram streaming** over WebSocket, `interim_results`, `utterance_end_ms`, word timestamps | About 300 ms. Word timestamps make the pause and speech-rate features work. It shares one MediaStream with Web Audio, so there's no mic conflict. Mint short-lived keys server-side. | **Web Speech API** (Chrome only, no word timestamps, may stop on silence or fight for the mic). Last resort: Whisper API per utterance. |
+| Face | **MediaPipe Face Landmarker** (`@mediapipe/tasks-vision`, pinned version, `.task` model and WASM hosted locally) with blendshapes and transform matrix | 52 blendshapes at 30+ fps. Smile = avg(mouthSmileL/R). "Eye smile" = cheekSquint (heuristic only). Tension = browDown, mouthPress. Gaze aversion = eyeLook*. **Head nod and shake** come from pitch and yaw oscillation. | **human.js** if MediaPipe fights you. **Skip face-api.js**: unmaintained, with 7-class emotion output. |
+| Body | MediaPipe Pose Landmarker (lite) at 10 fps | Inferable: shrug, lean in or out, arms crossed, fidget energy. *Not* inferable: "defensive", "lying", "confident". | Cut it and keep head nod and shake. |
+| Voice | **Web Audio + Meyda** (RMS, spectral centroid) + **pitchy** (F0). Rate and pauses come from Deepgram timestamps. | F0 range in semitones vs baseline (flatness), energy z-score, speech rate, pause before the first word, final contour (rising = uncertain). Deterministic and explainable. | Optional **emotion2vec+** server-side, or **Hume** streaming prosody for one lane only, so the project doesn't become "a Hume wrapper". |
+| Text | Live: lexicon sentiment (`vader-sentiment` / `sentiment` npm) on interim words. Final: the LLM. | Instant and crude, which is fine for the meter. | n/a |
+| Fusion | Fast small LLM with structured JSON output, temperature about 0.2, short cap | The mismatch score is computed **on the client**, and the LLM only writes the interpretation. A flaky LLM can't make the meter wrong. | Cached responses keyed by clip ID. |
+
+**Deterministic sync score (client).** Each channel maps to valence or assent in [-1, 1], relative to the baseline:
+- words: lexicon, plus a yes/no keyword check
+- face: smile − (browDown + mouthPress)/2
+- voice: pitch-range and energy z-scores
+- head: nod = +assent, shake = −assent
+
+Then `sync = 1 − normalised spread`. For timing drift, run onset detection on each channel buffer and record the lag between a word event ("great", "yes") and the matching face or head event, shown as e.g. "smile +0.9 s late". Present these as cues, not truth.
+
+**Packet per utterance** (about 1 KB, no frames):
+```json
+{"transcript":"Yeah, sure, I'd love to.",
+ "words":[{"w":"Yeah","t0":0.42},{"w":"sure","t0":0.95}],
+ "baseline_relative":{"pitch_range_z":-1.3,"energy_z":-0.8,"speech_rate_z":-0.6,"pause_before_s":0.9,
+   "smile_mean":0.05,"smile_peak_lag_s":null,"brow_down_z":0.7,"gaze_away_frac":0.4,
+   "head":{"nods":0,"shakes":2},"shrug":false},
+ "client_sync_score":0.31,"context":"user practising: agreeing to extra work"}
+```
+
+**LLM output schema:** `{heard_as, pattern: sincere|sarcasm|polite_refusal|masked_distress|nervous_assent|unclear, confidence: 0..1, why: [<=3 cue-based reasons], tip}`
+
+Prompt rules:
+- Describe how a typical listener *might read* it, never what the speaker feels.
+- Cite only the cues given.
+- If the cues are weak or conflicting, return `unclear` or `sincere` with low confidence.
+- No clinical or diagnostic language.
+
+**Latency budget (after speech ends):**
+
+| Step | Budget |
+|---|---|
+| Deepgram endpoint | 300–600 ms |
+| Assemble the packet | under 10 ms |
+| Network plus LLM (streamed) | 500–1200 ms |
+| Render | instant start |
+| **Total** | **about 1–2 s.** The lanes and meter are live throughout. |
+
+---
+
+### 8.6 The "out of sync" visual
+
+- **Three lanes on one scrolling timeline,** like a video editor's A/V tracks:
+  - WORDS: transcript chips at their timestamps, coloured by valence.
+  - FACE: a smoothed valence line, with nod and shake icons.
+  - VOICE: a pitch contour plus an energy band.
+- **The sync gap.** When the channels agree, the lines fuse into one colour. When they disagree, the lanes pull apart and a red shaded gap opens between them.
+- **Drift markers.** Connectors from a word to its matching face or head event, labelled with the lag ("+0.9 s"). Late or leading events tilt the connector.
+- **A sync meter** (0–100) top right, live.
+- **Subtitle bar,** like film captions: `You said: "Yeah, sure, I'd love to."` / `Heard as: "I really don't want to, but I'll do it."` It expands to show the 3 "why" cues and the tip.
+- **Recap view** (cuttable): the session as a timeline with out-of-sync moments flagged, which you can click to replay.
+
+---
+
+### 8.7 Demo script (2:30)
+
+**Setup:** laptop plus projector, a desk lamp, a lav or headset mic, and a laminated prompt card. Hidden keys: `B` = baseline, `1`–`4` = recorded-clip fallback, `R` = reset.
+
+| Time | Beat |
+|---|---|
+| 0:00–0:20 | **Hook.** Presenter says *"I'm fine. Honestly, I'm fine."* with a flat voice, a small head shake and averted eyes. The lanes split and the meter drops to 22. Subtitle: *Heard as: "I'm not fine and I don't want to talk about it."* |
+| 0:20–0:40 | **Problem.** "We judge each other on delivery, not words. People who get misread most (autistic people, non-native speakers) rarely get feedback on how they come across. Subtext is a mirror for that." |
+| 0:40–1:30 | **The judge takes part.** 5 s baseline ("Tell me what you had for breakfast"). Prompt 1: *"Yes, I'd love to help with that"*, meant sincerely. The lanes fuse, the meter reads 90, the subtitle says *sincere*. Prompt 2: **the same words** after being asked to work the weekend. The lanes drift and the smile arrives late. Subtitle: *Heard as: "Fine, if I have to."* Then: "**Identical transcript, different meaning.**" |
+| 1:30–1:55 | **Under the hood.** Expand the "why" panel (pitch range −1.4σ, 0.8 s pause, smile 0.9 s late). "Face tracking runs in your browser, and no video leaves the laptop." |
+| 1:55–2:15 | **Honesty slide.** "Faces don't reliably reveal emotions (Barrett et al. 2019). We measure cues against *your* baseline and tell you how you might be *heard*. Self-facing, opt-in. Not a lie detector." |
+| 2:15–2:30 | **Poker Face tease plus close.** "Your words say yes. Your face says no. Subtext helps them agree." |
+
+**Fallback:** record 4 clips (sincere yes, sarcastic "great", polite no, nervous yes) and feed `video.captureStream()` into **the same pipeline**, so it's still live inference on canned input. Keep cached LLM responses for those clips. Say plainly on stage: "Hall's loud, so here's the same pipeline on recorded clips."
+
+---
+
+### 8.8 Build plan (24 h core, 36 h stretch)
+
+- **A, Vision and UI:** MediaPipe, head nod and shake, the lanes canvas, sync visuals.
+- **B, Audio:** mic graph, Deepgram, pitch and energy, the baseline, utterance packets.
+- **C, Fusion and story:** server, LLM prompt and schema, a test set of about 20 utterances, clips, slides, demo, gear.
+
+| Hours | A | B | C |
+|---|---|---|---|
+| 0–2 | Vite app, getUserMedia, Face Landmarker hello world (local model files) | Mic graph, pitchy/Meyda readings, Deepgram key proxy | **Agree the `FeatureFrame` and `Packet` JSON contract.** Server stub, LLM call returning the schema |
+| 2–6 | Blendshape signals, head nod and shake | Deepgram streaming with word timestamps and utterance end | Prompt v1 tested with 10 handwritten packets |
+| 6–10 | Raw three-lane timeline canvas | Baseline calibration, z-scores, pause and rate features | Client sync score and lag detection, plus the subtitle component |
+| 10–14 | Glue everything end to end. **Milestone, H14: the live "I'm fine" demo works.** If not, cut pose and switch Deepgram to Web Speech. | | |
+| 14–18 (sleep shifts) | Polish: fusing and splitting lanes, drift connectors | Noise gate, re-init on device change | Record the 4 clips, tune the prompt on 20 utterances, cached responses |
+| 18–22 | Poker Face mode (an hour at most) | Clip-input path, latency trims | Slides, honesty slide, prompt cards |
+| 22–24 | Freeze. Rehearse 5 times **in the hall**, with a stranger as the "judge" | | |
+| 24–36 (stretch) | Recap view, pose lane | emotion2vec or Hume voice lane | Video backup, pitch polish |
+
+**Cut order:**
+1. Pose lane
+2. Server voice model or Hume
+3. Recap view
+4. Poker Face mode
+5. Deepgram (switch to Web Speech)
+
+**Never cut:** face lane with nod and shake, pitch and energy lane, baseline, sync meter, LLM subtitle, clip fallback.
+
+**Top risks and mitigations:**
+1. *Over-claiming gets challenged by a judge:* "heard as" wording, the honesty slide, the baseline.
+2. *Hall noise:* headset or lav mic, a noise gate on the RMS, the clip fallback.
+3. *Lighting or angle:* lamp, a taped chair position, a "face not found" state instead of garbage values.
+4. *Slow LLM or bad JSON:* structured output, a 3 s timeout that shows the client-only verdict, cached clip responses.
+5. *"Just sentiment analysis":* lead with the same-words-different-subtitle moment and the drift markers.
+6. *Web Speech fights Web Audio for the mic:* prefer Deepgram on one shared MediaStream.
+7. *Model or CDN downloads on venue Wi-Fi:* self-host the models and WASM, pin every package version.
+
+---
+
+### 8.9 Echo: does it add anything?
+
+**No. It's a gimmick here, and it actively costs you.**
+- Custom skills get no raw audio (transcript only), so you lose the prosody channel.
+- Skills have no access to the Show's camera, so you lose the face channel.
+- All the sensing has to happen on the laptop anyway.
+
+The only plausible role is a game host for Poker Face, which adds Wi-Fi, locale and timeout risk for decoration. If an Echo prize is the goal, use Alibi.
+
+---
+
+### 8.10 Scores and comparison with Alibi
+
+| | Theme | Feasibility | Demo | Total |
+|---|---|---|---|---|
+| **Subtext (Mirror)** | 8 | 7 | 9 | **24** |
+| Alibi | 9 | 8 | 9 | 26 |
+
+- **Theme 8.** It lands instantly, though it's slightly more metaphorical than Alibi's literal clocks. The drift markers pull it back toward literal.
+- **Feasibility 7.** All the components exist in the browser today. The risk is integration and live robustness.
+- **Demo 9.** Judge participation, plus the identical-transcript, different-meaning moment.
+
+**Where Subtext beats Alibi:**
+- Likely higher technical execution (a multimodal ML pipeline).
+- No hardware risk.
+- About 30 s to impress, versus a few minutes of play for Alibi.
+
+**Where it loses:**
+- Emotion AI is a crowded category.
+- It attracts ethics questions.
+- It gets no Echo or sponsor fit.
+- Alibi's theme reading is more literal and original. Alibi does need airtight story writing, though.
+
+**Recommendation:**
+- If the team is committed to the Echo track or prize, keep **Alibi #1**.
+- If the Echo is optional and someone is comfortable with MediaPipe and Web Audio, **Subtext is a co-favourite**.
+- Don't merge the two ideas.
+
+> ⚠️ The research citations and library recommendations come from the AI strategist and haven't been independently verified.
 
 ---
 
