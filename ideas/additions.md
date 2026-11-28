@@ -47,6 +47,65 @@ Written Sat 28 Nov 2026. Platform facts marked **verify** have not been tested o
 
 ---
 
+## Car radio
+
+### R1: "Sync FM", an in-game radio played through the Echo (recommended)
+
+The spec already says all sound is generated in the browser with WebAudio (`final-build-spec.md`, "Software build", and `src/audio/audio.ts`). Add a car radio to that.
+
+- **The station:** a short generated loop (4 bars of chords plus drums) in `audio.ts`. No audio files, so it stays within the spec's "no files" rule.
+- **It detunes as the car gets drunker,** using the same drunkenness value (d = 1 − sync/100) that drives the visual effects:
+  - pitch wobble and drift grow with d;
+  - static is mixed in at about d × 0.4 volume;
+  - the drums slip behind the chords by up to about 120 ms, so the band itself is **out of sync**.
+- **A MISS gives a 200 ms static burst. A PERFECT streak of 3 or more snaps the station back into tune for a moment.**
+- **The Echo is the car's speaker over Bluetooth** (E0), sitting on the cardboard dash where a car radio would be.
+- **Tuning values** (detune depth, static level, drum slip) go in `config.ts`, as the spec requires.
+- **Mute:** the existing N debug key already mutes all sound, including the radio.
+
+| Effort · who | Spec impact | Fallback |
+|---|---|---|
+| About 2 h · S1 (feel), plus 5 min to pair the Echo | Add "car radio" to the sound list in the spec, plus "Echo as a speaker" (E0). No hardware output, no backend, no skill | Play it through the laptop speakers, or cut it |
+
+**Why it works:** the radio responds to the game, it reinforces the theme (a band falling out of sync) and it carries no Alexa risk.
+
+### R2: electrode input changing the station
+
+#### R2a: change the R1 in-game station (easy)
+
+- **How:** add a `radio` action to `keymap.json` (for example the key T). The game cycles R1 through 3 generated stations with different chords and tempos, all still detuned by drunkenness.
+- **Which muscle:** all 7 channels are already used for driving. Pick one of these:
+  - a **double-clench** on one channel (two clenches within 400 ms), detected in firmware. It must not be the clutch or stick channel, because they need clean single taps;
+  - an **8th EMG channel** worn by a fifth person, the "drunk passenger" fiddling with the radio. That needs one more EMG board.
+- **Fits the rules:** the hardware still only types a key. The game owns the radio.
+- **Effort:** about 30 min in the game, plus 30–60 min in firmware for the double-clench detection.
+
+#### R2b: change Alexa's real radio station (possible, more moving parts)
+
+Electrode input can change what Alexa itself plays. It bypasses the game: the sensor board talks to Alexa directly. That doesn't break "no game→hardware output", but it is a **second output path from the board**, so it needs a spec change.
+
+```
+clench → board detects gesture → HTTPS call to Voice Monkey → Alexa routine "play <station>" → Echo plays it
+```
+
+- **Voice Monkey** (voicemonkey.io) is an Alexa skill that turns an HTTP call into a routine trigger. Its free plan covers routine triggers. The current API is v3 (`api-v3.voicemonkey.io`); v1 and v2 are deprecated. The vendor says a routine "should fire within a second or two", but that isn't a benchmark.
+- **One routine per station.** Routines can't say "next station", so make 3 routines (Station 1, 2, 3), each with its own Voice Monkey trigger and a "Play" action set to that station. The board cycles through them.
+- **Who makes the call:**
+  - **Path A on an ESP32-S3:** it is the USB keyboard and also has Wi-Fi, so it can make the HTTPS call itself.
+  - **Path B:** the Python bridge makes the call when it sees the gesture.
+  - **Path A on a Leonardo, Micro or Pro Micro:** these have no Wi-Fi, so R2b isn't possible without adding an ESP32.
+- **Alternatives:**
+  - Sinric Pro: an ESP32 appears in Alexa as a contact sensor or doorbell. **Verify** it can trigger routines. It's more setup than Voice Monkey.
+  - The laptop speaking "Alexa, play …" out loud through a separate speaker. No account needed, but the hall is noisy and it's fragile. Last resort only.
+
+| Effort · who | Spec impact | Risks |
+|---|---|---|
+| About 2–3 h · H2 (Voice Monkey account, 3 routines, firmware or bridge call) | **Spec change:** the board may call Voice Monkey for the radio. The game is unaffected | 1–3 s delay. Needs internet on the board (hotspot). The station source in the UK is unreliable: BBC stations were pulled from TuneIn, so **verify** which stations a routine can actually play. **Verify** whether Echo music stops the laptop's Bluetooth audio. If it does, game sound must come from the laptop speakers, and **R1 and R2b can't both play through the Echo** |
+
+**Verdict:** R2a gives the same demo moment (a clench changes the station) with none of the network risk. Do R2b only if real stations are worth 2–3 hours and a hotspot.
+
+---
+
 ## FPGA (iCEBreaker iCE40UP5K)
 
 The board's USB goes through an FTDI chip, so the FPGA can talk **UART only** and **can't act as a keyboard**. It has **no analog input**, and its pins **can't take 5 V**.
@@ -77,8 +136,9 @@ The Echo Show 8 has no gyroscope. If a physical wheel is wanted, tape an **MPU-6
 ## Recommended
 
 1. **E0 + E1 + E2.** About 1 hour in total, no code, and only a small spec change.
-2. **E4 (+ E5)** if the team accepts one skill and the hour-0 skill check passes.
-3. **F1**, or **F2** if the team accepts the flash, and only after the 22:00 checkpoint is green.
+2. **R1 Sync FM** (about 2 h, S1), then **R2a** if a spare gesture or an 8th channel is free.
+3. **E4 (+ E5)** if the team accepts one skill and the hour-0 skill check passes.
+4. **F1**, or **F2** if the team accepts the flash, and only after the 22:00 checkpoint is green.
 
 ## Pitfalls
 
@@ -100,3 +160,8 @@ The Echo Show 8 has no gyroscope. If a physical wheel is wanted, tape an **MPU-6
 - [TechCrunch: Amazon brings Alexa+ to the UK](https://techcrunch.com/2026/03/19/amazon-brings-alexa-to-the-uk)
 - [Amazon Forum: Echo Show 8 Silk browser](https://www.amazonforum.com/s/question/0D5at00000hAmCmCAK/help-echo-show-8-silk-browser)
 - [Set a custom action in an Alexa Routine](https://digprjsurvey.amazon.co.uk/csad/help/node/GLXY7RFX3L5GH2VR)
+- [Voice Monkey](https://voicemonkey.io/) and [its API docs](https://voicemonkey.io/docs/api)
+- [Voice Monkey Home Assistant guide (latency claim)](https://voicemonkey.io/integrations/home-assistant)
+- [Sinric Pro contact sensor tutorial](https://help.sinric.pro/pages/tutorials/contact-sensors/contact)
+- [Radio Today: Alexa routines can play live radio](https://radiotoday.co.uk/2018/04/alexa-routines-to-include-playing-live-radio/)
+- [Sonos Community: BBC radio and TuneIn in Alexa routines](https://en.community.sonos.com/amazon-alexa-and-sonos-229102/bbc-radio-not-using-alexa-preferred-speakers-6830482)
