@@ -127,7 +127,9 @@ export interface GameState {
   difficulty: Difficulty;
   stalledAt: number | null; // ms the engine cut out, for Easy's automatic restart
   // crashing: a head-on crash happened; the sim waits out the crash animation, then ends the run.
-  phase: 'title' | 'calibrate' | 'playing' | 'crashing' | 'paused' | 'ended';
+  // arriving: Drive Home reached home; the sim waits out the homecoming cutscene, then ends the run.
+  phase: 'title' | 'calibrate' | 'playing' | 'crashing' | 'arriving' | 'paused' | 'ended';
+  arrivedAt: number | null; // ms home was reached, for the homecoming cutscene
   now: number; // ms, same clock as InputEvent.t
   runTime: number; // s since the run started
   car: CarState;

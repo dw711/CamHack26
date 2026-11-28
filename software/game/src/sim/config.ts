@@ -121,7 +121,8 @@ export const CONFIG = {
     laneAssistRate: 1.0, // per second: how quickly the assist turns the car. 0 = no assist
     autoRestartMs: 800, // a stalled engine restarts by itself this long after the car stops
   },
-  headOnAnimMs: 3600, // a head-on crash plays its animation this long before the end screen
+  headOnAnimMs: 3600,
+  homeCutsceneMs: 11000, // reaching home plays the homecoming cutscene this long before the end screen (Enter skips) // a head-on crash plays its animation this long before the end screen
 
   // Camera inertia (render only, ported from the MANI build). The view trails the car a little
   // when it turns, leans outward in bends and dips under braking, instead of being welded on.

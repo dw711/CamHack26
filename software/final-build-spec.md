@@ -160,7 +160,7 @@ Chosen on the title screen with H. Easy is the default, for first-time players a
 | Route | 1.5 km, generated from road chunks with a random seed | Endless chunks, generated ahead of the car |
 | Clock | Starts at 1:35; 3 checkpoints give +10 s each | None |
 | Difficulty | Fixed | Every 20 s: +10% top speed, more obstacles, sync windows 10% tighter (compounding, never below 40% of the starting window) |
-| Ends | Home reached (HOME SAFE) or clock out | Health reaches 0 |
+| Ends | Home reached (homecoming cutscene, then HOME SAFE?) or clock out | Health reaches 0 |
 | Score | Sync points + 100 per second left | Distance (1 per metre) + sync points |
 
 Sync points = rating points × the streak multiplier (×1, +0.5 per Perfect or Great in a row, up to ×4).
@@ -172,6 +172,7 @@ Sync points = rating points × the streak multiplier (×1, +0.5 per Perfect or G
 3. Tutorial (picked from the select screen): a scripted pull-away and first gear change, about 20 s.
 4. Driving (mockup A), with rating pops (mockup B) and drunk effects (mockup C).
 5. Breakdown and repair (Drive Home).
+5b. Homecoming cutscene (Drive Home, on reaching home; about 11 s, Enter skips): fade to black, "You made it home." Then you're standing by the car, and the lit building is a pub, The Last Orders: "This isn't home. It's the pub." The camera turns to the car, totalled round the car-park lamp post, whatever happened on the drive: "You never left the car park. You were never fit to drive." The end screen then reads HOME SAFE? with "You never made it home. Your car is totalled outside the pub." The clock and score freeze when home is reached.
 6. End screen: result, score, best streak, the latest player most often, the breathalyser (peak BAC and SDLP verdict), **what cost you** (the causes that lost the most sync or health, worst first), and "Don't drink and drive."
 
 While driving, the HUD lists what just lost points under the clock (top left): each Miss with its sync cost and any streak it broke, and each hit with its health cost. Lines fade after 8 s.

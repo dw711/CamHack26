@@ -6,6 +6,7 @@ import { drunkenness, effectLevels } from '../sim/drunk';
 import { makeRng } from '../sim/route';
 import type { GameState, Obstacle, Route } from '../sim/state';
 import { CrashScene } from './crash';
+import { Homecoming, homeTimeline, SET, signTexture } from './homecoming';
 
 export const RENDER_W = 320;
 export const RENDER_H = 180;
@@ -137,6 +138,7 @@ export class World {
   private ground: THREE.Mesh | null = null;
   // Head-on crash cinematic, and the cockpit meshes it hides while it plays.
   private crash = new CrashScene();
+  private homecoming = new Homecoming();
   private cockpitParts: THREE.Object3D[] = [];
   private inertia = { ready: false, last: 0, yaw: 0, roll: 0, pitch: 0, prevYaw: 0, prevSpeed: 0 };
   readonly fx: RenderFx = { flashUntil: 0, thunderIn: null, thunderAt: null };
@@ -177,7 +179,7 @@ export class World {
 
     this.buildCockpit();
     this.cockpitParts = this.camera.children.filter((c) => c !== this.rain);
-    this.scene.add(this.crash.group);
+    this.scene.add(this.crash.group, this.homecoming.group);
   }
 
   private spawnDrop(i: number, y: number, r: () => number = Math.random): void {
@@ -339,6 +341,22 @@ export class World {
     const win = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1, 0.05), basic(0xf6d27a));
     win.position.set(1.2, 1.9, 2.53);
     home.add(body, roof, win);
+    // Make home easy to spot from the road: a second window, a lit porch and a HOME sign at the gate.
+    // (The homecoming cutscene then reveals it was never home at all.)
+    const win2 = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1, 0.05), basic(0xf6d27a));
+    win2.position.set(-1.6, 1.9, 2.53);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 0.05), basic(0x3a2614));
+    door.position.set(-0.1, 1, 2.53);
+    const porch = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.2), basic(0xffe2a0));
+    porch.position.set(-0.1, 2.3, 2.62);
+    const porchLight = new THREE.PointLight(0xffd890, 25, 14, 1.4);
+    porchLight.position.set(-0.1, 2.3, 3.4);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.6, 0.12), lambert(0x2a2018));
+    post.position.set(2.6, 0.8, 4.6);
+    const tex = signTexture('HOME');
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.45), tex ? new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }) : basic(0xf0c060));
+    sign.position.set(2.6, 1.7, 4.62);
+    home.add(win2, door, porch, porchLight, post, sign);
     home.position.set(hp.x, 0, hp.z);
     home.rotation.y = hp.h + Math.PI / 2;
     this.worldGroup.add(home);
@@ -460,6 +478,19 @@ export class World {
       this.crash.update(now, this.camera, this.rig.position);
     }
 
+    // Homecoming cutscene (Drive Home reached): once past the black card, film the pub car-park set.
+    const moment = s.arrivedAt !== null ? homeTimeline(now - s.arrivedAt) : null;
+    const onSet = !!moment && moment.shot !== 'drive' && moment.shot !== 'black';
+    if (onSet) {
+      for (const c of this.cockpitParts) c.visible = false;
+      this.rig.position.copy(SET);
+      this.rig.rotation.set(0, 0, 0);
+      this.rig.updateMatrixWorld(true);
+      this.camera.rotation.set(0, 0, 0);
+      this.ground?.position.set(SET.x, -0.02, SET.z);
+      this.homecoming.update(now - s.arrivedAt!, moment!, this.camera, this.rig.position);
+    } else this.homecoming.group.visible = false;
+
     // Cockpit animation.
     this.wheel.rotation.z = -car.steer * 1.4;
     this.speedNeedle.rotation.z = 2.2 - (car.speed / 130) * 4.4;
@@ -524,6 +555,7 @@ export class World {
     (this.scene.background as THREE.Color).setHex(skyHex);
     this.fog.color.setHex(skyHex);
 
+    if (onSet) this.fog.density = 0.02; // the set is small: keep the storm, lose the thick fog
     this.renderer.render(this.scene, this.camera);
   }
 
