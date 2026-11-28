@@ -38,7 +38,7 @@ const calibration = new Calibration(stage, keyboard);
 window.addEventListener('keydown', () => sound.unlock());
 
 // Dev only: lets the console (and test scripts) inspect the live state.
-if (import.meta.env.DEV) (window as unknown as { __state: () => GameState }).__state = () => state;
+if (import.meta.env.DEV) Object.assign(window, { __state: () => state, __world: world });
 
 function newState(mode: Mode = selected): GameState {
   const s = createState((Math.random() * 2 ** 31) | 0, performance.now(), mode, difficulty);

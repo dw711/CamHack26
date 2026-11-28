@@ -68,6 +68,9 @@ export function hazardLabel(cause: string, scenery: Scenery): string {
 }
 
 const SAMPLE_M = 2;
+// Lightning flash: lasts FLASH_MS, dark between FLASH_PATTERN[0] and [1] ms for a double flicker.
+const FLASH_MS = 200;
+const FLASH_PATTERN = [70, 115];
 
 /** Road centreline: position and heading every 2 m, integrated from chunk curvature. */
 class Centreline {
@@ -660,10 +663,13 @@ export class World {
     this.fog.density = (0.014 + 0.035 * fx.storm) * this.look.fogMul;
     this.updateRain(fx.storm, car.speed);
     this.updateLightning(now, d);
-    const flash = now < this.fx.flashUntil;
-    this.hemi.intensity = flash ? 4 : 1.1;
+    // Lightning: a bright strike, a short dark gap, then a second flicker (FLASH_PATTERN).
+    const since = now - (this.fx.flashUntil - FLASH_MS);
+    const flash = now < this.fx.flashUntil && !(since > FLASH_PATTERN[0] && since < FLASH_PATTERN[1]);
+    this.hemi.intensity = flash ? 10 : 1.1;
+    if (flash) this.fog.density *= 0.45; // the flash lights up the distance
     // Sky and fog change together, so the horizon never shows a seam, even in a flash.
-    const skyHex = flash ? 0x6a7f86 : this.look.fog;
+    const skyHex = flash ? 0xc6d6de : this.look.fog;
     (this.scene.background as THREE.Color).setHex(skyHex);
     this.fog.color.setHex(skyHex);
 
@@ -760,7 +766,7 @@ export class World {
 
   private updateLightning(now: number, d: number): void {
     if (now > this.nextFlash) {
-      this.fx.flashUntil = now + 90;
+      this.fx.flashUntil = now + FLASH_MS;
       this.thunderAt = now + 1000 + Math.random() * 2500;
       this.nextFlash = now + (12000 - 8000 * d) * (0.6 + Math.random() * 0.8);
     }
