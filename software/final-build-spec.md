@@ -19,7 +19,7 @@ Everything below is settled; a new session should treat it as fixed unless the t
 | MANI engine | **Dropped on Sat 28 Nov.** The MANI build looked much worse than the three.js one. Its prompts are archived in `mani/`; don't build on it |
 | Drive Home mode | Reach home before the clock runs out. Crashes drain health; at 0 the car breaks down and a 4-player repair quick-time event fixes it while the clock runs |
 | Endless mode | No clock. Crashes drain health; at 0 the run ends with the PSA |
-| Sync feedback | Rhythm-game ratings per event: Perfect, Great, Good, Miss |
+| Sync feedback | Rhythm-game ratings per event: Perfect, Great, Good, Miss. While a sync window is open, a timing cue bar above the answering player's key box shows the Perfect / Great / Good zones and a marker sweeping across them |
 | Breathalyser | End screen shows both: peak BAC from sync, and an SDLP (lane-weaving) verdict. Pick one after playtesting |
 | Eye tracking | Stretch goal only |
 | Demo run length | 60–90 seconds |
@@ -65,9 +65,10 @@ Arcade physics, not a simulation.
 - **Clutch held:** the engine is disconnected from the wheels. The car coasts (gas does nothing) and the gear can be changed.
 - **Pull-away (like real life):** gas goes on as the clutch comes up. Clutch up with no gas = stall. Lots of gas with a sudden release = the car lurches.
 - **Stopping:** braking to a stop without the clutch held stalls the engine (a Miss).
+- **Idle creep:** in 1st with the clutch up and no gas, the car idles forward at about 6 km/h, like a real car. Lifting off the gas never stalls it; only braking to a stop without the clutch does.
 - Shifting without the clutch held is a Miss: gears grind, the car lurches and loses 10% speed.
 - No neutral and no reverse. Shift down in 1st or shift up in 4th is ignored (no penalty).
-- **Steering keeps its heading.** Holding left or right turns the car; letting go does not straighten it. The car carries on in the direction it is pointing, so the steer player straightens up by steering the other way. Steering is grip-limited: full lock bends the car's path to the tightest turn grip allows, an 8 m radius when slow and v²/6 m/s² when fast, so the tightest bend can only be held up to about 105 km/h and fast bends need braking. The car can point at most 0.6 rad away from the road.
+- **Steering keeps its heading.** Holding left or right turns the car; letting go does not straighten it. The car carries on in the direction it is pointing, so the steer player straightens up by steering the other way. Steering is grip-limited: full lock bends the car's path to the tightest turn grip allows, an 8 m radius when slow and v²/7 m/s² when fast, so the tightest bend can only be held up to about 114 km/h and fast bends need braking. The car can point at most 0.6 rad away from the road.
 - Curves push the car outward, so the steer player must hold into each curve. (This falls out of the steering: the road bends away under a car that holds its heading.)
 
 ### Sync events and ratings
@@ -76,9 +77,9 @@ All timing uses key timestamps (`performance.now()` on keydown and keyup).
 
 | Event | What is timed | Window |
 | --- | --- | --- |
-| Gear change | Clutch down, then stick pressed: gap between the two | 300 ms (to be tuned in playtests). Stick before clutch = Miss. Only shifts the speed calls for are rated, at most one every 4 s (see below) |
+| Gear change | Clutch down, then stick pressed: gap between the two | 300 ms (to be tuned in playtests). Stick before clutch = Miss, except up to 50 ms before: that still shifts and is rated GOOD (people pressing together are often a hair out). Only shifts the speed calls for are rated, at most one every 4 s (see below) |
 | Pull-away | Clutch released and gas pressed: gap between the two, either order | 400 ms. Too far apart = stall |
-| Cornering | Brake and steer both start after a curve marker: gap between the two | 500 ms, both within 1.5 s of the marker |
+| Cornering | Brake and steer both start after a curve marker: gap between the two | 500 ms, both within 1.5 s of the marker. Not braking or steering on the cue is no penalty in itself: it is only a Miss if a wheel then leaves the road before the bend ends |
 | Repair (Drive Home) | All four players press their main key (D, W, E, Space) after the prompt: spread from first to last | 500 ms, 3 times in a row |
 
 | Rating | Timing | Sync | Streak | Points |
@@ -106,7 +107,7 @@ Drunkenness d = 1 − sync/100. Everything scales with d:
 
 | Effect | At d = 0 (sober) | At d = 1 (very drunk) |
 | --- | --- | --- |
-| Input delay | 0 ms | 300 ms added to every key |
+| Input delay | 0 ms | 150 ms added to every key (was 300; halved after playtests found it too hard) |
 | Steering drift | None | Random slow drift the steer player must correct |
 | Steering overshoot | None | Wheel keeps turning 20% past release |
 | Camera sway | Level | Rolls up to 10° |
@@ -141,13 +142,23 @@ Crossing the road edge: −5 for each wheel past the edge line, so more wheels o
 - Drive Home: at 0 the car breaks down and the repair event starts; passing it restores 50. The clock keeps running.
 - Endless: at 0 the run ends.
 
+### Difficulty
+
+Chosen on the title screen with H. Easy is the default, for first-time players and judges; Hard is every rule in this spec as written. Easy adds, and changes nothing else:
+
+| Easy only | What it does |
+| --- | --- |
+| Warm-up | No sync drain for the first 15 s of a run |
+| Lane assist | When nobody is steering, the car eases back towards the nearest lane centre (never overrides the steer player) |
+| Free stalls | A stall is explained but is not a Miss, and the engine restarts by itself 0.8 s after the car stops; the team still has to pull away |
+
 ### Modes
 
 | | Drive Home | Endless |
 | --- | --- | --- |
 | Goal | Reach home before the clock hits 0 | Survive as long as possible |
 | Route | 1.5 km, generated from road chunks with a random seed | Endless chunks, generated ahead of the car |
-| Clock | Starts at 1:15; 3 checkpoints give +10 s each | None |
+| Clock | Starts at 1:35; 3 checkpoints give +10 s each | None |
 | Difficulty | Fixed | Every 20 s: +10% top speed, more obstacles, sync windows 10% tighter (compounding, never below 40% of the starting window) |
 | Ends | Home reached (HOME SAFE) or clock out | Health reaches 0 |
 | Score | Sync points + 100 per second left | Distance (1 per metre) + sync points |
@@ -161,7 +172,9 @@ Sync points = rating points × the streak multiplier (×1, +0.5 per Perfect or G
 3. Tutorial (picked from the select screen): a scripted pull-away and first gear change, about 20 s.
 4. Driving (mockup A), with rating pops (mockup B) and drunk effects (mockup C).
 5. Breakdown and repair (Drive Home).
-6. End screen: result, score, best streak, the latest player most often, the breathalyser (peak BAC and SDLP verdict), and "Don't drink and drive."
+6. End screen: result, score, best streak, the latest player most often, the breathalyser (peak BAC and SDLP verdict), **what cost you** (the causes that lost the most sync or health, worst first), and "Don't drink and drive."
+
+While driving, the HUD lists what just lost points under the clock (top left): each Miss with its sync cost and any streak it broke, and each hit with its health cost. Lines fade after 8 s.
 
 No leaderboard for now.
 
@@ -265,13 +278,13 @@ All in `src/sim/config.ts`, so playtesting only edits one file.
 | Repair window | 500 ms × 3 |
 | Starting sync | 80 |
 | Sync drain | 1 per second |
-| Max input delay | 300 ms |
-| Drive Home clock | 75 s + 10 s per checkpoint |
+| Max input delay | 150 ms |
+| Drive Home clock | 95 s + 10 s per checkpoint |
 | Route length | 1.5 km |
 | Endless ramp | every 20 s, windows ×0.9 each time |
 | Endless window floor | 40% of the starting window |
 | Road-edge penalty | −5 health per wheel over the line, and 4% speed |
-| Steering | grip-limited: 8 m tightest turn when slow, 6 m/s² sideways grip, 0.6 rad max heading |
+| Steering | grip-limited: 8 m tightest turn when slow, 7 m/s² sideways grip, 0.6 rad max heading |
 | Road shape | straights of 100–200 m alternate with bends of 100–200 m (one direction and radius each, one corner marker per bend) |
 | Camera inertia (render only) | view trails turns by 0.12 s, leans outward up to 3.4°, dips under braking up to 2.9°, settling over 0.25 s |
 | Crash speed kept / knock | see the table under Health |

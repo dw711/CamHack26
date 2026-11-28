@@ -50,7 +50,7 @@ export function generateRoute(seed: number, length: number = CONFIG.routeLengthM
         sectionLeft = randInt(sectionIsCurve ? CONFIG.curveSectionChunks : CONFIG.straightSectionChunks);
         const mag = 0.003 + r() * 0.004; // 1/m: radius 143-333 m
         sectionCurvature = sectionIsCurve ? (r() < 0.5 ? mag : -mag) : 0;
-        if (sectionIsCurve) markers.push({ z: Math.max(0, start - 30), dir: sectionCurvature > 0 ? -1 : 1 });
+        if (sectionIsCurve) markers.push({ z: Math.max(0, start - 30), dir: sectionCurvature > 0 ? -1 : 1, endZ: start + sectionLeft * CHUNK_M });
       }
       curvature = sectionCurvature;
       sectionLeft--;

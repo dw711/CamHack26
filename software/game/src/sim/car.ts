@@ -1,4 +1,4 @@
-import { CONFIG } from './config';
+import { CONFIG, LEFT_LANE_X, RIGHT_LANE_X } from './config';
 import { curvatureAt, rand } from './route';
 import type { GameState } from './state';
 
@@ -19,7 +19,7 @@ export type StallReason = 'lugged' | 'stopped';
  * Advance the car by dt seconds using the *delayed* inputs.
  * Returns a stall reason if the engine cut out this tick (the sim rates it as a Miss).
  */
-export function updateCar(s: GameState, dt: number, d: number, prevSteerTarget: number, topFactor = 1): StallReason | null {
+export function updateCar(s: GameState, dt: number, d: number, prevSteerTarget: number, topFactor = 1, laneAssist = false): StallReason | null {
   const car = s.car;
   const k = s.delayed;
   const clutchIn = k.clutch;
@@ -41,7 +41,8 @@ export function updateCar(s: GameState, dt: number, d: number, prevSteerTarget: 
     else if (k.gas) {
       car.lugging = car.speed < lo;
       a = car.speed >= hi ? 0 : CONFIG.gearAccel[car.gear - 1] * (car.lugging ? CONFIG.lugFactor : 1);
-    } else a = -CONFIG.engineBrake;
+    } else if (car.gear === 1 && car.speed < CONFIG.idleCreepKmh) a = CONFIG.idleCreepAccel; // idles forward
+    else a = -CONFIG.engineBrake;
   } else a = -CONFIG.coastDecel;
   if (k.brake) a -= CONFIG.brakeDecel;
   car.speed = Math.max(0, car.speed + a * dt);
@@ -49,7 +50,8 @@ export function updateCar(s: GameState, dt: number, d: number, prevSteerTarget: 
 
   if (drive) {
     if (car.gear > 1 && car.speed < lo / 2) stall = 'lugged';
-    else if (car.gear === 1 && car.speed < CONFIG.stallGear1Speed && !k.gas) stall = 'stopped';
+    // Only braking to a stop without the clutch stalls 1st; just lifting off the gas idles (see idleCreepKmh).
+    else if (car.gear === 1 && car.speed < CONFIG.stallGear1Speed && !k.gas && k.brake) stall = 'stopped';
   }
   if (stall) {
     car.engineOn = false;
@@ -78,6 +80,14 @@ export function updateCar(s: GameState, dt: number, d: number, prevSteerTarget: 
   const maxCurvature = v > 0 ? Math.min(1 / CONFIG.minTurnRadius, CONFIG.gripLateral / (v * v)) : 0;
   const yaw = car.steer * v * maxCurvature + curvatureAt(s.route, car.z) * v;
   car.heading = Math.max(-CONFIG.maxHeading, Math.min(CONFIG.maxHeading, car.heading + yaw * dt));
+  // Easy lane assist: when nobody is steering, ease the car back towards the nearest lane's centre.
+  // It works against the drunk drift and the road bending away, but never overrides the steer player.
+  if (laneAssist && target === 0 && v > 1) {
+    const lane = car.x < 0 ? LEFT_LANE_X : RIGHT_LANE_X;
+    const e = CONFIG.easy;
+    const want = Math.max(-e.laneAssistMaxHeading, Math.min(e.laneAssistMaxHeading, (lane - car.x) * e.laneAssistGain));
+    car.heading += (want - car.heading) * Math.min(1, e.laneAssistRate * dt);
+  }
   car.vx = v * Math.sin(car.heading) + car.drift * grip;
   const x = car.x + car.vx * dt;
   car.x = Math.max(-CONFIG.verge, Math.min(CONFIG.verge, x));

@@ -2,6 +2,7 @@
 
 import { CONFIG } from '../sim/config';
 import { keyLabel } from '../input/keyboard';
+import { worstCauses } from '../sim/losses';
 import { sdlpVerdict } from '../sim/sdlp';
 import type { GameState, Mode, Role } from '../sim/state';
 
@@ -31,7 +32,8 @@ export class Screens {
         <li data-mode="tutorial">TUTORIAL</li>
       </ul>
       <p class="mode-blurb"></p>
-      <p class="mode-hint"><kbd>M</kbd> change mode · <kbd>N</kbd> sound on/off · new players: start with the tutorial</p>
+      <p class="difficulty"></p>
+      <p class="mode-hint"><kbd>M</kbd> change mode · <kbd>H</kbd> easy / hard · <kbd>N</kbd> sound on/off · new players: start with the tutorial</p>
       <table class="keys-table">
         <tr><td>STEER</td><td><kbd>${k('steerLeft')}</kbd> left <kbd>${k('steerRight')}</kbd> right</td><td>hold</td></tr>
         <tr><td>GAS / BRAKE</td><td><kbd>${k('gas')}</kbd> gas <kbd>${k('brake')}</kbd> brake</td><td>hold</td></tr>
@@ -57,6 +59,10 @@ export class Screens {
       const text = `${on ? '▶ ' : ''}${MODE_NAME[li.dataset.mode as Mode]}`;
       if (li.textContent !== text) li.textContent = text;
     }
+    const diff = this.title.querySelector('.difficulty')!;
+    const diffText = s.difficulty === 'easy' ? '◀ EASY ▶  warm-up, lane assist, stalls are free' : '◀ HARD ▶  the full game: every slip costs you';
+    if (diff.textContent !== diffText) diff.textContent = diffText;
+    diff.classList.toggle('hard', s.difficulty === 'hard');
     const blurb = this.title.querySelector('.mode-blurb')!;
     if (blurb.textContent !== MODE_BLURB[selected]) blurb.textContent = MODE_BLURB[selected];
     this.paused.style.display = s.phase === 'paused' ? '' : 'none';
@@ -82,7 +88,23 @@ export class Screens {
         <div class="bz-row"><span>Peak BAC (from sync)</span><b class="${over ? 'over' : ''}">${r.peakBac.toFixed(2)}%${over ? ' OVER LIMIT' : ''}</b></div>
         <div class="bz-row"><span>Lane weaving (SDLP)</span><b>${Math.round(r.sdlpCm)} cm · ${sdlpVerdict(r.sdlpCm)}</b></div>
       </div>
+      <div class="costs">
+        <div class="bz-title">WHAT COST YOU</div>
+        ${costs(s)}
+      </div>
       <p class="psa">Don't drink and drive.</p>
       <p class="again">R to drive again · ENTER for the title</p>`;
   }
+}
+
+/** End-screen totals: the causes that lost the most, worst first, so players know what to practise. */
+function costs(s: GameState): string {
+  const worst = worstCauses(s);
+  if (worst.length === 0) return '<div class="cost-row">Nothing. A clean drive!</div>';
+  return worst
+    .map((w) => {
+      const parts = [w.sync > 0 ? `−${w.sync} sync` : '', w.car > 0 ? `−${w.car} car` : ''].filter(Boolean).join(' · ');
+      return `<div class="cost-row"><span>${w.cause} ×${w.count}</span><b>${parts}</b></div>`;
+    })
+    .join('');
 }

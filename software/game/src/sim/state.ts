@@ -1,6 +1,8 @@
 // GameState: the contract between sim and render/HUD. The sim writes it every tick;
 // render and HUD only read it. Change only with both software people agreeing.
 
+import type { Loss } from './losses';
+
 export type Role = 'steer' | 'gas' | 'stick' | 'clutch';
 export type Action = 'steerLeft' | 'steerRight' | 'gas' | 'brake' | 'shiftUp' | 'shiftDown' | 'clutch';
 export type Rating = 'PERFECT' | 'GREAT' | 'GOOD' | 'MISS';
@@ -59,6 +61,7 @@ export interface Chunk {
 export interface CornerMarker {
   z: number;
   dir: -1 | 1; // -1 left curve, 1 right curve
+  endZ: number; // where the bend ends (m along the route)
 }
 
 export interface Route {
@@ -110,6 +113,8 @@ export interface Result {
 }
 
 export type Mode = 'driveHome' | 'endless' | 'tutorial';
+/** Easy adds a warm-up, lane assist and forgiving stalls (CONFIG.easy). Hard is the spec as written. */
+export type Difficulty = 'easy' | 'hard';
 
 export interface Repair {
   promptAt: number; // GO time, ms
@@ -119,6 +124,8 @@ export interface Repair {
 
 export interface GameState {
   mode: Mode;
+  difficulty: Difficulty;
+  stalledAt: number | null; // ms the engine cut out, for Easy's automatic restart
   // crashing: a head-on crash happened; the sim waits out the crash animation, then ends the run.
   phase: 'title' | 'calibrate' | 'playing' | 'crashing' | 'paused' | 'ended';
   now: number; // ms, same clock as InputEvent.t
@@ -141,8 +148,12 @@ export interface GameState {
 
   pullAwayClutchUpAt: number | null;
   shiftRatedThisClutch: boolean; // only the first shift per clutch press is rated
+  /** Stick pressed without the clutch: waits CONFIG.earlyShiftGraceMs for the clutch before it grinds. */
+  earlyShift: { dir: 1 | -1; t: number } | null;
   lastGearRatedAt: number; // anti-farming cooldown
   corner: { marker: number; openAt: number; brakeAt: number | null; steerAt: number | null } | null;
+  /** A bend taken without the brake-and-steer cue: only a Miss if the car leaves the road before endZ. */
+  cornerWatch: { endZ: number; late: Role; note: string } | null;
   nextMarker: number;
 
   health: number;
@@ -162,6 +173,9 @@ export interface GameState {
   route: Route;
   rng: number;
   result: Result | null;
+  losses: Loss[]; // what lost points, newest last, capped (sim/losses.ts)
+  nextLossId: number;
+  lossTally: Record<string, { count: number; sync: number; car: number }>; // by cause, whole run
   /** Set at a head-on crash: when, how fast we were going (km/h), and which oncoming car. */
   headOn: { at: number; speed: number; otherId: number } | null;
 }

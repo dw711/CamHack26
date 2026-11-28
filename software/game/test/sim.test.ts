@@ -13,8 +13,8 @@ const DT = 1 / 60;
 const TICK = 1000 / 60;
 
 /** Tiny driver: run ticks, feeding scheduled key events at their times. */
-function harness(seed = 1) {
-  const s = createState(seed, 0);
+function harness(seed = 1, difficulty: 'easy' | 'hard' = 'hard') {
+  const s = createState(seed, 0, 'driveHome', difficulty);
   // Empty road so tests aren't hit by obstacles or corner misses.
   s.route.obstacles = [];
   s.route.markers = [];
@@ -54,10 +54,10 @@ describe('rating windows', () => {
 });
 
 describe('drunk model', () => {
-  it('d = 1 - sync/100, delay 300 ms when fully drunk, BAC 0.02..0.16', () => {
+  it('d = 1 - sync/100, full delay when fully drunk, BAC 0.02..0.16', () => {
     expect(drunkenness(100)).toBe(0);
     expect(drunkenness(0)).toBe(1);
-    expect(inputDelayMs(1)).toBe(300);
+    expect(inputDelayMs(1)).toBe(CONFIG.maxInputDelayMs);
     expect(bac(0)).toBeCloseTo(0.02);
     expect(bac(1)).toBeCloseTo(0.16);
   });
@@ -119,12 +119,28 @@ describe('pull-away and gears', () => {
     h.s.sync = 100; // no drunk delay, so the grind lands this tick
     const before = h.s.car.speed;
     h.key('shiftUp', true, 2510);
-    h.until(2520);
+    h.until(2510 + CONFIG.earlyShiftGraceMs + 20); // the clutch gets a short grace before it grinds
     const r = h.s.ratings.find((x) => x.kind === 'gear')!;
     expect(r.rating).toBe('MISS');
     expect(r.late).toBe('clutch');
     expect(h.s.car.gear).toBe(1);
     expect(h.s.car.speed).toBeLessThan(before * 0.95);
+  });
+
+  it('stick a hair before the clutch still shifts, rated GOOD', () => {
+    const h = harness();
+    h.key('clutch', true, 100);
+    h.key('clutch', false, 500);
+    h.key('gas', true, 520);
+    h.until(2500);
+    h.s.sync = 100;
+    h.key('shiftUp', true, 2510);
+    h.key('clutch', true, 2540); // 30 ms late
+    h.until(2700);
+    const r = h.s.ratings.find((x) => x.kind === 'gear')!;
+    expect(r.rating).toBe('GOOD');
+    expect(r.note).toContain('early');
+    expect(h.s.car.gear).toBe(2);
   });
 
   it('shift down in 1st is ignored with no penalty', () => {
@@ -147,14 +163,15 @@ describe('sync', () => {
 
   it('drunk delay holds the car back but ratings use real key times', () => {
     const h = harness();
-    h.s.sync = 0; // d = 1, 300 ms delay
+    h.s.sync = 0; // d = 1, full input delay
     h.key('clutch', true, 100);
     h.key('clutch', false, 500);
     h.key('gas', true, 520);
-    h.until(700);
+    const delay = CONFIG.maxInputDelayMs;
+    h.until(520 + delay / 2);
     expect(last(h.s).rating).toBe('PERFECT'); // rated at once on raw times
     expect(h.s.car.connected).toBe(false); // the car hasn't reacted yet
-    h.until(900);
+    h.until(520 + delay + 100);
     expect(h.s.car.connected).toBe(true);
   });
 });
@@ -450,5 +467,112 @@ describe('head-on crash', () => {
       expect(s.phase).toBe('ended');
       expect(s.result?.outcome).toBe('HEAD-ON CRASH');
     }
+  });
+});
+
+describe('stalling in 1st', () => {
+  const pullAway = (h: ReturnType<typeof harness>) => {
+    h.s.sync = 100;
+    h.key('clutch', true, 100);
+    h.key('gas', true, 480);
+    h.key('clutch', false, 500);
+  };
+  it('lifting off the gas after a pull-away idles forward instead of stalling', () => {
+    const h = harness();
+    pullAway(h);
+    h.key('gas', false, 900);
+    h.until(4000);
+    expect(h.s.car.engineOn).toBe(true);
+    expect(h.s.car.speed).toBeCloseTo(CONFIG.idleCreepKmh, 0);
+    expect(h.s.ratings.some((r) => r.kind === 'stall')).toBe(false);
+  });
+  it('braking to a stop without the clutch still stalls', () => {
+    const h = harness();
+    pullAway(h);
+    h.key('gas', false, 900);
+    h.key('brake', true, 1500);
+    h.until(4000);
+    expect(h.s.car.engineOn).toBe(false);
+    expect(last(h.s).note).toContain('stopped without clutch');
+  });
+});
+
+describe('bends taken without the brake-and-steer cue', () => {
+  const bend = (x: number, heading: number) => {
+    const h = harness();
+    h.s.sync = 100;
+    h.s.route.markers = [{ z: 20, dir: 1, endZ: 250 }];
+    Object.assign(h.s.car, { connected: true, speed: 60, gear: 3, x, heading });
+    h.key('gas', true, 10);
+    h.until(6000);
+    return h.s.ratings.filter((r) => r.kind === 'corner');
+  };
+  it('are not a Miss if the car stays on the road', () => {
+    expect(bend(-1.75, 0)).toEqual([]);
+  });
+  it('are a Miss if the car runs off the road before the bend ends', () => {
+    const r = bend(-2.5, -0.05); // drifting left towards the verge
+    expect(r).toHaveLength(1);
+    expect(r[0].rating).toBe('MISS');
+    expect(r[0].note).toContain('ran wide');
+  });
+});
+
+describe('what lost you points', () => {
+  it('records each Miss and each hit, and totals them by cause', () => {
+    const h = harness();
+    h.s.streak = 3;
+    h.key('shiftUp', true, 100); // no clutch: a grind after the grace
+    h.until(400);
+    const miss = h.s.losses.find((l) => l.cause === 'SHIFT')!;
+    expect(miss.what).toBe('sync');
+    expect(miss.amount).toBe(-CONFIG.syncDelta.MISS);
+    expect(miss.streakLost).toBe(3);
+    crash(h.s, { id: 7, kind: 'pothole', z: 0, x: h.s.car.x, w: 1.1, speed: 0, hit: false });
+    const hit = h.s.losses.find((l) => l.cause === 'POTHOLE')!;
+    expect(hit).toMatchObject({ what: 'car', amount: CONFIG.damage.pothole });
+    expect(h.s.lossTally.SHIFT.count).toBe(1);
+    expect(h.s.lossTally.POTHOLE.car).toBe(CONFIG.damage.pothole);
+  });
+});
+
+describe('easy difficulty', () => {
+  it('has a warm-up with no sync drain; hard drains from the start', () => {
+    const easy = harness(1, 'easy');
+    const hard = harness(1, 'hard');
+    easy.until(10000);
+    hard.until(10000);
+    expect(easy.s.sync).toBe(CONFIG.startSync);
+    expect(hard.s.sync).toBeLessThan(CONFIG.startSync - 5);
+  });
+
+  it('stalls cost nothing and the engine restarts by itself', () => {
+    const h = harness(1, 'easy');
+    h.key('clutch', true, 100);
+    h.key('clutch', false, 500); // no gas: stalls
+    h.until(3000);
+    expect(h.s.ratings.some((r) => r.kind === 'stall')).toBe(false);
+    expect(h.s.sync).toBe(CONFIG.startSync);
+    expect(h.s.car.engineOn).toBe(true); // restarted
+    // The same on hard is a Miss and stays stalled.
+    const hard = harness(1, 'hard');
+    hard.key('clutch', true, 100);
+    hard.key('clutch', false, 500);
+    hard.until(3000);
+    expect(hard.s.ratings.some((r) => r.kind === 'stall' && r.rating === 'MISS')).toBe(true);
+    expect(hard.s.car.engineOn).toBe(false);
+  });
+
+  it('lane assist eases an unsteered car back to its lane', () => {
+    const drift = (difficulty: 'easy' | 'hard') => {
+      const h = harness(1, difficulty);
+      h.s.sync = 100;
+      Object.assign(h.s.car, { connected: true, speed: 50, gear: 3, x: -2.6, heading: 0 });
+      h.key('gas', true, 10);
+      h.until(6000);
+      return Math.abs(h.s.car.x - -1.75);
+    };
+    expect(drift('easy')).toBeLessThan(0.3);
+    expect(drift('hard')).toBeGreaterThan(0.6);
   });
 });

@@ -7,6 +7,7 @@ export const CONFIG = {
   gearWindowMs: 300,
   gearRewardCooldownMs: 4000, // anti-farming: at most one rated gear change this often
   gearFitMarginKmh: 3, // a shift only counts if the speed suits the new gear (± this)
+  earlyShiftGraceMs: 50, // stick this soon BEFORE the clutch still shifts, rated GOOD (people pressing "together" are often a hair out)
   pullAwayWindowMs: 400,
   cornerWindowMs: 500,
   cornerMarkerMs: 1500, // brake and steer must both start within this long after the marker
@@ -18,7 +19,7 @@ export const CONFIG = {
   maxMultiplier: 4,
 
   // Drunk model, all scaled by d = 1 - sync/100.
-  maxInputDelayMs: 300,
+  maxInputDelayMs: 150, // ms of lag at d = 1 (was 300; playtesters found it too hard)
   maxOvershoot: 0.2, // wheel keeps turning 20% past release at d = 1
   driftStrength: 1.0, // m/s of random lateral wander at d = 1
   bacSober: 0.02,
@@ -42,7 +43,7 @@ export const CONFIG = {
   repairPromptDelayMs: [700, 1500] as const, // random wait before GO so nobody can anticipate it
 
   // Drive Home.
-  clockStartS: 75,
+  clockStartS: 95, // Drive Home clock (was 75; 1.5 km needed ~50 km/h average while learning)
   checkpointBonusS: 10,
   routeLengthM: 1500,
   checkpoints: 3,
@@ -65,7 +66,11 @@ export const CONFIG = {
   pullAwaySpeed: 4,
   lurchSpeed: 9,
   movingThreshold: 5, // below this a clutch release is a pull-away
-  stallGear1Speed: 3, // gear 1, clutch up, no gas, below this = stalled by stopping
+  stallGear1Speed: 3, // gear 1, clutch up, braking, below this = stalled by stopping without the clutch
+  // Idle creep: in 1st with the clutch up and no gas, a real engine idles the car forward at walking
+  // pace instead of stalling. Without this, letting go of the gas after a pull-away stalled the car.
+  idleCreepKmh: 6, // speed 1st gear idles at. 0 = no creep (old behaviour: stalls)
+  idleCreepAccel: 3, // km/h per second while creeping up to that speed
 
   // Steering and road.
   steerRate: 2.6, // wheel units per second while held
@@ -74,7 +79,7 @@ export const CONFIG = {
   // tightest turn grip allows at this speed: minTurnRadius when slow, v^2 / gripLateral when fast.
   // So fast bends need braking. The car keeps its heading when the keys are released.
   minTurnRadius: 8, // m, tightest turn at low speed. Smaller = sharper slow turns
-  gripLateral: 6, // m/s^2 sideways grip. 6 holds a 143 m bend (the tightest) up to ~105 km/h; raise for more grip
+  gripLateral: 7, // m/s^2 sideways grip. 7 holds a 143 m bend (the tightest) up to ~114 km/h; raise for more grip
   maxHeading: 0.6, // rad, most the car can point away from the road direction
   laneWidth: 3.5,
   roadHalfWidth: 3.5, // two lanes, centre line at x = 0, UK: drive in the left lane (x < 0)
@@ -106,6 +111,14 @@ export const CONFIG = {
   obstacleGapM: 45, // minimum distance between obstacles, so one lane is always passable
   oncomingChance: 0.3, // per 100 m
   hazardWarnM: 70, // HUD warns when something is in your lane this close
+  // Easy difficulty (title screen, H). Hard is everything above as written.
+  easy: {
+    warmUpS: 15, // no sync drain for this long at the start of a run
+    laneAssistGain: 0.05, // rad of heading per m off the lane centre, when nobody is steering
+    laneAssistMaxHeading: 0.06, // rad, the most the assist will point the car back towards the lane
+    laneAssistRate: 1.0, // per second: how quickly the assist turns the car. 0 = no assist
+    autoRestartMs: 800, // a stalled engine restarts by itself this long after the car stops
+  },
   headOnAnimMs: 3600, // a head-on crash plays its animation this long before the end screen
 
   // Camera inertia (render only, ported from the MANI build). The view trails the car a little

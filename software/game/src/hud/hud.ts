@@ -8,6 +8,7 @@ import type { GameState, Obstacle, RatingEvent, Role } from '../sim/state';
 import { REPAIR_KEYS } from '../sim/repair';
 import { multiplier } from '../sim/sync';
 import { Speedo } from './speedo';
+import { CueBar } from './cue';
 import type { RenderFx } from '../render/scene';
 
 const ROLES: { role: Role; label: string; caps: () => string }[] = [
@@ -17,6 +18,9 @@ const ROLES: { role: Role; label: string; caps: () => string }[] = [
   { role: 'clutch', label: 'CLUTCH', caps: () => keyLabel('clutch') },
 ];
 const POP_MS = 950;
+const LOSS_SHOW_MS = 8000; // how long a lost-points line stays under the clock
+const LOSS_FADE_MS = 1500; // it fades out over its last this-many ms
+const LOSS_LINES = 5; // most lines shown at once
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent: HTMLElement, text = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -36,6 +40,8 @@ export class Hud {
   private healthFill: HTMLDivElement;
   private clock: HTMLDivElement;
   private clockLabel: HTMLDivElement;
+  private lossList: HTMLDivElement;
+  private lossHtml = '';
   private syncPct: HTMLDivElement;
   private syncFill: HTMLDivElement;
   private bacBox: HTMLDivElement;
@@ -56,6 +62,7 @@ export class Hud {
   private repair: HTMLDivElement;
   private repairHtml = '';
   private speedo: Speedo;
+  private cue: CueBar;
   showDebug = false;
 
   constructor(stage: HTMLElement) {
@@ -66,7 +73,8 @@ export class Hud {
     const hb = el('div', 'health-bar', tl);
     this.healthFill = el('div', 'health-fill', hb);
     this.clockLabel = el('div', 'clock-label', tl, 'DRIVE HOME SAFE');
-    this.clock = el('div', 'clock', tl, '01:15');
+    this.clock = el('div', 'clock', tl, '');
+    this.lossList = el('div', 'losses', tl);
 
     const sb = el('div', 'scoreboard', this.root);
     const top = el('div', 'sb-row', sb);
@@ -100,6 +108,7 @@ export class Hud {
     }
     this.gearInfo = el('div', 'gear-info', this.root);
     this.speedo = new Speedo(this.root);
+    this.cue = new CueBar(this.root);
     this.pops = el('div', 'pops', this.root);
     this.debug = el('pre', 'debug', this.root);
     this.repair = el('div', 'tutorial repair', this.root);
@@ -118,13 +127,15 @@ export class Hud {
     set(this.clock, `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`);
     this.clock.classList.toggle('low', s.clock < 15);
     const practice = s.mode === 'tutorial';
-    set(this.clockLabel, practice ? 'PRACTICE · NO CLOCK' : s.mode === 'endless' ? `ENDLESS · LEVEL ${s.level + 1}` : 'DRIVE HOME SAFE');
+    const tag = s.difficulty === 'easy' ? ' · EASY' : '';
+    set(this.clockLabel, (practice ? 'PRACTICE · NO CLOCK' : s.mode === 'endless' ? `ENDLESS · LEVEL ${s.level + 1}` : 'DRIVE HOME SAFE') + tag);
     this.clock.style.display = practice ? 'none' : '';
     if (s.mode === 'endless') {
       set(this.clock, `${Math.round(s.car.z).toLocaleString('en-GB')} M`);
       this.clock.classList.remove('low');
     }
     this.updateRepair(s, now);
+    this.updateLosses(s, now);
 
     const sync = Math.round(s.sync);
     set(this.syncPct, `${sync}%`);
@@ -173,6 +184,7 @@ export class Hud {
       set(this.boxNames.get(role)!, missed ? `${label} ✕` : label);
     }
 
+    this.cue.update(s, now, (role) => this.boxInHud(role));
     for (const r of s.ratings) if (!this.shownPops.has(r.id) && now - r.t < POP_MS) this.pop(r);
 
     this.debug.style.display = this.showDebug ? '' : 'none';
@@ -201,7 +213,7 @@ export class Hud {
     }
     if (!car.engineOn) return `STALLED: HOLD ${k('clutch')} (CLUTCH) TO RESTART`;
     if (!car.connected && car.speed < 5) {
-      return s.raw.clutch ? `NOW: RELEASE ${k('clutch')} + PRESS ${k('gas')} TOGETHER` : `PULL AWAY: HOLD ${k('clutch')}, THEN RELEASE IT + ${k('gas')}`;
+      return s.raw.clutch ? `NOW: RELEASE ${k('clutch')} + HOLD ${k('gas')} TOGETHER` : `PULL AWAY: HOLD ${k('clutch')}, THEN RELEASE IT + HOLD ${k('gas')}`;
     }
     const hazard = hazardAhead(s);
     if (hazard) {
@@ -216,6 +228,25 @@ export class Hud {
       return `BEND ${dir < 0 ? 'LEFT' : 'RIGHT'}! BRAKE ${k('brake')} + STEER ${k(dir < 0 ? 'steerLeft' : 'steerRight')} TOGETHER`;
     }
     return ''; // gear changes are shown in the gear panel under the key boxes
+  }
+
+  /**
+   * What lost you points, newest first, under the clock: each Miss (sync) and each hit (car),
+   * so players can see their mistakes as they happen. Lines fade out after LOSS_SHOW_MS.
+   */
+  private updateLosses(s: GameState, now: number): void {
+    const recent = s.losses.filter((l) => now - l.t < LOSS_SHOW_MS).slice(-LOSS_LINES).reverse();
+    const html = recent
+      .map((l) => {
+        const age = now - l.t;
+        const fade = age > LOSS_SHOW_MS - LOSS_FADE_MS ? (LOSS_SHOW_MS - age) / LOSS_FADE_MS : 1;
+        const what = l.what === 'sync' ? 'SYNC' : 'CAR';
+        const streak = l.streakLost > 1 ? ` · streak ×${multiplier(l.streakLost).toFixed(1).replace('.0', '')} lost` : '';
+        const amount = l.amount > 0 ? `−${l.amount} ${what}` : what;
+        return `<div class="loss loss-${l.what}" style="opacity:${fade.toFixed(2)}"><b>${amount}</b> ${l.cause}${l.note ? ` · ${l.note}` : ''}${streak}</div>`;
+      })
+      .join('');
+    if (html !== this.lossHtml) this.lossList.innerHTML = this.lossHtml = html;
   }
 
   /** Breakdown panel: GO prompt, progress dots, who has pressed. */
@@ -234,6 +265,14 @@ export class Hud {
       <div class="tut-text">All four press their main key at the same moment, ${CONFIG.repairNeeded} times in a row. Too early is a miss. The clock is still running.</div>
       <div class="tut-keys">${keys}</div>`;
     if (html !== this.repairHtml) this.repair.innerHTML = this.repairHtml = html;
+  }
+
+  /** A key box's position in HUD pixels (the stage is scaled to fit the window). */
+  private boxInHud(role: Role): { left: number; top: number; width: number } {
+    const rootBox = this.root.getBoundingClientRect();
+    const kb = this.boxes.get(role)!.getBoundingClientRect();
+    const scale = rootBox.width / 1280 || 1;
+    return { left: (kb.left - rootBox.left) / scale, top: (kb.top - rootBox.top) / scale, width: kb.width / scale };
   }
 
   private pop(r: RatingEvent): void {

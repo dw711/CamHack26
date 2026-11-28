@@ -10,6 +10,8 @@ interface Step {
   keys: Action[];
   roles: Role[];
   done: (s: GameState) => boolean;
+  /** Optional nudge shown under the step when the players are doing it wrong. */
+  warn?: (s: GameState) => string | null;
 }
 
 const STEPS: Step[] = [
@@ -22,17 +24,19 @@ const STEPS: Step[] = [
   },
   {
     title: 'PULL AWAY TOGETHER',
-    text: 'Clutch player lets go while the gas player presses gas: at the same moment. Too far apart and you stall.',
+    text: 'Gas player: press gas and <b>KEEP HOLDING IT</b>. Clutch player: let go at the same moment. Too far apart and you stall.',
     keys: ['clutch', 'gas'],
     roles: ['clutch', 'gas'],
     done: (s) => s.car.connected && s.car.speed > 3,
+    warn: (s) => (s.raw.clutch && !s.raw.gas ? 'Gas player: get ready to <b>HOLD</b> gas as the clutch comes up.' : null),
   },
   {
     title: 'SPEED UP',
-    text: 'Gas player: hold gas until 25 km/h. 1st gear tops out at 30.',
+    text: 'Gas player: <b>KEEP HOLDING</b> gas until 25 km/h. Let go and the car only idles along. 1st gear tops out at 30.',
     keys: ['gas'],
     roles: ['gas'],
     done: (s) => s.car.speed >= 25,
+    warn: (s) => (!s.raw.gas ? 'You let go of the gas! <b>HOLD</b> it down, don\'t tap it.' : null),
   },
   {
     title: 'CHANGE UP',
@@ -116,11 +120,14 @@ export class Tutorial {
     const ticked = this.doneAt !== null;
     const last = s.ratings[s.ratings.length - 1];
     const stalled = !s.car.engineOn;
+    const nudge = !ticked && step.warn ? step.warn(s) : null;
     const extra = stalled
       ? `<div class="tut-warn">Stalled! Hold ${key('clutch')} to restart, then pull away again.</div>`
       : last && last.rating === 'MISS' && s.now - last.t < 2000
         ? `<div class="tut-warn">MISS: ${last.note}</div>`
-        : '';
+        : nudge
+          ? `<div class="tut-warn">${nudge}</div>`
+          : '';
     return `
       <div class="tut-step">TUTORIAL · STEP ${this.index + 1} OF ${STEPS.length}</div>
       <div class="tut-title${ticked ? ' ok' : ''}">${ticked ? '✓ ' : ''}${step.title}</div>

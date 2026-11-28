@@ -184,3 +184,29 @@ kbd { display: inline-block; min-width: 34px; padding: 1px 8px; margin: 0 2px; f
 .speedo.stalled .sp-digits, .speedo.stalled .sp-gear { color: var(--miss); }
 /* Head-on crash: fade to black at the end of the crash animation (render/effects.ts). */
 .fx.crashfade { background: #000; opacity: 0; }
+
+/* What lost you points: list under the clock (hud.ts) and totals on the end screen (screens.ts). */
+.losses { margin-top: 10px; display: flex; flex-direction: column; gap: 2px; max-width: 560px; }
+.loss { font-size: 20px; line-height: 1.05; color: #ffb3ab; text-shadow: 0 0 4px #000, 0 0 8px #000; white-space: nowrap; }
+.loss b { color: var(--miss); font-weight: normal; }
+.loss-car b { color: #ff8a3d; }
+.costs { margin-top: 12px; width: 836px; padding: 10px 14px; border: 2px solid var(--miss); background: rgba(26, 10, 8, 0.6); font-family: VT323, monospace; }
+.costs .bz-title { color: var(--miss); }
+.cost-row { display: flex; justify-content: space-between; font-size: 24px; color: #e8c7c2; }
+.cost-row b { font-weight: normal; color: var(--miss); }
+.tut-text b, .tut-warn b { color: var(--sodium); }
+
+/* Timing cue above the answering player's key box (hud/cue.ts). */
+.cue { position: absolute; font-family: VT323, monospace; text-align: center; }
+.cue-label { font-size: 24px; line-height: 1; color: #e8f4ff; text-shadow: 0 0 6px #000, 0 0 10px #000; margin-bottom: 4px; }
+.cue-bar { position: relative; display: flex; height: 16px; border: 2px solid #0a0f0d; box-shadow: 0 0 10px rgba(0, 0, 0, 0.8); }
+.cue-zone { height: 100%; }
+.cue-perfect { background: var(--sync); }
+.cue-great { background: var(--health); }
+.cue-good { background: #d6dfd9; }
+.cue-late { background: var(--miss); opacity: 0.6; }
+.cue-marker { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 6px #fff; }
+.cue.over .cue-label { color: var(--miss); }
+/* Title-screen difficulty line (screens.ts). */
+.difficulty { font-family: VT323, monospace; font-size: 30px; color: var(--health); margin: -4px 0 10px; }
+.difficulty.hard { color: var(--miss); }
