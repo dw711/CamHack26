@@ -19,7 +19,7 @@ Everything below is settled; a new session should treat it as fixed unless the t
 | MANI engine | **Dropped on Sat 28 Nov.** The MANI build looked much worse than the three.js one. Its prompts are archived in `mani/`; don't build on it |
 | Drive Home mode | Reach home before the clock runs out. Crashes drain health; at 0 the car breaks down and a 4-player repair quick-time event fixes it while the clock runs |
 | Endless mode | No clock. Crashes drain health; at 0 the run ends with the PSA |
-| Sync feedback | Rhythm-game ratings per event: Perfect, Great, Good, Miss |
+| Sync feedback | Rhythm-game ratings per event: Perfect, Great, Good, Miss. While a sync window is open, a timing cue bar above the answering player's key box shows the Perfect / Great / Good zones and a marker sweeping across them |
 | Breathalyser | End screen shows both: peak BAC from sync, and an SDLP (lane-weaving) verdict. Pick one after playtesting |
 | Eye tracking | Stretch goal only |
 | Demo run length | 60–90 seconds |

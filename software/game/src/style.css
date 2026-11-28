@@ -195,3 +195,15 @@ kbd { display: inline-block; min-width: 34px; padding: 1px 8px; margin: 0 2px; f
 .cost-row { display: flex; justify-content: space-between; font-size: 24px; color: #e8c7c2; }
 .cost-row b { font-weight: normal; color: var(--miss); }
 .tut-text b, .tut-warn b { color: var(--sodium); }
+
+/* Timing cue above the answering player's key box (hud/cue.ts). */
+.cue { position: absolute; font-family: VT323, monospace; text-align: center; }
+.cue-label { font-size: 24px; line-height: 1; color: #e8f4ff; text-shadow: 0 0 6px #000, 0 0 10px #000; margin-bottom: 4px; }
+.cue-bar { position: relative; display: flex; height: 16px; border: 2px solid #0a0f0d; box-shadow: 0 0 10px rgba(0, 0, 0, 0.8); }
+.cue-zone { height: 100%; }
+.cue-perfect { background: var(--sync); }
+.cue-great { background: var(--health); }
+.cue-good { background: #d6dfd9; }
+.cue-late { background: var(--miss); opacity: 0.6; }
+.cue-marker { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 6px #fff; }
+.cue.over .cue-label { color: var(--miss); }

@@ -8,6 +8,7 @@ import type { GameState, Obstacle, RatingEvent, Role } from '../sim/state';
 import { REPAIR_KEYS } from '../sim/repair';
 import { multiplier } from '../sim/sync';
 import { Speedo } from './speedo';
+import { CueBar } from './cue';
 import type { RenderFx } from '../render/scene';
 
 const ROLES: { role: Role; label: string; caps: () => string }[] = [
@@ -61,6 +62,7 @@ export class Hud {
   private repair: HTMLDivElement;
   private repairHtml = '';
   private speedo: Speedo;
+  private cue: CueBar;
   showDebug = false;
 
   constructor(stage: HTMLElement) {
@@ -106,6 +108,7 @@ export class Hud {
     }
     this.gearInfo = el('div', 'gear-info', this.root);
     this.speedo = new Speedo(this.root);
+    this.cue = new CueBar(this.root);
     this.pops = el('div', 'pops', this.root);
     this.debug = el('pre', 'debug', this.root);
     this.repair = el('div', 'tutorial repair', this.root);
@@ -180,6 +183,7 @@ export class Hud {
       set(this.boxNames.get(role)!, missed ? `${label} ✕` : label);
     }
 
+    this.cue.update(s, now, (role) => this.boxInHud(role));
     for (const r of s.ratings) if (!this.shownPops.has(r.id) && now - r.t < POP_MS) this.pop(r);
 
     this.debug.style.display = this.showDebug ? '' : 'none';
@@ -260,6 +264,14 @@ export class Hud {
       <div class="tut-text">All four press their main key at the same moment, ${CONFIG.repairNeeded} times in a row. Too early is a miss. The clock is still running.</div>
       <div class="tut-keys">${keys}</div>`;
     if (html !== this.repairHtml) this.repair.innerHTML = this.repairHtml = html;
+  }
+
+  /** A key box's position in HUD pixels (the stage is scaled to fit the window). */
+  private boxInHud(role: Role): { left: number; top: number; width: number } {
+    const rootBox = this.root.getBoundingClientRect();
+    const kb = this.boxes.get(role)!.getBoundingClientRect();
+    const scale = rootBox.width / 1280 || 1;
+    return { left: (kb.left - rootBox.left) / scale, top: (kb.top - rootBox.top) / scale, width: kb.width / scale };
   }
 
   private pop(r: RatingEvent): void {
