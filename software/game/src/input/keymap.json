@@ -1,0 +1,21 @@
+{
+  "_comment": "The contract between hardware and software. Values are KeyboardEvent.code. Change keys here, never in game code.",
+  "actions": {
+    "steerLeft": ["KeyA"],
+    "steerRight": ["KeyD"],
+    "gas": ["KeyW"],
+    "brake": ["KeyS"],
+    "shiftUp": ["KeyE"],
+    "shiftDown": ["KeyQ"],
+    "clutch": ["Space"]
+  },
+  "debug": {
+    "start": ["Enter"],
+    "restart": ["KeyR"],
+    "pause": ["KeyP"],
+    "mode": ["KeyM"],
+    "projector": ["KeyB"],
+    "overlay": ["F1"],
+    "mute": ["KeyN"]
+  }
+}

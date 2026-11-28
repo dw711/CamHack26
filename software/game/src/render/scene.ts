@@ -1,0 +1,554 @@
+// three.js world: reads GameState, never writes it. PS1 look: 320x180, flat-shaded primitives.
+
+import * as THREE from 'three';
+import { CONFIG } from '../sim/config';
+import { drunkenness, effectLevels } from '../sim/drunk';
+import { makeRng } from '../sim/route';
+import type { GameState, Obstacle, Route } from '../sim/state';
+
+export const RENDER_W = 320;
+export const RENDER_H = 180;
+
+const C = {
+  night: 0x0c1210,
+  fog: 0x1c2a25,
+  ground: 0x111a16,
+  road: 0x2a302d,
+  line: 0x8a7f4e,
+  edge: 0x3d4440,
+  tree: 0x142019,
+  tree2: 0x101a15,
+  sodium: 0xf0a640,
+  tail: 0xff3b2f,
+  dash: 0x0e1311,
+  trim: 0x26302c,
+  black: 0x040605,
+};
+
+const SAMPLE_M = 2;
+
+/** Road centreline: position and heading every 2 m, integrated from chunk curvature. */
+class Centreline {
+  xs: number[] = [];
+  zs: number[] = [];
+  hs: number[] = [];
+  constructor(route: Route, private start = -80) {
+    let x = 0;
+    let z = 0;
+    let h = 0;
+    // Walk backwards first so there is road behind the start line.
+    const n = Math.ceil((route.chunks.length * 100 - start) / SAMPLE_M);
+    for (let i = 0; i <= n; i++) {
+      const s = start + i * SAMPLE_M;
+      this.xs.push(x);
+      this.zs.push(z);
+      this.hs.push(h);
+      const c = s < 0 ? 0 : (route.chunks[Math.floor(s / 100)]?.curvature ?? 0);
+      h += c * SAMPLE_M;
+      x += -Math.sin(h) * SAMPLE_M;
+      z += -Math.cos(h) * SAMPLE_M;
+    }
+    // Shift so that s = 0 sits at the origin.
+    const i0 = Math.round(-start / SAMPLE_M);
+    const ox = this.xs[i0];
+    const oz = this.zs[i0];
+    for (let i = 0; i < this.xs.length; i++) {
+      this.xs[i] -= ox;
+      this.zs[i] -= oz;
+    }
+  }
+  /** World position of (distance s, lateral offset x) and the heading there. */
+  at(s: number, lateral = 0): { x: number; z: number; h: number } {
+    const f = Math.max(0, Math.min(this.xs.length - 1.001, (s - this.start) / SAMPLE_M));
+    const i = Math.floor(f);
+    const t = f - i;
+    const h = this.hs[i] + (this.hs[i + 1] - this.hs[i]) * t;
+    const cx = this.xs[i] + (this.xs[i + 1] - this.xs[i]) * t;
+    const cz = this.zs[i] + (this.zs[i + 1] - this.zs[i]) * t;
+    // Right-hand vector for heading h (h = 0 looks down -Z).
+    return { x: cx + Math.cos(h) * lateral, z: cz - Math.sin(h) * lateral, h };
+  }
+  get end(): number {
+    return this.start + (this.xs.length - 1) * SAMPLE_M;
+  }
+}
+
+function ribbon(line: Centreline, from: number, to: number, a: number, b: number, y: number, step = SAMPLE_M, dashOn = 0, dashOff = 0): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  let s = from;
+  while (s < to) {
+    const e = Math.min(to, s + (dashOn || step));
+    const segs = Math.max(1, Math.ceil((e - s) / step));
+    const base = pos.length / 3;
+    for (let k = 0; k <= segs; k++) {
+      const ss = s + ((e - s) * k) / segs;
+      const p = line.at(ss, a);
+      const q = line.at(ss, b);
+      pos.push(p.x, y, p.z, q.x, y, q.z);
+    }
+    for (let k = 0; k < segs; k++) {
+      const i = base + k * 2;
+      idx.push(i, i + 2, i + 1, i + 1, i + 2, i + 3);
+    }
+    s = e + dashOff;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+// DoubleSide: ribbon winding depends on direction, and PS1 never cared about back faces anyway.
+const lambert = (color: number) => new THREE.MeshLambertMaterial({ color, flatShading: true, side: THREE.DoubleSide });
+const basic = (color: number, opacity = 1) =>
+  new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity >= 1, fog: opacity >= 1, side: THREE.DoubleSide });
+
+export interface RenderFx {
+  flashUntil: number;
+  thunderIn: number | null; // seconds until the rumble, shown by the HUD
+  thunderAt: number | null; // ms when the rumble starts, for the audio
+}
+
+export class World {
+  readonly renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(62, RENDER_W / RENDER_H, 0.05, 400);
+  private rig = new THREE.Group();
+  private worldGroup = new THREE.Group();
+  private line!: Centreline;
+  private obstacleMeshes = new Map<number, THREE.Object3D>();
+  private lampLights: THREE.PointLight[] = [];
+  private lampPositions: THREE.Vector3[] = [];
+  private hemi = new THREE.HemisphereLight(0x6a8a9a, 0x0a0f0d, 1.1);
+  private fog = new THREE.FogExp2(C.fog, 0.02);
+  private rain: THREE.LineSegments;
+  private rainPos: Float32Array;
+  private wheel = new THREE.Group();
+  private speedNeedle = new THREE.Group();
+  private revNeedle = new THREE.Group();
+  private stick = new THREE.Group();
+  private wipers: THREE.Group[] = [];
+  private nextFlash = 4000;
+  private thunderAt: number | null = null;
+  readonly fx: RenderFx = { flashUntil: 0, thunderIn: null, thunderAt: null };
+
+  constructor(canvas: HTMLCanvasElement) {
+    // preserveDrawingBuffer so the HUD can copy strips for the screen-tear effect.
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(RENDER_W, RENDER_H, false);
+    this.scene.background = new THREE.Color(C.night);
+    this.scene.fog = this.fog;
+    this.scene.add(this.hemi, this.worldGroup, this.rig);
+    this.rig.add(this.camera);
+
+    // Headlights.
+    const head = new THREE.SpotLight(0xefe2a8, 120, 90, 0.55, 0.5, 1);
+    head.position.set(0, 0.7, 0);
+    head.target.position.set(0, 0, -25);
+    this.rig.add(head, head.target);
+
+    for (let i = 0; i < 3; i++) {
+      const l = new THREE.PointLight(C.sodium, 40, 30, 1.2);
+      this.lampLights.push(l);
+      this.scene.add(l);
+    }
+
+    const N = 420;
+    this.rainPos = new Float32Array(N * 6);
+    const rg = new THREE.BufferGeometry();
+    rg.setAttribute('position', new THREE.BufferAttribute(this.rainPos, 3));
+    this.rain = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xb7ccd2, transparent: true, opacity: 0.22, fog: false }));
+    const r = makeRng(7);
+    for (let i = 0; i < N; i++) this.spawnDrop(i, r() * 8 - 4, r);
+    this.rain.frustumCulled = false;
+    this.camera.add(this.rain);
+
+    this.buildCockpit();
+  }
+
+  private spawnDrop(i: number, y: number, r: () => number = Math.random): void {
+    const x = (r() - 0.5) * 14;
+    const z = -2.5 - r() * 12;
+    const p = this.rainPos;
+    p.set([x, y, z, x - 0.03, y - 0.22, z], i * 6);
+  }
+
+  private buildCockpit(): void {
+    const cam = this.camera;
+    const add = (m: THREE.Object3D, x: number, y: number, z: number) => {
+      m.position.set(x, y, z);
+      cam.add(m);
+      return m;
+    };
+    const darkM = basic(C.dash);
+    const blackM = basic(C.black);
+    const trimM = basic(C.trim);
+
+    // Dashboard and its top edge.
+    add(new THREE.Mesh(new THREE.BoxGeometry(3, 0.5, 0.7), darkM), 0, -0.62, -0.95);
+    add(new THREE.Mesh(new THREE.BoxGeometry(3, 0.015, 0.02), trimM), 0, -0.37, -0.62);
+    // A-pillars, roof, mirror with an air freshener.
+    const pillarL = add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.6, 0.05), blackM), -0.78, 0.05, -0.8);
+    pillarL.rotation.z = -0.28;
+    const pillarR = add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.6, 0.05), blackM), 0.78, 0.05, -0.8);
+    pillarR.rotation.z = 0.28;
+    add(new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 0.05), blackM), 0, 0.44, -0.8);
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.02), basic(0x18221e)), 0, 0.33, -0.78);
+    add(new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.05, 4), basic(0x4f6b33)), 0, 0.22, -0.76).rotation.x = Math.PI;
+
+    // Octagonal steering wheel in front of the driver.
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 4, 8), basic(0x070a09));
+    rim.rotation.z = Math.PI / 8;
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.03, 0.02), basic(0x0a0e0c));
+    const hub = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.02), trimM);
+    this.wheel.add(rim, spoke, hub);
+    this.wheel.rotation.x = -0.35;
+    add(this.wheel, -0.06, -0.42, -0.55);
+
+    // Two round gauges behind the wheel.
+    const gauge = (x: number, needle: THREE.Group, color: number) => {
+      add(new THREE.Mesh(new THREE.CircleGeometry(0.055, 10), basic(0x070a09)), x, -0.3, -0.86);
+      add(new THREE.Mesh(new THREE.RingGeometry(0.052, 0.06, 10), basic(0x2e3a35)), x, -0.3, -0.859);
+      const n = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.045, 0.002), basic(color));
+      n.position.y = 0.02;
+      needle.add(n);
+      add(needle, x, -0.3, -0.855);
+    };
+    gauge(-0.15, this.speedNeedle, C.tail);
+    gauge(0.03, this.revNeedle, C.sodium);
+
+    // Gear stick on the driver's left (UK, right-hand drive).
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.22, 5), basic(0x060807));
+    shaft.position.y = 0.11;
+    const knob = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.06), basic(0x2b3531));
+    knob.position.y = 0.23;
+    this.stick.add(shaft, knob);
+    add(this.stick, -0.5, -0.72, -0.62);
+
+    // Two wipers, pivoting from the bottom of the windscreen.
+    for (const x of [-0.45, 0.1]) {
+      const g = new THREE.Group();
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.55, 0.005), basic(0x050706));
+      blade.position.y = 0.27;
+      g.add(blade);
+      add(g, x, -0.36, -0.7);
+      this.wipers.push(g);
+    }
+  }
+
+  setRoute(route: Route, showHome = true): void {
+    for (const c of [...this.worldGroup.children]) {
+      this.worldGroup.remove(c);
+      c.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+    }
+    this.obstacleMeshes.clear();
+    this.line = new Centreline(route);
+    const L = this.line;
+    const end = L.end - 2;
+    const hw = CONFIG.roadHalfWidth;
+    const r = makeRng(route.seed + 99);
+
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), lambert(C.ground));
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.02;
+    this.worldGroup.add(ground);
+    this.worldGroup.add(new THREE.Mesh(ribbon(L, -80, end, -hw - 0.4, hw + 0.4, 0, 4), lambert(C.road)));
+    this.worldGroup.add(new THREE.Mesh(ribbon(L, -80, end, -0.07, 0.07, 0.01, 1, 3, 4), basic(C.line)));
+    this.worldGroup.add(new THREE.Mesh(ribbon(L, -80, end, -hw, -hw + 0.12, 0.01, 4), basic(C.edge)));
+    this.worldGroup.add(new THREE.Mesh(ribbon(L, -80, end, hw - 0.12, hw, 0.01, 4), basic(C.edge)));
+
+    // Pine forest: instanced cones on both sides.
+    const trees: THREE.Matrix4[] = [];
+    for (let s = -60; s < end; s += 4) {
+      for (const side of [-1, 1]) {
+        if (r() < 0.35) continue;
+        const off = side * (hw + 3 + r() * 22);
+        const p = L.at(s, off);
+        const hgt = 6 + r() * 9;
+        const m = new THREE.Matrix4().compose(
+          new THREE.Vector3(p.x, hgt / 2, p.z),
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 6, 0)),
+          new THREE.Vector3(hgt * 0.28, hgt, hgt * 0.28),
+        );
+        trees.push(m);
+      }
+    }
+    const cone = new THREE.ConeGeometry(1, 1, 6);
+    const inst = new THREE.InstancedMesh(cone, lambert(C.tree), trees.length);
+    trees.forEach((m, i) => inst.setMatrixAt(i, m));
+    this.worldGroup.add(inst);
+
+    // Sodium streetlamps every 80 m on the left, with a pool of light.
+    this.lampPositions = [];
+    const poleM = basic(0x0a0f0d);
+    const headM = basic(C.sodium);
+    const poolM = basic(C.sodium, 0.12);
+    for (let s = 40; s < end; s += 80) {
+      const p = L.at(s, -hw - 1.2);
+      const lamp = new THREE.Group();
+      const pole = new THREE.Mesh(new THREE.BoxGeometry(0.15, 6, 0.15), poleM);
+      pole.position.y = 3;
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, 0.12), poleM);
+      arm.position.set(0.8, 6, 0);
+      const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.15, 0.3), headM);
+      bulb.position.set(1.5, 5.9, 0);
+      lamp.add(pole, arm, bulb);
+      lamp.position.set(p.x, 0, p.z);
+      lamp.rotation.y = p.h;
+      this.worldGroup.add(lamp);
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(3.2, 8), poolM);
+      const q = L.at(s, -hw + 0.6);
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(q.x, 0.02, q.z);
+      this.worldGroup.add(pool);
+      this.lampPositions.push(new THREE.Vector3(q.x, 5.6, q.z));
+    }
+
+    // Home: a lit cottage at the end of the route (Drive Home only).
+    if (showHome) this.addHome(route);
+  }
+
+  private addHome(route: Route): void {
+    const L = this.line;
+    const hw = CONFIG.roadHalfWidth;
+    const home = new THREE.Group();
+    const hp = L.at(route.length + 12, -hw - 7);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(6, 3.5, 5), lambert(0x2a2620));
+    body.position.y = 1.75;
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(4.6, 2.4, 4), lambert(0x1a1512));
+    roof.position.y = 4.7;
+    roof.rotation.y = Math.PI / 4;
+    const win = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1, 0.05), basic(0xf6d27a));
+    win.position.set(1.2, 1.9, 2.53);
+    home.add(body, roof, win);
+    home.position.set(hp.x, 0, hp.z);
+    home.rotation.y = hp.h + Math.PI / 2;
+    this.worldGroup.add(home);
+  }
+
+  private makeObstacle(o: Obstacle): THREE.Object3D {
+    const g = new THREE.Group();
+    // Reflectors and lights use unfogged-bright basic materials so hazards read through the storm.
+    const reflector = basic(0xff7a1a);
+    if (o.kind === 'pothole') {
+      const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.02, 7), basic(0x050706));
+      hole.position.y = 0.015;
+      const sheen = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.62, 7), basic(0x9fb6bd, 0.35));
+      sheen.rotation.x = -Math.PI / 2;
+      sheen.position.y = 0.03;
+      g.add(hole, sheen);
+    } else if (o.kind === 'cones') {
+      // A diagonal line of roadworks cones closing the lane, with a flashing lamp on the end one.
+      const coneGeo = new THREE.ConeGeometry(0.22, 0.7, 6);
+      const bandGeo = new THREE.CylinderGeometry(0.13, 0.16, 0.12, 6);
+      for (let k = 0; k < 4; k++) {
+        const x = -o.w / 2 + (k * o.w) / 3;
+        // Cone and its band move together when knocked flying.
+        const piece = new THREE.Group();
+        const cone = new THREE.Mesh(coneGeo, basic(0xff6a10));
+        cone.position.y = 0.35;
+        const band = new THREE.Mesh(bandGeo, basic(0xf2f2f2));
+        band.position.y = 0.42;
+        piece.add(cone, band);
+        piece.position.set(x, 0, k * 1.2);
+        piece.name = 'cone';
+        piece.userData.base = piece.position.clone();
+        piece.userData.k = k;
+        g.add(piece);
+      }
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), basic(0xffc030));
+      lamp.position.set(-o.w / 2, 0.82, 0);
+      lamp.name = 'blink';
+      g.add(lamp);
+    } else if (o.kind === 'tree') {
+      const trunk = new THREE.Mesh(new THREE.BoxGeometry(o.w + 0.6, 0.45, 0.45), lambert(0x4a3826));
+      trunk.position.y = 0.25;
+      trunk.rotation.y = 0.12;
+      const top = new THREE.Mesh(new THREE.BoxGeometry(o.w + 0.6, 0.05, 0.47), basic(0x6a5236));
+      top.position.y = 0.48;
+      top.rotation.y = 0.12;
+      const branch = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.8, 5), lambert(0x1d3326));
+      branch.rotation.z = Math.PI / 2;
+      branch.position.set(o.w / 2 + 0.6, 0.55, 0);
+      g.add(trunk, top, branch);
+    } else {
+      const paint = [0x3a4a6a, 0x6a2a24, 0x5a5a52, 0x2a4a3a][o.id % 4];
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.75, 4), lambert(paint));
+      body.position.y = 0.55;
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.55, 2), lambert(0x15191a));
+      cabin.position.set(0, 1.2, 0.2);
+      g.add(body, cabin);
+      const lampColor = o.kind === 'car' ? C.tail : 0xfff2c8;
+      for (const x of [-0.65, 0.65]) {
+        // Tail lights face us (+Z local); oncoming headlights are rotated to face us too.
+        const l = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.05), basic(lampColor));
+        l.position.set(x, 0.65, 2.02);
+        const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.7), basic(lampColor, 0.25));
+        glow.position.set(x, 0.65, 2.06);
+        g.add(l, glow);
+      }
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.03), basic(0xe8e0b0));
+      plate.position.set(0, 0.42, 2.03);
+      g.add(plate);
+    }
+    if (o.kind === 'tree') {
+      // Reflective warning triangle in the road ahead of the fallen tree.
+      const tri = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.5, 3), reflector);
+      tri.position.set(0, 0.25, 8);
+      g.add(tri);
+    }
+    return g;
+  }
+
+  render(s: GameState, now: number): void {
+    const L = this.line;
+    const d = drunkenness(s.sync);
+    const fx = effectLevels(d);
+    const car = s.car;
+
+    // Driver sits on the right of the car (UK right-hand drive).
+    const p = L.at(car.z, car.x + 0.35);
+    this.rig.position.set(p.x, 0, p.z);
+    this.rig.rotation.y = p.h - car.heading;
+
+    const t = now / 1000;
+    const hitAge = now - s.lastHitAt;
+    const shakeMs = 250 + 350 * s.lastHitSeverity;
+    const shake = hitAge < shakeMs ? (1 - hitAge / shakeMs) * (0.03 + 0.12 * s.lastHitSeverity) : 0;
+    // Impact pitches the nose down for a moment, harder for bigger hits.
+    const dip = hitAge < 300 ? Math.sin((hitAge / 300) * Math.PI) * 0.06 * s.lastHitSeverity : 0;
+    const shudder = car.lugging ? 0.006 : 0;
+    this.camera.position.set((Math.random() - 0.5) * shake, 1.15 + (Math.random() - 0.5) * (shake + shudder), 0);
+    this.camera.rotation.set(-0.04 - dip, 0, (fx.rollDeg * Math.PI) / 180 * Math.sin(t * 0.7) + (Math.random() - 0.5) * shake * 0.5);
+
+    // Cockpit animation.
+    this.wheel.rotation.z = -car.steer * 1.4;
+    this.speedNeedle.rotation.z = 2.2 - (car.speed / 130) * 4.4;
+    const [lo, hi] = CONFIG.gearBands[car.gear - 1];
+    const rev = car.engineOn ? Math.min(1, Math.max(0.12, (car.speed - lo * 0.5) / (hi - lo * 0.5))) : 0;
+    this.revNeedle.rotation.z = 2.2 - rev * 4.4;
+    this.stick.rotation.x = [0.25, -0.25, 0.25, -0.25][car.gear - 1];
+    this.stick.rotation.z = car.gear <= 2 ? 0.15 : -0.15;
+    // Wipers sweep out of step as sync drops.
+    this.wipers.forEach((w, i) => (w.rotation.z = 0.2 + 0.9 * (0.5 + 0.5 * Math.sin(t * 2.4 + i * d * 2.2))));
+
+    // Traffic. Meshes are made on first sight and dropped when the sim prunes the obstacle (Endless).
+    const live = new Set<number>();
+    for (const o of s.route.obstacles) {
+      live.add(o.id);
+      let m = this.obstacleMeshes.get(o.id);
+      if (!m) {
+        m = this.makeObstacle(o);
+        this.obstacleMeshes.set(o.id, m);
+        this.worldGroup.add(m);
+      }
+      const near = o.z > car.z - 20 && o.z < car.z + 260;
+      m.visible = near;
+      if (!near) continue;
+      const hit = this.crashMotion(o, now);
+      const q = L.at(o.z + hit.dz, o.x + hit.dx);
+      m.position.set(q.x, 0, q.z);
+      // Same-direction cars show their tail (+Z) to us; oncoming cars turn round.
+      m.rotation.y = q.h + (o.kind === 'oncoming' ? Math.PI : 0) + hit.yaw;
+      if (o.kind === 'cones') this.scatterCones(m, o, now);
+      const blink = m.getObjectByName('blink');
+      if (blink) blink.visible = Math.floor(now / 400) % 2 === 0;
+    }
+
+    for (const [id, m] of this.obstacleMeshes) {
+      if (live.has(id)) continue;
+      this.worldGroup.remove(m);
+      m.traverse((c) => (c as THREE.Mesh).geometry?.dispose());
+      this.obstacleMeshes.delete(id);
+    }
+
+    // Nearest lamps get the three real lights.
+    const here = new THREE.Vector3(p.x, 0, p.z);
+    const lamps = this.lampPositions
+      .map((v) => ({ v, dist: v.distanceToSquared(here) }))
+      .sort((a, b) => a.dist - b.dist)
+      .slice(0, 3);
+    this.lampLights.forEach((l, i) => {
+      const lp = lamps[i];
+      if (lp) l.position.copy(lp.v);
+      l.visible = !!lp;
+    });
+
+    // Storm: fog, rain and lightning follow d.
+    this.fog.density = 0.014 + 0.035 * fx.storm;
+    this.updateRain(fx.storm, car.speed);
+    this.updateLightning(now, d);
+    const flash = now < this.fx.flashUntil;
+    this.hemi.intensity = flash ? 4 : 1.1;
+    (this.scene.background as THREE.Color).setHex(flash ? 0x5a6a70 : C.night);
+    this.fog.color.setHex(flash ? 0x6a7f86 : C.fog);
+
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  /** How far a hit obstacle has been shoved (road metres) and turned, easing out over ~1 s. */
+  private crashMotion(o: Obstacle, now: number): { dz: number; dx: number; yaw: number } {
+    if (!o.hit || o.hitAt === undefined || o.kind === 'pothole' || o.kind === 'cones') return { dz: 0, dx: 0, yaw: 0 };
+    const f = 1 - Math.exp(-((now - o.hitAt) / 1000) * 3);
+    const v = (o.hitSpeed ?? 0) / 3.6;
+    const side = o.hitSide ?? 1;
+    if (o.kind === 'tree') return { dz: v * 0.05 * f, dx: 0, yaw: side * 0.35 * f };
+    // Cars: shunted forward (rear-end) or back (head-on), pushed aside and spun a little.
+    const dir = o.kind === 'oncoming' ? -1 : 1;
+    return { dz: dir * v * 0.12 * f, dx: side * 1.2 * f, yaw: side * 0.6 * f };
+  }
+
+  /** Knocked cones fly forward and aside, tumble, and land. */
+  private scatterCones(g: THREE.Object3D, o: Obstacle, now: number): void {
+    const t = o.hit && o.hitAt !== undefined ? (now - o.hitAt) / 1000 : 0;
+    const v = (o.hitSpeed ?? 0) / 3.6;
+    const side = o.hitSide ?? 1;
+    g.children.forEach((c) => {
+      if (c.name !== 'cone') return;
+      const base = c.userData.base as THREE.Vector3;
+      const k = c.userData.k as number;
+      if (t <= 0) {
+        c.position.copy(base);
+        c.rotation.set(0, 0, 0);
+        return;
+      }
+      const fly = Math.min(t, 0.9); // airborne for 0.9 s, then rests where it landed
+      const f = 1 - Math.exp(-fly * 2.5);
+      const spread = 0.6 + ((k * 37) % 10) / 10;
+      // Local -Z is the direction of travel.
+      c.position.set(base.x + side * spread * (1.5 + v * 0.05) * f, Math.max(0, 3.2 * fly - 4.9 * fly * fly) * (0.4 + v * 0.02), base.z - v * 0.25 * f * spread);
+      c.rotation.set(-f * (2 + k), 0, side * f * (1.6 + k * 0.4));
+    });
+  }
+
+  private updateRain(storm: number, speedKmh: number): void {
+    const count = Math.floor((this.rainPos.length / 6) * storm);
+    this.rain.geometry.setDrawRange(0, count * 2);
+    const fall = 0.32 + speedKmh / 900;
+    const p = this.rainPos;
+    for (let i = 0; i < count; i++) {
+      const o = i * 6;
+      p[o + 1] -= fall;
+      p[o + 4] -= fall;
+      if (p[o + 1] < -4) this.spawnDrop(i, 4);
+    }
+    this.rain.geometry.attributes.position.needsUpdate = true;
+  }
+
+  private updateLightning(now: number, d: number): void {
+    if (now > this.nextFlash) {
+      this.fx.flashUntil = now + 90;
+      this.thunderAt = now + 1000 + Math.random() * 2500;
+      this.nextFlash = now + (12000 - 8000 * d) * (0.6 + Math.random() * 0.8);
+    }
+    this.fx.thunderAt = this.thunderAt;
+    if (this.thunderAt !== null) {
+      const left = (this.thunderAt - now) / 1000;
+      this.fx.thunderIn = left > 0 ? Math.ceil(left) : null;
+      if (left <= -0.8) this.thunderAt = null;
+    } else this.fx.thunderIn = null;
+  }
+}

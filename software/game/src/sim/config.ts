@@ -1,0 +1,105 @@
+// Every tuning constant lives here (spec: "Tuning constants"). Playtesting edits only this file.
+
+export const CONFIG = {
+  tickHz: 60,
+
+  // Sync windows (ms). Ratings: first third PERFECT, second GREAT, last GOOD, outside MISS.
+  gearWindowMs: 300,
+  gearRewardCooldownMs: 4000, // anti-farming: at most one rated gear change this often
+  gearFitMarginKmh: 3, // a shift only counts if the speed suits the new gear (± this)
+  pullAwayWindowMs: 400,
+  cornerWindowMs: 500,
+  cornerMarkerMs: 1500, // brake and steer must both start within this long after the marker
+
+  startSync: 80,
+  syncDrainPerSec: 1,
+  syncDelta: { PERFECT: 10, GREAT: 6, GOOD: 3, MISS: -15 },
+  points: { PERFECT: 300, GREAT: 200, GOOD: 100, MISS: 0 },
+  maxMultiplier: 4,
+
+  // Drunk model, all scaled by d = 1 - sync/100.
+  maxInputDelayMs: 300,
+  maxOvershoot: 0.2, // wheel keeps turning 20% past release at d = 1
+  driftStrength: 1.0, // m/s of random lateral wander at d = 1
+  bacSober: 0.02,
+  bacRange: 0.14, // BAC = 0.02 + 0.14 d
+  bacLimit: 0.08, // England and Wales
+
+  // Endless (spec: every 20 s +10% top speed, more obstacles, windows x0.9, floor 40%).
+  endlessLevelS: 20,
+  endlessTopSpeedStep: 1.1,
+  endlessWindowStep: 0.9,
+  endlessWindowFloor: 0.4,
+  endlessExtraObstaclesMax: 2, // extra obstacles per 100 m at the highest levels
+  endlessLengthM: 15000, // shortcut: road is pre-built this long (~7 min flat out); extend lazily if runs get longer
+  spawnAheadM: 350,
+
+  // Repair quick-time event (Drive Home): all four press their main key together.
+  repairWindowMs: 500,
+  repairNeeded: 3, // good presses in a row
+  repairRestore: 50,
+  repairTimeoutMs: 2500,
+  repairPromptDelayMs: [700, 1500] as const, // random wait before GO so nobody can anticipate it
+
+  // Drive Home.
+  clockStartS: 75,
+  checkpointBonusS: 10,
+  routeLengthM: 1500,
+  checkpoints: 3,
+  secondsLeftPoints: 100,
+
+  // Car (arcade). Speeds in km/h.
+  gearBands: [
+    [0, 30],
+    [20, 60],
+    [45, 90],
+    [70, 130],
+  ] as const,
+  gearAccel: [16, 11, 7.5, 5], // km/h per second at full gas inside the band
+  lugFactor: 0.3, // acceleration below the band
+  engineBrake: 4,
+  coastDecel: 2,
+  brakeDecel: 38,
+  overBandDecel: 18, // after a downshift above the band
+  grindSpeedLoss: 0.1,
+  pullAwaySpeed: 4,
+  lurchSpeed: 9,
+  movingThreshold: 5, // below this a clutch release is a pull-away
+  stallGear1Speed: 3, // gear 1, clutch up, no gas, below this = stalled by stopping
+
+  // Steering and road.
+  steerRate: 2.6, // wheel units per second while held
+  steerCentre: 3.5,
+  maxYawRate: 0.4, // rad/s the car turns at full lock; it keeps that heading when the keys are released
+  maxHeading: 0.6, // rad, most the car can point away from the road direction
+  laneWidth: 3.5,
+  roadHalfWidth: 3.5, // two lanes, centre line at x = 0, UK: drive in the left lane (x < 0)
+  carHalfWidth: 0.9,
+  verge: 7,
+  offRoadDrag: 0.6, // fraction of speed lost per second with wheels off the road
+
+  // Health.
+  startHealth: 100,
+  damage: { pothole: 10, cones: 10, car: 25, oncoming: 25, tree: 35 }, // cones: not in the spec yet
+  edgePerWheel: 5,
+
+  // Crashes: keep = share of speed kept, kick = rad the car is knocked away from the obstacle.
+  crash: {
+    pothole: { keep: 0.94, kick: 0.02 },
+    cones: { keep: 0.9, kick: 0.035 },
+    car: { keep: 0.8, kick: 0.07 },
+    oncoming: { keep: 0.75, kick: 0.1 },
+    tree: { keep: 0.7, kick: 0.11 },
+  },
+  edgeKeep: 0.96, // speed kept when wheels first cross the edge line
+
+  // Obstacles.
+  clearStartM: 100, // empty road at the start
+  obstaclesPerChunk: [0, 2] as const, // per 100 m, min and max
+  obstacleGapM: 45, // minimum distance between obstacles, so one lane is always passable
+  oncomingChance: 0.3, // per 100 m
+  hazardWarnM: 70, // HUD warns when something is in your lane this close
+} as const;
+
+export const LEFT_LANE_X = -CONFIG.laneWidth / 2;
+export const RIGHT_LANE_X = CONFIG.laneWidth / 2;
