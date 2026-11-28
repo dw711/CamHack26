@@ -1,0 +1,853 @@
+[
+ {
+  "url": "https://devpost.com/software/birds-of-consequence",
+  "name": "Birds of Consequence",
+  "prizes": [],
+  "built_with": [
+   "flask",
+   "librosa",
+   "ngrok",
+   "pann/cnn14",
+   "python",
+   "twilio",
+   "whatsapp"
+  ],
+  "links": [
+   "https://github.com/sb-2700/PythonAngryBirds/tree/tests"
+  ],
+  "team": [
+   "https://devpost.com/AMac2004",
+   "https://devpost.com/mv565",
+   "https://devpost.com/sb2700",
+   "https://devpost.com/wg298"
+  ],
+  "video": [],
+  "story": "1st Voice message - Bird imitation (Yellow bird), 2nd - Shot power / angle Game execution Inspiration Unintentional use - What is more unintended than using WhatsApp voice messages to control Angry Birds? Definitely not what the founders imagined. What it does Voice messages are sent on WhatsApp via a Webhook through to a local server running Angry Birds (Python version). The 1 message imitates a bird, which is matched to 1 of 3 bird audios to select the character. A second audio is sent to determine the shot. The pitch of the message is used to calculate the angle of the shot whilst the length determines power. How we built it The program was built in 3 parts. Trilio, Flask and ngrok were used to communicate between Whatsapp and a local server on the host laptop. A Git repository of python files were used to take the .opus audio files and convert to .wav to select a character. The python scripts calculate the character (using PANN CNN14 to classify the bird imitation to a character) and the shot power. The game is then played on a version of Angry Birds found online running in Python. Challenges we ran into Many challenges were involved. Particularly hosting the ngrok server and being able to use WhatsApp to communicate to the local server. Due to a lack of compute power, we could not train a CNN locally, so we found pre-trained models online and attached a linear head in order to classify our sounds. This proved challenging and required out own sample set to be generated (using our own voices!). Furthermore developing the game mechanics to work with out inputs also took some attnention. Accomplishments that we're proud of We are proud of dominating the piggies! The process successfully shoots an Angry Bird Character at the piggies' defenses. What we learned We previously did not have experience with ngrok, Trilio and CNN implementation. We learnt that not all abilities in imitating bird sounds are created equal! What's next for Birds of Consequence More birds! More abilities and more levels!"
+ },
+ {
+  "url": "https://devpost.com/software/tic-tac-tone",
+  "name": "Tic Tac Tone",
+  "prizes": [],
+  "built_with": [
+   "flask",
+   "lilypond",
+   "python"
+  ],
+  "links": [
+   "https://github.com/mjocc/camhack-25"
+  ],
+  "team": [
+   "https://devpost.com/arissaelena",
+   "https://devpost.com/bsys22",
+   "https://devpost.com/emilykelt",
+   "https://devpost.com/mjocc"
+  ],
+  "video": [],
+  "story": "Inspiration What it does How we built it Challenges we ran into Accomplishments that we're proud of What we learned What's next for Tic Tac Tone not done yet"
+ },
+ {
+  "url": "https://devpost.com/software/wordle-encoder-qkxsng",
+  "name": "Wordle Encoder",
+  "prizes": [],
+  "built_with": [
+   "javascript",
+   "next.js",
+   "python"
+  ],
+  "links": [
+   "https://github.com/Raifa21/camhack25"
+  ],
+  "team": [
+   "https://devpost.com/Raifa21",
+   "https://devpost.com/rm-2278"
+  ],
+  "video": [],
+  "story": "Wordle Encoder: The CamHack Enigma Inspiration Our project was inspired by two key concepts: the ubiquitous, daily routine of Wordle and the classic principles of steganography . We realized that a shared Wordle result—a harmless, six-word grid—is the perfect vehicle for a secret message. Our goal was simple: to transform an ordinary, visible game log into a modern-day Enigma machine . What It Does The Wordle Encoder is a cryptographic tool that secretly encodes an arbitrary text message into a perfectly valid Wordle game solution (an answer word and six guess words). The system performs three primary functions: Encoding: It converts a text message into a list of JSON objects, each representing one complete Wordle puzzle. Covert Communication: This list can be shared publicly (e.g., posted on Discord or shared via email), appearing to be nothing more than a person sharing their game log. Decoding: The receiver reconstructs the $30$-trit color pattern from the log and uses the shared, fixed Static base-3 Huffman codebook and abbreviation rules to reliably decode the original message. The key technical function is to efficiently solve a constrained search problem to generate a matching Wordle scenario for the required data block. How We Built It The system uses a three-step process that reverses the core logic of Wordle. 1. Data Compression To maximize the data packed into $30$ \\textbf{trits} (Base-3 digits) per puzzle, we used two compression layers. First, Abbreviation eliminates redundant characters, like vowels in longer words, saving about $\\sim 26\\%$ of the required Wordle puzzles. Second, Ternary Huffman Coding assigns the shortest base-$3$ codes ($0, 1, 2$) to the most common characters, minimizing the overall length of the data string. 2. Base-3 Conversion $&amp;$ Color Mapping The compressed message becomes a long sequence of base-$3$ digits (trits). This sequence is chunked into $30$-trit blocks (since $6 \\text{ guesses} \\times 5 \\text{ letters} = 30$ feedback squares). Each trit is mapped directly to a Wordle color feedback for the solver: $$ 0 \\rightarrow \\text{Grey}, \\quad 1 \\rightarrow \\text{Yellow}, \\quad 2 \\rightarrow \\text{Green} $$ 3. The Reverse-Engineering Solver (The Heart of the Hack) Given a target $30$-color feedback pattern, the solver must find the one answer word and six guesses that generate the exact pattern. We crushed the slow, $\\sim 15$-second brute-force time by utilizing two key techniques. Precomputed Indexing and Caching allows for instant lookups, and Intelligent Backtracking is employed as a constrained search algorithm that aggressively prunes the search space, leading to sub-second encoding times. Challenges We Ran Into The most significant challenge was optimizing the Reverse-Engineering Solver . The initial brute-force approach was too slow for a live demo, requiring $\\sim 15$ seconds per game. The difficulty lies in the complexity of the Wordle evaluation function and how it handles duplicate letters ; this complexity makes the reverse-engineering search a massive and highly constrained combinatorial problem. Accomplishments We're Proud Of We are most proud of achieving Sub-Second Encoding through the implementation of our custom optimization algorithms (Intelligent Backtracking and Caching). This performance leap made the system practical and highly impressive. We successfully delivered a Fully Functional Steganographic Tool where the output is mathematically verified to be a valid, yet covert, game log. What We Learned We gained deep expertise in several areas: Ternary Huffman Coding , including the necessary data structures for generating a static base-3 codebook ; Constrained Search and Pruning , mastering advanced algorithm design to solve complex inverse problems; and the granular rules of The Nuances of the Wordle Evaluation Algorithm ."
+ },
+ {
+  "url": "https://devpost.com/software/brainrot-labs-d1ua9k",
+  "name": "Brainrot labs",
+  "prizes": [],
+  "built_with": [
+   "css",
+   "express.js",
+   "html",
+   "java",
+   "javascript",
+   "minecraft",
+   "node.js",
+   "websockets"
+  ],
+  "links": [
+   "https://github.com/sombat92/brainrot-panopto"
+  ],
+  "team": [
+   "https://devpost.com/dfFoldedProtein"
+  ],
+  "video": [],
+  "story": "Inspiration Watching reels is a necessity in the modern day, with focusing otherwise an insurmountable challenge. We produced a solution to the problem of education. What it does Brainrot labs allows students to watch reels during lectures, withdrawing reel URIs associated to a user from a Minecraft block-storage-based database enabling rapid provision of brainrot content to our customers. How we built it Challenges we ran into Accomplishments that we're proud of Within the final moments of the Hackathon, the Brainrot Labs team pulled together to finalise our Minecraft server URI database architecture, creating functional retrieval of reels from the system. What we learned What's next for Brainrot labs Brainrot Labs is circling back, and making sure to sync schedules before our next release. We believe the future is brainrot-first services and are committed to coming back better than ever."
+ },
+ {
+  "url": "https://devpost.com/software/soft-awakaning",
+  "name": "Soft Awakening",
+  "prizes": [],
+  "built_with": [
+   "python",
+   "streamlit"
+  ],
+  "links": [
+   "https://github.com/P-D101/CamHackGirls"
+  ],
+  "team": [
+   "https://devpost.com/P-D101",
+   "https://devpost.com/mp2181217",
+   "https://devpost.com/stcc2",
+   "https://devpost.com/tosinbea-jokosenumi",
+   "https://devpost.com/wyp22"
+  ],
+  "video": [],
+  "story": "Inspiration Our inspiration came from the inability to wake up What it does How we built it Challenges we ran into Accomplishments that we're proud of What we learned What's next for Soft Awakaning"
+ },
+ {
+  "url": "https://devpost.com/software/trendle-uk0o8w",
+  "name": "Trendle",
+  "prizes": [],
+  "built_with": [
+   "graph",
+   "javascript",
+   "python",
+   "trends",
+   "typescript",
+   "wikipedia"
+  ],
+  "links": [
+   "https://github.com/25cst/camhack2025"
+  ],
+  "team": [
+   "https://devpost.com/Siriusmart",
+   "https://devpost.com/ameygupta007",
+   "https://devpost.com/hoodarm",
+   "https://devpost.com/kjm86"
+  ],
+  "video": [],
+  "story": "What it does The Google Trends and Google Ngram services allow the user to search for how the popularity of a certain phrase changed with time. Our game reverses this concept - you have to guess the secret word based on its trend graph! How we built it We used a Python-based backend for handling the game logic, like retrieving the popularity graph and the hint system. Frontend was built using HTML, TypeScript and JavaScript. We generated the list of possible answers using Wikipedia article titles. We use the Google Ngram API to get the graphs showing the word usage over the years. To generate hints, we built a graph of a subset of Wikipedia articles, which is used for choosing words that are close to the target word. Challenges we ran into Making the hint system required a lot of careful planning, and we also had to make sure that the graphs of possible answers are \"interesting\" enough (not just flat). What's next for Trendle No idea."
+ },
+ {
+  "url": "https://devpost.com/software/qr-sokoban",
+  "name": "QR Sokoban",
+  "prizes": [],
+  "built_with": [
+   "next",
+   "typescript"
+  ],
+  "links": [
+   "https://github.com/jwseymour/qr_code_game",
+   "https://qr.jackseymour.com/game"
+  ],
+  "team": [
+   "https://devpost.com/seymour-w-jack"
+  ],
+  "video": [],
+  "story": "Inspiration had the idea, fitted the prompt What it does This project is a QR-based Sokoban puzzle game where each game state is encoded in a URL and rendered as a scannable QR code. Players can scan or click the QR to view the current board and use arrow keys or buttons to move the player, pushing boxes onto goals. Each move generates a new QR code reflecting the updated state, allowing turn-based gameplay entirely through scanning and navigating between QR-linked pages. How we built it i just coded it lol Challenges we ran into some qr code stuff not working Accomplishments that we're proud of i actually did it What we learned it's kinda fun What's next for QR Sokoban can use similar qr logic for other games, maybe try doing a non turn-based game too."
+ },
+ {
+  "url": "https://devpost.com/software/clash-royale-for-digit-recognition",
+  "name": "Clash Royale for Digit Recognition",
+  "prizes": [],
+  "built_with": [
+   "javascript",
+   "processing",
+   "python"
+  ],
+  "links": [
+   "https://github.com/Wunnners/camhack25"
+  ],
+  "team": [
+   "https://devpost.com/Magikarp4000",
+   "https://devpost.com/alexl746",
+   "https://devpost.com/arthursun2005",
+   "https://devpost.com/atharvnema12",
+   "https://devpost.com/happyp0tato"
+  ],
+  "video": [
+   "https://www.youtube.com/embed/FP1sXP0MkF8"
+  ],
+  "story": "Note We are not training some AI to play clash royale, we are training clash royale to recognize handwritten digits. We cannot use proprietary assets from Supercell under its terms and conditions, thus, we have custom sprites for the same functionality! Inspiration Tired of using local FLOPs to run your neural networks and LLMs? Tired of your parents thinking clash royale is useless for your career? Introducing Clash Royale for General Artificial Intelligence, where almost all computation is offloaded to the game Clash Royale, where troops will fight in real time in order to train your machine learning model. Clearly, troop interactions are nonlinear: swarm units like skarmy scale quadratically in terms of their damage dealt against single target units, and pekka, mega knight, skarmy act like rock paper scissors; there are a billion different micro interactions in Clash Royale that takes years for a human to learn. If we have nonlinearity in our system, we can theoretically construct any function we desire. What it does &amp; how we built it We successfully converted a 28x28 MNIST image to a set of troops using the minimum amount of floating point operations possible (via direct mapping of each region). The troops then fight a fixed set of troops for each digit, and on the set that wins the fastest is the digit that it thinks represents the image. Our parameters are the sets of defending troops for each digit (fixed across all input 28x28 images), and the mapping from the 28x28 image to the single set of attacking troops. Instead of a Convolutional Neural Network which uses millions of FLOPs locally (even for 28x28), we have successfully trained a model to output a single configuration of troops to battle each digits defending troops to eventually recognize our digit instead for around ~57% accuracy. The training of the model was done using \"black box optimisation\" methods, since our functions clearly do not have a gradient, back propagation is not possible. The BBO algorithms we used in the end was a Tree-Structured Parzen Estimator algorithm, but we also tried various annealing BBOs. Bluestacks or clash royale api can be used to deploy our clash royale AI model! Be careful to not get banned."
+ },
+ {
+  "url": "https://devpost.com/software/wireless-wired-keyboard",
+  "name": "Wireless Wired Keyboard",
+  "prizes": [],
+  "built_with": [
+   "javascript",
+   "python"
+  ],
+  "links": [
+   "https://github.com/bedrockmineart/CamHack25"
+  ],
+  "team": [
+   "https://devpost.com/Keyboardguy",
+   "https://devpost.com/edd26",
+   "https://devpost.com/obm24",
+   "https://devpost.com/sd2148"
+  ],
+  "video": [],
+  "story": "Example test of our project Here is the information from our project, \"The Wireless Wired Keyboard\": Inspiration We were inspired by our frustration with wired keyboards. We wanted to use one without its wire, and honestly, we just hate dealing with \"CABLE MANAGEMENT\". We thought, what if we could just make any wired keyboard wireless? What it does Our project is called \"THE WIRELESS WIRED KEYBOARD\". It's a program that converts the sound of any keyboard into actual keystrokes. Your phone's microphone listens to you type, and our system processes those sounds and sends them to your computer, making your old wired keyboard \"wireless\". How we built it We call our process \"The Science Behind the Magic\", and it works in three steps: Acoustic Fingerprinting: First, the phone captures the raw sound wave of each keypress. We process this signal to generate a Mel Spectrogram, which creates a unique \"acoustic fingerprint\" by showing the key's specific sound frequencies. Neural Network Pattern Recognition: We trained a Convolutional Neural Network (CNN) on thousands of these labeled fingerprints. Now, when our model sees a new fingerprint from your typing, it classifies it and outputs the most probable key. LLM Orthographic Validation: Because the AI classifies each sound in isolation, it might make a small spelling error like \"keyboartd\". We pass this text to Gemini, which acts as a \"contextual validator\" to identify and correct those errors, giving us the final, coherent text. Challenges we ran into We definitely ran into some challenges. Our system is only \"Mostly accurate\" right now—one test showed about 75% accuracy. It's also extremely power-inefficient, about \"4,000,000% less power efficient than using the wire\". Plus, it's not fast; it's \"Limited to 15 words per minute\", with a \"5000~ms latency\". You also have to be very precise with your phone's positioning, and you have to \"trust web server is not stealing your data\". Accomplishments that we're proud of Despite the challenges, we're proud of what we achieved. It is \"Mostly accurate\", and it's an \"Affordable\" way to get \"Short range wireless connectivity without bluetooth\". And, of course, our main goal: \"No cable management\"! As a bonus, it \"Prevents you from getting distracted by your phone\" (since you're using it as a mic). We also humorously listed \"Potential for spying\" as an advantage. What we learned We learned a ton! We figured out how to build a full, multi-stage pipeline for acoustic pattern recognition. This included learning how to process raw audio to create \"acoustic fingerprints.\" We then learned how to train a CNN to classify those fingerprints and, crucially, how to pipe that output to an LLM like Gemini for contextual validation and spelling correction. What's next for Wireless Wired Keyboard Right now, our main goal is to get your vote! We're excited about the possibilities, but for now, we're just happy to answer \"Any questions?\" you might have."
+ },
+ {
+  "url": "https://devpost.com/software/shatter-producing-images-using-windows",
+  "name": "Shatter",
+  "prizes": [],
+  "built_with": [
+   "c++",
+   "javascript",
+   "objective-c",
+   "python"
+  ],
+  "links": [
+   "https://github.com/ao561/shatter_camhack2025"
+  ],
+  "team": [
+   "https://devpost.com/amaan78940",
+   "https://devpost.com/strikemon2015"
+  ],
+  "video": [],
+  "story": "GIF 🎨 Shatter: Animated Mosaic Rendering with Native macOS Windows Shatter is a unique visual art project that deconstructs images, videos, and real-time streams into an animated mosaic of native macOS windows. Inspired by creative media like Animator vs Animation on YouTube, we conceived an unconventional rendering software that uses individual, overlapping windows on a user's desktop to form an image. The result is a dynamic, \"shattered\" effect created by coloured rectangular blocks, each rendered as a separate, movable macOS window. 💡 The Journey and Technical Breakthroughs The project began by experimenting with Python's Tkinter on Windows to open windows of different sizes, but the initial performance was extremely poor. First, we used a quadtree algorithm to recursively break down an image until the colour variance within a box was below a threshold. This produced too many windows, leading to severe slowdowns on Windows OS, capping performance at an unusable 1 frame per second (FPS) . Therefore, we shifted development to macOS as it was ironically better than Windows and experimented with Objective-C++ for window handling, despite the language being novel to the entire team. This move immediately produced a significant performance increase, achieving 10-15 FPS with the original quadtree code. The final performance breakthrough came from implementing a new, optimised approach: Probabilistic Sampler: Instead of searching the entire image on every frame, the algorithm was modified to focus on regions of high deviation (where the image changed most). Frame Differencing Optimisation: By iterating upon previous frames and only updating the blocks that had changed, the system achieved an amazing performance boost and seamless transitions between frames. This architecture requires running the core processing logic in Python (using NumPy) , which outputs a JSON file containing the positions and colors of the blocks. This JSON is then efficiently read and rendered by the compiled Objective-C++/Cocoa code. The overall hackathon experience highlighted the importance of delegation and recognising that changing development environments can be the key to solving a fundamental performance problem. 🌟 Key Features Native Window Rendering: Utilises a compiled macOS binary ( WindowCreator based on the Cocoa framework) to render blocks as actual, movable windows, providing the project's signature effect. Multiple Input Sources: Supports static images, videos, real-time screen captures, and live webcam feeds. Optimised Decomposition: Features a frame differencing algorithm combined with a probabilistic sampler that dynamically focuses on regions of high deviation for efficient image deconstruction, resulting in an amazing performance boost and seamless transitions . Performance Optimisation: Employs Frame Differencing to only update regions that change between frames, dramatically improving video and real-time stream performance. Web-Based Control Panel: An intuitive HTML/Flask frontend for managing input sources, configuring settings, and starting/stopping the display. 🛠️ How It Works: System Architecture Shatter operates using a three-part architecture: Frontend Interface ( static/ ) : A user interacts with the Flask web UI at http://localhost:5000 to select media or a live feed. Flask Backend ( server.py ) : Handles HTTP requests and manages file storage. Extracts video frames (using OpenCV ) or initiates real-time frame capture (using mss for screen or cv2 for webcam). Orchestrates the entire process. Core Processing &amp; Rendering : The compiled WindowCreator (Objective-C/C++) application is executed by the server. WindowCreator calls the Python processing scripts ( get_block2.py / faster_simon.py ). These scripts perform the frame differencing and the probabilistic, variance-based decomposition to generate the JSON block data . WindowCreator reads the JSON and creates, moves, or updates the native macOS windows on the desktop, realising the \"shattered\" animation."
+ },
+ {
+  "url": "https://devpost.com/software/noyzchannel",
+  "name": "NoyZChannel",
+  "prizes": [],
+  "built_with": [
+   "dsp",
+   "javascript",
+   "react"
+  ],
+  "links": [
+   "https://kaivennemann.github.io/audio-messenger/"
+  ],
+  "team": [
+   "https://devpost.com/ac2499"
+  ],
+  "video": [],
+  "story": "Inspiration We were inspired by peer-to-peer communication networks, and wanted to build something ourselves! What it does Users type in messages, and these messages are encoded into sequences of frequencies. When these frequencies are broadcast, other users' devices detect them and automatically decode them into text messages. How we built it We built a React-based website which handles playing audio, encoding text messages, and automatically listening for and decoding others' messages. Challenges we ran into Noise. Accomplishments that we're proud of Devised encoding schemes and frequency manipulations that allow for fast transmission even with a loud environment."
+ },
+ {
+  "url": "https://devpost.com/software/chat-royale-0t529b",
+  "name": "Chat Royale",
+  "prizes": [],
+  "built_with": [
+   "python"
+  ],
+  "links": [
+   "https://github.com/Squaresweets/CamHack2025"
+  ],
+  "team": [
+   "https://devpost.com/tsg36"
+  ],
+  "video": [],
+  "story": "We wanted to chat using Clash Royale as a medium to encode and decode data."
+ },
+ {
+  "url": "https://devpost.com/software/tradewinds-0alkt4",
+  "name": "TradeWinds",
+  "prizes": [],
+  "built_with": [
+   "css",
+   "html",
+   "javascript",
+   "pandas",
+   "python",
+   "scikit-learn"
+  ],
+  "links": [],
+  "team": [
+   "https://devpost.com/yrc30"
+  ],
+  "video": [],
+  "story": "Inspiration Quants in America used sunny weather in France to predict optmism in french markets. We wanted to do the opposite. What it does Predicts the weather given the movement of a bunch of handpicked stocks within the last 7 days How we built it We used open-meteo and y-finance to pull historical weather and stock data. Then using scikit-learn we built a simple neural network that predicts multiple weather statistics using the stock data of the last 7 days. Then we built a website using vanilla HTML, CSS and JavaScript Challenges we ran into There was a lot of invalid and bad data we had to clean. Accomplishments that we're proud of The gauges on the website look really pretty and took 4 hours to design. What we learned Just learn react. What's next for TradeWinds Expanding into the world of forex, and using forex to predict typhoons"
+ },
+ {
+  "url": "https://devpost.com/software/morse-fan",
+  "name": "Morse Fan",
+  "prizes": [],
+  "built_with": [
+   "python"
+  ],
+  "links": [
+   "https://github.com/RockaBen99/camHack25"
+  ],
+  "team": [
+   "https://devpost.com/Fatal24",
+   "https://devpost.com/RockaBen99",
+   "https://devpost.com/alexei-kaloshin",
+   "https://devpost.com/iz238",
+   "https://devpost.com/yc666"
+  ],
+  "video": [],
+  "story": "Dot dot dash dot Inspiration: Wanted to create something unusual using something other than software What it does:Inspiration: Wanted to create something unusual using something other than software What it does: Uses one system to encode a morse code message using the sound of the cooling fans turning on and off (linux needed). How we built it: All using python Challenges we ran into: Accomplishments that we're proud of What we learned What's next for Morse Fan Uses one system to encode a morse code message using the sound of the cooling fans turning on and off (linux needed). How we built it: All using python Challenges we ran into: Linux is needed to control the speed of the fans, and the audio reading is challenging Accomplishments that we're proud of: What we learned: What's next for Morse Fan: Outputting the message in english for the decoder"
+ },
+ {
+  "url": "https://devpost.com/software/chessplatformer",
+  "name": "ChessPlatformer",
+  "prizes": [],
+  "built_with": [
+   "javascript",
+   "phaser.js",
+   "sveltekit",
+   "typescript"
+  ],
+  "links": [
+   "https://github.com/PawelZabinski/chessplatform"
+  ],
+  "team": [
+   "https://devpost.com/AidanF5",
+   "https://devpost.com/PawelZabinski"
+  ],
+  "video": [],
+  "story": "Here’s a clear, concise draft you can paste directly into your hackathon submission: Inspiration We wanted to explore the theme of “unintended behaviour” by merging two completely different genres — chess and platformers — to see what happens when precise logic controls unpredictable movement. The result is a chaotic but strategic experiment in how small, deliberate actions can have large physical consequences. What it does Every white move made on the chessboard translates into a motion for the player in a vertical platformer world. The direction and distance of each move affect the character’s jump and horizontal shift, while Stockfish plays as black to create dynamic gameplay tension. The goal is to climb as high as possible through the platforms while balancing chess tactics and timing. How we built it We used Phaser for the platformer physics and rendering, and chess.js to handle move validation and FEN positions. A custom TypeScript event system links the chess logic to real-time movement, while Stockfish.js provides the AI opponent. The interface and scenes (menu, leaderboard, game over) were all implemented in Phaser for a cohesive experience. Challenges we ran into Integrating chess logic with physics-based movement required constant synchronization between asynchronous systems. Getting one-way collision detection for jump-through platforms to behave correctly was also complex. Finally, tuning Stockfish’s difficulty and random-move behaviour to make the game fun rather than unbeatable took significant iteration. Accomplishments that we're proud of We successfully combined two unrelated mechanics — chess and a physics platformer — into a fully playable and surprisingly fun prototype. The visuals, menus, and event-driven architecture make it feel like a complete game experience. Seeing a pawn move trigger an actual jump on screen was a satisfying milestone. What we learned We learned how to bridge turn-based and real-time systems within a single engine, manage custom event buses in Phaser, and use Stockfish asynchronously in a browser. We also deepened our understanding of game physics, collision filtering, and how design choices affect player experience. What’s next for ChessPlatformer We plan to add online multiplayer support, dynamic levels, and a scoring system linked to move efficiency. A future version could feature puzzles or time-based challenges tied to chess tactics. Ultimately, we’d like to polish it into a web-playable indie mini-game that blends strategy and chaos even further."
+ },
+ {
+  "url": "https://devpost.com/software/github-readme-chess",
+  "name": "Github README Chess",
+  "prizes": [],
+  "built_with": [
+   "flask",
+   "github",
+   "python",
+   "readme"
+  ],
+  "links": [
+   "https://github.com/AragornOfKebroyd/Github-Chess"
+  ],
+  "team": [
+   "https://devpost.com/AragornOfKebroyd",
+   "https://devpost.com/awrreny",
+   "https://devpost.com/eh820"
+  ],
+  "video": [],
+  "story": "Start of the Game Making a move Home Screen Inspiration We thought it would be awesome to use the most famous code hosting platform in an interactive way that it most definitely is not intended for. What it does You can play chess in read me's by clicking on the square you want to move, then the page refreshes and you are shown the possible moves, you can make one of these moves and then the other player can play. Then you simply play a game of chess! Then when someone wins you can reset and play again! How we built it We used links on images to link to the backend which is a codespace in the same repository which then redirects back to the same readme, this allows the backend to do processing and forcibly update the board state using a github commit. Challenges we ran into Displaying an updating board is very hard as github caches all images, so we had to invalidate the cache every time by commiting to the repo from the backend after every move to add a new time query parameter. Github README's are also really restrictive, they remove lots of useful html, most css and all javascript, meaning displaying the board and even having buttons is challenging. Accomplishments that we're proud of The UI looks good and the board resembles a real chess board. What we learned Static pages are not good for dynamic content What's next for Github README Chess Adding forfeit and draw options, also Minecraft"
+ },
+ {
+  "url": "https://devpost.com/software/random-website",
+  "name": "Random Website",
+  "prizes": [],
+  "built_with": [
+   "html",
+   "javascript"
+  ],
+  "links": [],
+  "team": [
+   "https://devpost.com/ieuan-blackwell6"
+  ],
+  "video": [],
+  "story": "Website with random things"
+ },
+ {
+  "url": "https://devpost.com/software/bumble",
+  "name": "Bumble",
+  "prizes": [],
+  "built_with": [
+   "brace&#39;s-car",
+   "gemini-cli",
+   "oliver",
+   "react-native"
+  ],
+  "links": [
+   "https://github.com/OGreenwood672/b-team"
+  ],
+  "team": [
+   "https://devpost.com/dg681"
+  ],
+  "video": [],
+  "story": "Inspiration tinder What it does education How we built it in a panic Challenges we ran into r/beekeeping the burritos delivery no pasta cutlery understanding quantum architecture module project james sharkey Accomplishments that we're proud of the burritos delivery What we learned a lot about bees What's next for Bumble turn it into a dating app"
+ },
+ {
+  "url": "https://devpost.com/software/casino-royale",
+  "name": "Casino Royale",
+  "prizes": [],
+  "built_with": [
+   "excel",
+   "openmeteo",
+   "vba"
+  ],
+  "links": [],
+  "team": [
+   "https://devpost.com/kcs40"
+  ],
+  "video": [],
+  "story": "."
+ },
+ {
+  "url": "https://devpost.com/software/calendar-games",
+  "name": "Calendar Games",
+  "prizes": [],
+  "built_with": [
+   "google-calendar-api",
+   "python"
+  ],
+  "links": [
+   "https://github.com/AryaaSk/CalendarTetris"
+  ],
+  "team": [
+   "https://devpost.com/AryaaSk",
+   "https://devpost.com/ag2526",
+   "https://devpost.com/cd909",
+   "https://devpost.com/ds2196"
+  ],
+  "video": [
+   "https://www.youtube.com/embed/koK4xPXeTeI"
+  ],
+  "story": "Inspiration Hackathon prompt: Unintended Behaviour What it does Lets you play games like pong and tetris within your Google Calendar, using an 8x24 grid of event tiles as an output display and other tiles for user interaction. How we built it Game logic was implemented with python in the backend, used Google Calendar API as a communication layer, and input and output was via event tiles in Google Calendar."
+ },
+ {
+  "url": "https://devpost.com/software/finderfox",
+  "name": "FinderFox",
+  "prizes": [],
+  "built_with": [
+   ".ds-store",
+   "macos",
+   "python"
+  ],
+  "links": [
+   "https://github.com/m-wkr/FinderFox"
+  ],
+  "team": [
+   "https://devpost.com/EricZhou-Krey",
+   "https://devpost.com/m-wkr",
+   "https://devpost.com/micfong-z",
+   "https://devpost.com/sam0-5pennys",
+   "https://devpost.com/why-2004"
+  ],
+  "video": [],
+  "story": "FinderFox in action NOT the london underground map For the Hackathon Inspiration everyone loves .DS_Store. isn't it amazing when you accidentally commit it to your git repos? so we decided to use it to build a browser. How we built this with a lot of coffee, red bull, and pain. also E**k staying up till 2am ( yeah Mr. Z. ) Challenges .DS_Store is proprietary and not super well documented. also our git repository's branch diagram is more complex than the london underground map Browse the web with Finder. Plot graphs, follow links, and explore. Why install Google Chrome when you have Finder? Preface FinderFox is a web browser implemented within the MacOS Finder application, rendering webpages by manipulating the .DS_store file to correctly position and layer files. FinderFox has 4 main features, a graphical renderer, a \"retro\" file/text based renderer, an integrated search engine, and a mathematical plotting mode. Running FinderFox Run renderer/main.py with Python 3.12 on macOS. You will need to install the dependencies in renderer/pyproject.toml , and have the fileicon utility installed. usage: main.py [-h] [-u URL] [-p] [-t] [--no-links] Turns Finder to a web browser. options: -h, --help show this help message and exit -u URL, --url URL The URL to open. If plotting, this is ignored. -p, --plot Make a nice plot. -t, --text Use text-based rendering. --no-links Disable link rendering. In theory, this should work on any macOS version that is later than 10.6 (Snow Leopard, which is the first version that respects the icvp property in .DS_Store), given that Python and the dependencies could be properly installed. It is only tested on macOS 26.0.1 (Tahoe). Technical Overview FinderFox operates by creating a temporary folder within the file system, asking Finder to open the directory and allowing it to render web pages. The repo structure is currently not ideal, as the project was created in a rush for the hackathon. We plan to refactor it in the future. Feel free to ask questions or contribute! Web Page Rendering FinderFox is capable of rendering web pages in two modes: graphical and text-based. In graphical mode, FinderFox uses the Playwright library to render the web page in a headless Chromium browser, taking a screenshot of the rendered page. The screenshot is then split into a grid of icons, which are saved as individual files in the temporary folder. The .DS_Store file is then manipulated to position these icons correctly within Finder (see next section). In text-based mode, Playwright is still used to fetch the web page, but instead of rendering it graphically, the DOM is extracted and positioned using JavaScript executed within the page context. Each word is saved as a separate file in the temporary folder, and the .DS_Store file is manipulated to position these text files correctly within Finder. To avoid duplicate naming issues, zero-width spaces are appended to file names as necessary. Plots When the --plot flag is used, FinderFox generates a mathematical parametric plot and an image that is larger than the icon sizes, which is achieved by splitting the plot into a grid of icons, similar to the graphical web page rendering mode. It is somewhat unfortunate that the icon sizes must remain consistent within a single folder. Links Links function as Bash shell scripts that calls main.py with the target URL when double-clicked. In graphical mode, the link icons are overlaid on top of the rendered webpage at their respective positions. Some environment checking is done to ensure that the script is executable in the right directories. The links are underlined using U+035F to simulate the appearance of underlined text, as Finder does not support text formatting in file names. Bold texts are converted to mathematical bold sans-serif Unicode characters. Search and URL Sanitation FinderFox uses the DuckDuckGo search engine to handle search queries. There is a URL sanitation step that checks and tries to convert user input into valid URLs. If the input is not a valid URL, it is treated as a search query. Manipulating .DS_Store and Icons This project relies on modifying the .DS_Store file within a directory (and its parent directories) to manipulate how the Finder application displays files in Grid View. Some reverse engineering was unavoidable due to the format being binary and proprietary. Nonetheless, our work is mostly based on ds_store Python library and an excellent documentation by Wim Lewis in 2013, with some caveats on undocumented changes to the .DS_Store format over the past 12 years. Our Findings More specifically, the precision of Iloc records is way less than 4 bytes, and icvo records (in both icvo and icv4 modes) are no longer respected by Finder; instead, icvp is used solely to set icon view properties. There are some hard limits on the values of icvp properties, e.g., iconSize must be between 16 and 512 , or otherwise Finder will silently revert to defaults. There is also a deprecated labelOnBottom property that is not in the GUI but still respected by Finder. We used this to force labels to be shown to the right of the icons. It seems that, despite textSize being a property in icvp , it is supposed to be modified in macOS from System Settings &gt; Accessibility &gt; Display &gt; Text Size. However, if the Text Size is set to \"Customized in App\" or \"Use Preferred Reading Size\", then the textSize property in icvp is respected by Finder. The icvp property (which contains a plist) would only work when an unknown specific set of properties are set. We reverse engineered an existing .DS_Store file and copied all existing fields to ensure compatibility, which includes \"backgroundColorBlue\" , \"gridSpacing\" , \"textSize\" , \"backgroundColorRed\" , \"backgroundType\" , \"backgroundColorGreen\" , \"gridOffsetX\" , \"gridOffsetY\" , \"scrollPositionY\" , \"showItemInfo\" , \"viewOptionsVersion\" , \"scrollPositionX\" , \"arrangeBy\" , \"labelOnBottom\" , \"iconSize\" , \"textSize\" , and \"showIconPreview\" . The Buddy "
+ },
+ {
+  "url": "https://devpost.com/software/incel-engine",
+  "name": "InCel Engine",
+  "prizes": [],
+  "built_with": [
+   "javascript",
+   "python",
+   "vba"
+  ],
+  "links": [
+   "https://github.com/JayGee0/inCel-engine"
+  ],
+  "team": [
+   "https://devpost.com/r-kataria"
+  ],
+  "video": [],
+  "story": "Inspiration We were thinking about unconventional control systems and unconventional game engines What it does Allows multiple games to be played and controlled in Microsoft Excel and using a pair of headphones (using both the buttons and the scroll wheel) to control the games. It is a game engine! You can do anything with it!! How we built it We used a video playing in the browser to capture the inputs by looking at a video in the browser (every time a video is played/paused) from the headphones as a callback. We monitored the volume control for getting left and right inputs. This helped us get headphone buttons translated to inputs on the computer. Using this we wrote a script to pass these inputs into the game engine in python which computes game logic and passes frame buffer data into a local web server Excel then takes data from this engine and quickly and then renders it using VBA. Challenges we ran into ⁠Getting Excel to actually update quickly to make the games playable⁠ ⁠Getting scroll data and click data from wireless headphones to make it more interesting Making Games! Accomplishments that we're proud of Tetris, Snake and Tic Tac Toe. Getting Headphone inputs to work with What we learned VBA is a bitch. Apple makes it unnecessarily difficult to listen to Bluetooth events. It is hard to make games because when you have a working demo, you just start playing it. What's next for InCel Engine Getting Doom to work with InCel Engine!"
+ },
+ {
+  "url": "https://devpost.com/software/excel-lent-games",
+  "name": "EXCEL-lent Games",
+  "prizes": [],
+  "built_with": [
+   "excel",
+   "typescript"
+  ],
+  "links": [
+   "https://github.com/shivattari/EXCEL-lent-Games/tree/main"
+  ],
+  "team": [
+   "https://devpost.com/ssa63"
+  ],
+  "video": [
+   "https://www.youtube.com/embed/jXsnTRw_fHw"
+  ],
+  "story": "Homepage links to games Flappy Bird 2048 Tetris Inspiration These are classic games we like. What it does You can play Tetris, Flappy Bird, and 2048 in Excel. How we built it Flappy Bird is built with only formulae in Excel cells. Tetris and 2048 are built using scripts. Challenges we ran into Initially we wanted to create all 3 games using only formulae, but Tetris needed advanced timing which was not possible without using scripts. Accomplishments that we're proud of The games work, and Flappy Bird doesn't use a single script! Excel has no way to automate or detect user clicks (without macros), so we had to work around this by building the playability into the F9 recalculation function. What we learned We all learned how to program in TypeScript, which was new to all of us. We also learned how to collaborate on code, specifically in Excel scripts. What's next for EXCEL-lent Games More games!"
+ },
+ {
+  "url": "https://devpost.com/software/back-to-the-drawingboard",
+  "name": "Back to the Drawingboard",
+  "prizes": [],
+  "built_with": [
+   "python",
+   "pytorch"
+  ],
+  "links": [],
+  "team": [
+   "https://devpost.com/ajcrosbie"
+  ],
+  "video": [],
+  "story": "Inspiration Aarav can't type What it does Allows users to draw the letter they're thinking of and have magically appear as if they had typed it normally How we built it Convert keypresses into pointmesh, pointmesh into curve, curve into points with normally distributed noise, points into a 28*28 greyscale image which is fed into a character classifier. Challenges we ran into Keyboards don't have a high resolution. Accomplishments that we're proud of What we learned What's next for Back to the Drawingboard"
+ },
+ {
+  "url": "https://devpost.com/software/foodcraft",
+  "name": "FoodCraft",
+  "prizes": [],
+  "built_with": [
+   "apify",
+   "fabric",
+   "java",
+   "openai",
+   "python.",
+   "ubereats"
+  ],
+  "links": [
+   "https://github.com/Jash-P/CamHack-25"
+  ],
+  "team": [
+   "https://devpost.com/Jash-P",
+   "https://devpost.com/codingivan"
+  ],
+  "video": [
+   "https://www.youtube.com/embed/9TF6NRliEqQ"
+  ],
+  "story": "Inspiration We were hungry and like minecraft. What it does Put food ingredients into a chest and our backend orders a similar food on UberEats. How we built it We made a minecraft mod for exporting chest ingredients, and then it is send to ChatGPT which picks a restaurant and food item which is available in the area (found from using an UberEats Scraper). Then orders the food on UberEats through our bot. Challenges we ran into Everything. Hard to set up the MC mod, hard to set up the UberEats. Accomplishments that we're proud of Everything. We managed to get it working from the beginning until the end. What we learned That you can order food on UberEats in Minecraft What's next for FoodCraft Lots more features. Like if you die before you food arrives you have to tip the driver!"
+ },
+ {
+  "url": "https://devpost.com/software/verynormalmachine",
+  "name": "VeryNormalMachine",
+  "prizes": [],
+  "built_with": [
+   "python"
+  ],
+  "links": [
+   "https://github.com/yycheng-cam/VeryNormalMachine"
+  ],
+  "team": [
+   "https://devpost.com/yycheng-cam"
+  ],
+  "video": [],
+  "story": "Inspiration Errors are unintended and annoying. Let's make them the main thing that drives something What it does A game How we built it Python Challenges we ran into Less time than expected due to one day of unintended behaviour (previous idea was scrapped) Accomplishments that we're proud of The game works! What we learned Think of easier ideas that are more familiar What's next for VeryNormalMachine IDK (IDK how to submit, so i put the files in additional info if you cannot run them)"
+ },
+ {
+  "url": "https://devpost.com/software/keyboard-2",
+  "name": "Keyboard^2",
+  "prizes": [],
+  "built_with": [
+   "mido",
+   "python",
+   "rtmidi"
+  ],
+  "links": [
+   "https://github.com/SofiaMonarchi/Keyboard-2/tree/main"
+  ],
+  "team": [
+   "https://devpost.com/aw2047",
+   "https://devpost.com/ghthomson2005",
+   "https://devpost.com/sm2796"
+  ],
+  "video": [
+   "https://www.youtube.com/embed/i-dWp2e9SIQ"
+  ],
+  "story": "Overview We made a piano type! Our program turns midi input from an electric keyboard into regular computer typing, with an emphasis on musicality and ease of use. Design Our key-mapping uses chord triads to type vowels and single notes to type consonants. To make the typing sound musical, we assigned the keys so that letters which frequently appear next to each other sound nice when played together (by making them part of the same chord or using a chord progression). Other musical features included: Playing legato for words, with automatic spacing during silences Playing louder to type capitals Technical features To make things more user friendly, we also added: Auto-backspacing (deleting the most recent word in one press) Support for the sustain pedal Full customisability, including custom chord shortcuts Challenges we ran into We're all maths students, so writing code for an application like this was definitely a new challenge! Working out the best way to register a chord input vs single notes especially took a lot of trial and error. A more practical challenge was getting a full size keyboard to and from the department building... (thank you Uber) What's next? We're currently working on polishing up our code and making this easy to download, as we'd love for anyone with an electric piano to be able to use this. In the future we'd like to make a version which works off audio input, so acoustic pianos (or maybe even other instruments) could be used too."
+ },
+ {
+  "url": "https://devpost.com/software/calflix",
+  "name": "ArtiCal",
+  "prizes": [],
+  "built_with": [
+   "google-calendar",
+   "ical",
+   "python"
+  ],
+  "links": [
+   "https://github.com/haoren-zhou/artical"
+  ],
+  "team": [
+   "https://devpost.com/eekk2",
+   "https://devpost.com/haoren-zhou",
+   "https://devpost.com/qh263",
+   "https://devpost.com/tewenhao"
+  ],
+  "video": [],
+  "story": "What if you could see the weather by looking at your calendar? Not a small icon, but a big ARTwork. using ICAL."
+ },
+ {
+  "url": "https://devpost.com/software/compound-mapper",
+  "name": "Compound Mapper",
+  "prizes": [],
+  "built_with": [
+   ".net",
+   "c-sharp",
+   "html",
+   "python",
+   "wpf"
+  ],
+  "links": [
+   "https://github.com/ostephagus/CamHack25/releases/"
+  ],
+  "team": [
+   "https://devpost.com/EveBeharall",
+   "https://devpost.com/MarcellPerger1",
+   "https://devpost.com/ostephagus",
+   "https://devpost.com/something12356"
+  ],
+  "video": [],
+  "story": "Ibuprofen on Albuquerque Inspiration We thought openstreetmaps would be something pretty cool to use for \"unintended\" behaviour, and since molecules and roads are both examples of graphs, we thought they were a perfect match! What it does Takes a molecule, maps its atoms to road intersections in Albuquerque (chosen because of breaking bad, of course), and maps its bonds to road routes so that, if you wanted, you could drive it and create a strava of meth, or cocaine, or whatever your favourite molecule is! How we built it Used C# to build the UI which lets the user search for a molecule and then passes that molecule into python scripts. The first python script gets the molecular structure from the PubChem database, the second use the Hungarian algorithm (built into scipy) to try and find points in Albuquerque that best map the shape of the molecule, and then the third uses the A* algorithm with the metric being how close the route is to the ideal straight line of the bond to make the road routes look like bonds! Finally we have a simple bit of HTML plotting all of this onto openstreetmaps. Challenges we ran into A* was very tough to get working, with a lot of bugs involved in it. Finding points in Albuquerque to represent the molecule was also tricky, namely because it started off very unoptimised and with large amounts of error. Accomplishments that we're proud of Getting everything working in such a short amount of time, making a nice UI for the project, and managing to sort out all the technical details with A* and the Hungarian algorithm."
+ },
+ {
+  "url": "https://devpost.com/software/packet-royale",
+  "name": "Packet Royale",
+  "prizes": [],
+  "built_with": [
+   "amazon-web-services",
+   "genai",
+   "phaser.js",
+   "rust",
+   "typescript",
+   "websockets"
+  ],
+  "links": [
+   "https://github.com/Var1377/camhack"
+  ],
+  "team": [
+   "https://devpost.com/Athena-E",
+   "https://devpost.com/khananeesah",
+   "https://devpost.com/ramstar30000",
+   "https://devpost.com/varun-latthe"
+  ],
+  "video": [],
+  "story": "Gameplay Inspiration A multiplayer hacking simulation built on real AWS infrastructure . Attacks are real UDP floods, capacity is real CPU, and nodes are actual Fargate tasks. It’s a distributed systems project disguised as a game . Inspired by the events of US-East-1, Packet Royale is a competitive learning experience about resilience, monitoring, and recovery. Including attacking real networks, teams deploy microservices into isolated, local cloud simulators and face chaos scenarios. The goal is to survive the longest while demonstrating graceful degradation, automated recovery, and clear observability. This teaches systems design, incident response and ethical security practices in a fun, hands-on way. What it does Core Gameplay A hexagonal grid of AWS Fargate nodes. Players capture territory by UDP flooding enemy nodes. Combat uses real packet loss measured via ACKs. Capturing a capital triggers a “final kill” flood to the client. The last player standing wins. Technical Highlights Distributed state managed by Raft consensus . On-demand ECS spawning and teardown . Rust backends with a TypeScript + Phaser.js frontend. Clients coordinate worker attacks; workers fight autonomously on the grid. How we built it Architecture Overview: Three-Tier Distributed System 1. Master Node (Infrastructure Control Plane) Orchestrates workers via AWS ECS . Exposes REST API to spawn/kill worker tasks. Built in Rust using AWS SDK. 2. Worker Nodes (Grid Combat Soldiers) Run Raft consensus and combat logic. Use UDP flooding + ACKs for fights. Leader node handles captures and overload detection. Two types: Regular: 256 CPU / 512 MB Capital: 512 CPU / 1024 MB 3. Client (Player Interface) Provides HTTP/WebSocket REST endpoints for player actions. Coordinates master node for spawning and joining games. Executes the final kill WebSocket flood. Event-Driven Architecture State derived from events like PlayerJoin , NodeCaptured , NodeMetricsReport . Enables replay, auditability, and fault tolerance . Algorithms that we're proud of RAFT Consensus Library: OpenRaft with RPC Event-sourced game state and linearized Raft log Leader applies only; followers replicate Split-brain safety, minority-tolerance, ~50ms leader failover Packet Loss Measurement Sequence ACKs on UDP floods Track sent/acked; loss = (sent − acked)/sent ACK every 100ms Aggregates multiple attacks Network Manager (Auto-Discovery) Match ECS public IP to game coordinate Open UDP to attacker; no preconfig 1:1 grid combat Optional final-kill fan-out Dynamic Task Orchestration Spawn/kill Fargate tasks on demand Task families: regular/capital IP discovery, auto-registration, peer discovery, lazy init Aggregated Metric Reporting Leader aggregates node metrics Timed captures; overload tracking; bandwidth via sliding window Raft events for metrics/captures What we learned Rust: Async consensus, static typing, and memory safety. Raft: Leader election, replication, and membership changes. AWS ECS: Fargate networking, task lifecycle, and cost control. Cross-stack integration: CORS, graceful degradation, and type-safe APIs. Distributed systems: Fault tolerance, consensus, and event sourcing. Networking: ACK patterns, bandwidth control, and packet loss. Rapid prototyping: Real infrastructure, measurable systems, and efficient deployment."
+ },
+ {
+  "url": "https://devpost.com/software/greggordinates",
+  "name": "GREGGordinates",
+  "prizes": [],
+  "built_with": [
+   "django",
+   "python"
+  ],
+  "links": [],
+  "team": [
+   "https://devpost.com/elysialuo",
+   "https://devpost.com/ic419",
+   "https://devpost.com/og305",
+   "https://devpost.com/purplyeb"
+  ],
+  "video": [],
+  "story": "GREGGordinates - encode your location using the distances to nearest Greggs!"
+ },
+ {
+  "url": "https://devpost.com/software/doom-scrolling-23789i",
+  "name": "Doom Scrolling",
+  "prizes": [],
+  "built_with": [
+   "c#",
+   "html",
+   "javascript",
+   "python",
+   "typescript"
+  ],
+  "links": [
+   "https://github.com/randomuserhi/CamHack2025"
+  ],
+  "team": [
+   "https://devpost.com/maximchu",
+   "https://devpost.com/randomuserhi",
+   "https://devpost.com/tl621",
+   "https://devpost.com/wc376"
+  ],
+  "video": [
+   "https://www.youtube.com/embed/DZsXKuMyz8s"
+  ],
+  "story": "DOOM (1993) logo rendered with TikToks DOOM (1993) colour palette TikTok variant of DOOM (1993) colour palette TikTok interface used to control the game Full texture atlas used to render TikTok&#39;s Doom Scrolling has two components. Firstly it is a shader for DOOM (1993) where we have replaced every pixel with looping short-form videos. Secondly, the game itself is controlled using the TikTok interface remotely. The shader Demo timestamps: Viewing TikTok's (0:00) Scrolling TikTok's (0:32) Gameplay (0:46) At its core, the shader simply maps each pixel colour to a TikTok given that the average colour of the TikTok matches the pixel. However, a standard pixel in sRGB colour space has 16,777,216 different colour values - that's a lot of TikTok's we need. Instead, we apply a few tricks in order to reduce the number of colours we need to represent. Firstly, DOOM (1993) uses a 16x16 colour palette which means we only actually need to represent 256 colours: Thus when we take the screen capture, we reduce its colour space to the DOOM colour palette. This works especially well for DOOM, and decently well for generic content whilst keeping the number of colours needed low. Now we just need to find TikTok's that match each of these colours. If we were to randomly sample a large amount of TikTok's we could then find the best TikTok for each colour in our palette, but this is rather inefficient. Instead we use targeted queries to bias our search around the colours we want. The queries were made up of all permutations of the following: Tag =&gt; Theme of the video. Typically a generic object as we want the video to be mostly static to prevent too much flicker in the final render. Colour =&gt; The colour we want. Modifier =&gt; Simple modifier to get more variation. The tags, colours and modifiers we used are as follows: tags = [\"aesthetic\", \"theme\", \"art\", \"room\", \"sign\", \"nature\", \"photography\", \"vibe\"] colours = [\"black\", \"red\", \"brown\", \"white\", \"grey\", \"green\", \"blue\", \"orange\", \"pink\", \"yellow\"] modifiers = [\"light\", \"dark\", \"\"] An example query would then be \"light red art\". With a collection of TikTok's, we then matched each TikTok to a given colour on DOOM's colour palette by choosing the TikTok with the highest cosine similarity to the target colour. Since the frame being rendered will often be changing, we opted to only analyse the first 1-5 frames of each TikTok instead of the entire video as on average, each TikTok will only be visible for a short amount of time. This cut down on the processing time dramatically. From this we could then generate a colour palette made from TikTok's: However, TikTok's are more than just single images, they are videos. This means that in order to play each TikTok we need multiple palette's to represent each video frame: The above texture is a 6x6 grid of colour palettes which gives us 36 frames of each TikTok we can show. We utilize 5 of these textures to get a total of 180 frames. Since we play each TikTok at 30fps, this gives us 6 seconds of footage. We additionally generate multiple of these texture sets to increase the variety of TikTok's we can show for each colour, using a white noise texture to indicate which pixel should use which texture set. These variants can also be swapped between using a scroll animation to give the illusion of scrolling TikToks. The shader runs in real time (75fps) on webcam captured footage on a laptop RTX 3060. We use OBS virtual webcam to capture the screen. TikTok Controller In addition to the shader, we recreated the TikTok interface in the browser which could be used to control the game DOOM (1993). This was a website hosted from a python webserver which converted typical motions such as scrolling, liking and sharing to keyboard and mouse inputs. For example, scrolling up or down would move the player forwards or backwards."
+ },
+ {
+  "url": "https://devpost.com/software/lock3d1n",
+  "name": "Lock3d1n",
+  "prizes": [],
+  "built_with": [
+   "anki",
+   "keras",
+   "onnx",
+   "opencv",
+   "python",
+   "pytorch"
+  ],
+  "links": [
+   "https://github.com/dragonier23/camhack"
+  ],
+  "team": [
+   "https://devpost.com/L3ungj",
+   "https://devpost.com/cheungedenhk",
+   "https://devpost.com/dragonier23",
+   "https://devpost.com/itzjustjess",
+   "https://devpost.com/sroshinsaran"
+  ],
+  "video": [],
+  "story": "Inspiration Our DoS challenged us to keep screen time under 30 minutes a day . We wanted something with commercial potential and a mischievous twist, so we built “benevolent malware” that treats procrastination like a bug to quarantine. It’s a virtual DoS: persistent, hard to ignore, and (intentionally) a bit funny. What it does Lock3d1n monitors window/tab focus (OS + Chrome), keyboard activity, and lightweight camera cues (eyes open/closed, away/down) to infer attention. It classifies activity (whitelist/blacklist/unclassified) and triggers escalating interventions, such as forced Anki reviews, popups that re-open if dismissed, alert sounds, and occasional screen flashes, until we’re back on task. On approved apps, it stays quiet unless we idle too long. How we built it Inputs: Window focus switching (Windows/macOS), Chrome tab switching (Windows/macOS), Keyboard activity, and simple on-device camera analysis. Classifier: Uses a pre-trained ConvNet and facial landmark detection ( see here ) to check if your eyes are open/closed for certain durations. Also determines tab/window switches and uses those to see if you're drifting away from work. Policy Engine: Maps states to actions (Anki redirect, persistent popups, sounds) and re-prompts you if you lose focus on Anki UX: Popups, minimal controls, local processing, opt-in toggle. Challenges we ran into Cross-platform compatibility. Accelerating and augmenting the eye-tracking algorithm for better correctness/detection rates. Accomplishments that we're proud of Making a virus! Implementing/upgrading an ML eye-tracker. Sleeping for this one... What we learned The value of patience in creativity/ideation. What's next for Lock3d1n Integration into KuDoS. Dynamic learning of 'focus' indicators per-student, and more advanced feature analysis."
+ },
+ {
+  "url": "https://devpost.com/software/desmix",
+  "name": "Desmix",
+  "prizes": [],
+  "built_with": [
+   "desmos",
+   "javascript",
+   "python"
+  ],
+  "links": [
+   "https://github.com/kkabir-b/camHack2025/"
+  ],
+  "team": [
+   "https://devpost.com/kinghos",
+   "https://devpost.com/kkabirbhalla",
+   "https://devpost.com/yinwx06"
+  ],
+  "video": [],
+  "story": "Inspiration Desmos is math. We like music. We like desmos. We turn desmos into music. What it does Converts a mp3 into vocals,drums,bass, and other. Uses FFT for a piecewise changes Challenges we ran into The split takes so long to complete even for short audio. Accomplishments that we're proud of You can actually listen to a song in Desmos"
+ },
+ {
+  "url": "https://devpost.com/software/api-0vq1zh",
+  "name": "API",
+  "prizes": [],
+  "built_with": [
+   "javascript",
+   "pdf",
+   "python"
+  ],
+  "links": [
+   "https://github.com/SakthivelanPandy/CamHack25"
+  ],
+  "team": [
+   "https://devpost.com/SakthivelanPandy",
+   "https://devpost.com/zf287",
+   "https://devpost.com/zl600"
+  ],
+  "video": [],
+  "story": "API - Amazing PDF Instant Messaging The best way to communicate with your friends is via PDF. No need to leave Adobe Acrobat!!!!!!!!"
+ },
+ {
+  "url": "https://devpost.com/software/atlas-injection",
+  "name": "Atlas Injection",
+  "prizes": [],
+  "built_with": [
+   "chatgpt",
+   "css",
+   "github",
+   "html",
+   "llm",
+   "pentesting"
+  ],
+  "links": [
+   "https://github.com/FinleyStirk/Atlas-Injections.git"
+  ],
+  "team": [
+   "https://devpost.com/FinleyStirk06",
+   "https://devpost.com/egkoppel",
+   "https://devpost.com/ronakde1"
+  ],
+  "video": [
+   "https://www.youtube.com/embed/I12-8zy28hs"
+  ],
+  "story": "ChatGPT Atlas allows for arbitrary prompt injection which allows for trigger words to manipulate the response to be anything you want."
+ },
+ {
+  "url": "https://devpost.com/software/crlf-trading",
+  "name": "CRLF Trading",
+  "prizes": [],
+  "built_with": [
+   "go",
+   "javascript",
+   "node.js",
+   "python",
+   "typescript"
+  ],
+  "links": [],
+  "team": [
+   "https://devpost.com/pd531"
+  ],
+  "video": [],
+  "story": "Clash royale low-frequency trading"
+ },
+ {
+  "url": "https://devpost.com/software/chess-with-google-calendar",
+  "name": "Chess with Google Calendar",
+  "prizes": [],
+  "built_with": [
+   "python"
+  ],
+  "links": [
+   "https://github.com/Pandicon/CalendarChess"
+  ],
+  "team": [
+   "https://devpost.com/ahw45",
+   "https://devpost.com/lawrenceblackbourne1",
+   "https://devpost.com/martinkudrna13",
+   "https://devpost.com/rdobisek",
+   "https://devpost.com/wa298"
+  ],
+  "video": [],
+  "story": "Inspiration Robert Harle What it does Its chess, but in google calendar. It fully implements the rules of chess, with resigning and draws, along with timers of arbitrary length How we built it Lots of merge conflicts Challenges we ran into Merge conflicts, update speed with Google Calendar, Google Calendar in general Accomplishments that we're proud of Multi-threaded requests, Check and Checkmate Colouring What we learned Google Calendar is rubbish at updating What's next for Chess with Google Calendar Checkers with Google Calendar"
+ },
+ {
+  "url": "https://devpost.com/software/precursor",
+  "name": "Precursor",
+  "prizes": [],
+  "built_with": [
+   "google-custom-search",
+   "openai",
+   "python",
+   "react",
+   "supabase"
+  ],
+  "links": [],
+  "team": [
+   "https://devpost.com/yizg"
+  ],
+  "video": [],
+  "story": "Precursor was inspired by a simple idea: “what if our daily digital conversations could make us a little wiser, more creative, and more connected to culture?” We noticed how much time people, especially students, spend on messaging apps, often expressing deep emotions or meaningful thoughts, and wanted to turn those moments into opportunities for reflection and learning. By blending art and technology, we aimed to make culture feel alive and accessible in the flow of everyday life. We built Precursor using Python, React, Supabase, the OpenAI API, and the Google Custom Search API. The backend detects emotional or thematic cues in user messages using natural language processing, then dynamically retrieves a relevant painting and curates context about the artist, the meaning, and its historical importance. The frontend was designed to be minimal and conversational, ensuring that these insights appear naturally, without interrupting the chat experience. Throughout development, we learned how to combine emotional intelligence with creative AI outputs to translate human expression into cultural connections. One of our biggest challenges was finding the balance between relevance and subtlety: ensuring the app surfaced meaningful artworks without overwhelming the user. We also had to fine-tune the emotion detection model and optimize API calls for speed and accuracy. In the end, Precursor taught us that technology can deepen our connection to it."
+ },
+ {
+  "url": "https://devpost.com/software/the-mis-interpreter",
+  "name": "The Mis-Interpreter",
+  "prizes": [],
+  "built_with": [
+   "c",
+   "excel",
+   "mindustry",
+   "minecraft",
+   "python",
+   "scratch"
+  ],
+  "links": [
+   "https://github.com/VeggyMeat/CamHack25/"
+  ],
+  "team": [
+   "https://devpost.com/VeggyMeat",
+   "https://devpost.com/rilltan"
+  ],
+  "video": [],
+  "story": "Project Name: The Mis-Interpreter Theme: Unintended Behavior Created by The Misinterpreters: Archie Macrae, Rohan Wadhawan, and Samuel Latimer This program accepts code in the C programming language and transpiles it into various high-level languages and games. These include: Python Scratch Excel Mindustry Minecraft At the moment, the program implements the following constructs: Addition, subtraction and multiplication with integer values If and else statements (else statements may be null) using standard comparisons (&gt;, &lt;, !=, ==) Inputs and outputs You can read a technical overview of the project in the README of the GitHub repo: https://github.com/VeggyMeat/The_Mis-Interpreter/ Repo structure: examples contains example C programs we use as input programs contains the code for parsing C code into an AST transpilers contains the transpilers for each platform we convert to main.py is the Mis-Interpreter, taking in a C program and its arguments, and running the transpilers for each platform"
+ },
+ {
+  "url": "https://devpost.com/software/musical-jwtf9h",
+  "name": "MusiCal",
+  "prizes": [],
+  "built_with": [
+   "javascript"
+  ],
+  "links": [],
+  "team": [
+   "https://devpost.com/FalconBFR",
+   "https://devpost.com/alk62",
+   "https://devpost.com/jadonmensah1",
+   "https://devpost.com/magnuslevache"
+  ],
+  "video": [],
+  "story": "MusiCal extension and some imported MIDI Inspiration Music What it does Allows you to edit MIDI using Google Calendar How we built it Blood, sweat, tears and JavaScript Challenges we ran into Going from absolute timing of Google Calendar to relative timing of MIDI and vice/versa Accomplishments that we're proud of Making it work What we learned Most of our team is not proficient in JavaScript, so this has been a good JS learning experience What's next for MusiCal Hopefully we publish it and you can use it on your own calendar."
+ },
+ {
+  "url": "https://devpost.com/software/clipscribe",
+  "name": "ClipScribe",
+  "prizes": [],
+  "built_with": [
+   "react"
+  ],
+  "links": [
+   "https://github.com/helpmatteo/camhack25"
+  ],
+  "team": [
+   "https://devpost.com/PlumMercury",
+   "https://devpost.com/lucavendruscolo3",
+   "https://devpost.com/stevenwang770"
+  ],
+  "video": [],
+  "story": "Inspiration Brainstorming sesh with the boys What it does Takes input text and stitches together youtube clips across a subset of the youtube dataset. Specific dataset used is https://huggingface.co/datasets/chenjoya/Live-WhisperX-526K What we learned Lesson learnt: always verify api usage limiting before fully committing to a project. We tried to build our own dataset using youtube transcripts api, but it was just impossible since the usage credits were ate up so quickly. What's next for ClipScribe Actually build a high quality dataset with timestamps that delimit clear separation of words"
+ }
+]

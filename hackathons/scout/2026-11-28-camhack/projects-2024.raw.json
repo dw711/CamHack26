@@ -1,0 +1,157 @@
+[
+ {
+  "url": "https://devpost.com/software/mr-roboto",
+  "name": "Mr Roboto",
+  "prizes": [
+   "Nintendo Switch"
+  ],
+  "built_with": [
+   "flask",
+   "intel-lab-multimeter",
+   "typescipt"
+  ],
+  "links": [
+   "https://github.com/shockingly-bad/mr-roboto"
+  ],
+  "team": [
+   "https://devpost.com/DoctorBracewell"
+  ],
+  "video": [],
+  "story": "beep boop"
+ },
+ {
+  "url": "https://devpost.com/software/catfish-1c2anr",
+  "name": "¬ Catfish",
+  "prizes": [
+   "Raspberry Pi 5"
+  ],
+  "built_with": [
+   "claude",
+   "flask",
+   "next.js",
+   "radix",
+   "tailwindcss",
+   "tavily"
+  ],
+  "links": [
+   "https://catfish-camhack.vercel.app",
+   "https://github.com/zeyu2001/camhack-frontend"
+  ],
+  "team": [
+   "https://devpost.com/liuzihe02",
+   "https://devpost.com/zeyu2001"
+  ],
+  "video": [
+   "https://www.youtube.com/embed/POQ6fMcnatM"
+  ],
+  "story": "Inspiration (Black Mirror - \"Hang the DJ\") Dating apps can be overwhelming. It's often difficult to create genuine responses to every message, so we've noticed a couple of key problems with modern apps: Creating an engaging profile that authentically represents you Identifying compatible matches Starting meaningful conversations that lead to real connections Great date ideas Inspired by these challenges, we created ¬ Catfish (Not Catfish) - an AI-powered dating assistant that helps users optimize their dating profiles and interactions while maintaining authenticity. What it does ¬ Catfish provides four key features: Automatic Profile Curation: Analyzes your Instagram photos, Spotify songs, and app personal information to create a tailored dating profile bio, and personalized responses to profile questions. Sync with Tinder in one click, no need to open Tinder ever again - just show up for the good matches. Match Compatibility: Analyzes your profile and potential matches, and shared values to identify top matches. Smart Openers: Generates personalized opening messages for each match. References specific details from match profiles images/bio. Send in one click, no need to open Tinder ever again - just show up for the good matches. Date Ideas: Suggests personalized date activities based on shared interests in bios. Integrates with Tavily search API for real-time local event recommendations. Provides venue links and relevant details. How we built it Technical Stack: Frontend: Next.js, TailwindCSS, Radix UI Backend: Flask and Next.js on Vercel Serverless. Integrates with Instagram OAuth and official API + Tinder's reverse-engineered unofficial API (hehe) AI Integration: Anthropic's Claude 3.5 Sonnet for natural language processing Search Integration: Tavily API for real-time date recommendations"
+ },
+ {
+  "url": "https://devpost.com/software/sitewalker",
+  "name": "Site Walker",
+  "prizes": [
+   "Tile Tracker"
+  ],
+  "built_with": [
+   "javascript",
+   "python"
+  ],
+  "links": [
+   "https://github.com/Pidongg/scifi_browser"
+  ],
+  "team": [
+   "https://devpost.com/Pidongg"
+  ],
+  "video": [],
+  "story": "Inspiration The flickering blue light of the holo-screen illuminated the young Padawan's face. His brow was furrowed in concentration as he navigated the vast archives of the Jedi Temple. He was searching for information on an ancient Sith Lord, but the sheer volume of data was overwhelming. Scrolling through endless pages of text was tedious and frustrating. He longed for a way to navigate the archives more efficiently, to feel the flow of information like a Jedi Master. Suddenly, a voice echoed in his mind, \"Use the Force, young one.\" The Padawan closed his eyes and reached out with his mind. He felt the Force flowing through him, connecting him to the archives. With a gentle push of his will, the pages began to scroll, effortlessly gliding through the information. He felt a thrill of excitement as he realized he could control the flow of data with the Force. He delved deeper into the archives, exploring ancient texts and forgotten lore. The Force guided his search, leading him to the exact information he needed. He discovered the Sith Lord's weakness, a crucial piece of knowledge that could save the Republic. But the Padawan's journey didn't end there. He discovered that the Force could do more than just scroll through pages. He could manipulate the text itself, transforming it into Aurebesh, the ancient language of the Jedi. He could even modify the images, bringing historical events to life with stunning realism. The Padawan emerged from the archives, his eyes shining with newfound knowledge and power. He had experienced the future of browsing, a future where the Force was not just a weapon, but a tool for exploration and discovery. This is the power of the Force Browser. Force Scroll: Control the flow of information with your mind. Jedi Archives E-Reader: Immerse yourself in ancient texts with the iconic Star Wars intro crawl. Aurebesh Text Modification: Translate any text into the language of the Jedi. Holo-Image Enhancement: Experience historical events and characters with stunning realism. Unleash the Force within you. Download the Force Browser today. What it does none of the above How we built it pain Challenges we ran into walls Accomplishments that we're proud of n/a What we learned gracie learnt what a jedi is What's next for SiteWalker not that much"
+ },
+ {
+  "url": "https://devpost.com/software/labyrinth-of-wunn",
+  "name": "Labyrinth of Wunn",
+  "prizes": [
+   "Cash"
+  ],
+  "built_with": [
+   "python"
+  ],
+  "links": [],
+  "team": [
+   "https://devpost.com/arthursun2005",
+   "https://devpost.com/happyp0tato"
+  ],
+  "video": [],
+  "story": "This is a full RPG Game where every NPC is attached internally to an LLM. Inside the \"Labyrinth of Wunn\", we bring sci-fi to reality by putting the player in a matrix of hyperrealistic interactions of NPCs, while also giving the player the freedom to do anything they want. The player can initiate dialogue (and say whatever they want) with any NPC at any time they want, while the NPCs can also do anything they want at any point in time. The RPG Game is open world, supports zooming and is open ended. Content Warning: NPC suicide, knife attacks and death. Github link: https://github.com/arthursun2005/camhack24"
+ },
+ {
+  "url": "https://devpost.com/software/charvis",
+  "name": "chARvis",
+  "prizes": [
+   "Hackiest Hack"
+  ],
+  "built_with": [
+   "edge-tts",
+   "keras",
+   "opencv",
+   "python",
+   "python-chess",
+   "stockfish",
+   "tensorflow"
+  ],
+  "links": [
+   "https://github.com/ronakde1/chess/tree/no_threading"
+  ],
+  "team": [
+   "https://devpost.com/FinleyStirk06",
+   "https://devpost.com/Liftyee",
+   "https://devpost.com/egkoppel",
+   "https://devpost.com/ronakde1"
+  ],
+  "video": [
+   "https://www.youtube.com/embed/I0zmEb8hUH0"
+  ],
+  "story": "Inspiration Our idea was based off of JARVIS within the Marvel Universe. We wanted to produce some form of augmented reality glasses that could help you with day to day activities and provide information through a display. What it does Our program takes the video output from a phone (eventually a camera in AR glasses), identifies a chess board and then identifies the pieces using a neural network. The neural network was trained using data we collected and can identify pieces with a very high accuracy even with a low resolution (37px × 37px). We send the board information to Stockfish to calculate the optimal move which is then sent to the device to display the move using an arrow onto the chess board. Eventually this would be projected inside the glasses rather than on a separate display. It also speaks the move to the user using a text-to-speech engine. How we built it We originally built a prototype that can play checkers, and trained the model to recognise tokens of different colours. We used fiducial markers to allow identifying where the board is, and split the board into 64 squares to find each piece. We then attempted to train the network using photos of chess pieces on the board. However, we initially did not have enough training data and so we had to manually sort a relatively large dataset (1200 images) and increase epochs until a high accuracy was produced. The board position is taken and sent to a chess engine to find the best next move and an arrow is displayed onto the chess board. Challenges we ran into Integration was an issue since each program had different input types and output types. For example, the output type of the second program was a list of integers representing the piece (e.g. white bishop = 5) and then this had to be turned into a board state to be passed into the chess engine. This was difficult but we used our team working skills to smoothly combine our code. A major issue we faced on the second day was the pieces were not being correctly identified due to the low quantity of training data (8 images per piece). This meant we had a piece accuracy of 70% but the chess engine requires valid states to run, so we needed to increase this closer to 100%. We provided more training data by providing a level of automation where you type a letter representing the piece to automatically sort the data. Once the model became more accurate we automated this even further using the existing model to create an initial classification of the image, only requiring human input to check and correct the classification. We also increased the training time since the training data matches quite closely to the board so overfitting the training data was not a significant issue. Accomplishments that we're proud of We gained many new skills, such as machine learning through Tensorflow and learning how to produce large training and testing datasets efficiently. In addition we learnt how to use computer vision using the Aruco fiducial markers and splitting this into squares such that it can be processed by the ML network. We are very proud that we were able to produce a functional prototypes as well as a final product with all the features we wanted, such as having a voice output of the move being made, in such a short amount of time. Also, working as a team, building different parts of the project and then being able to successfully integrate them together was something we were proud of since it gave us a highly efficient workflow allowing for us to complete this project in a short time frame. What we learned We learnt how to break a complex problem down into discrete steps that each person can code independently to allow for efficient coding. We also talked about how we would format our data so we can quickly integrate the separate subsystems. We learnt how to use computer vision to produce a normalised chess board. Without this, this program would not be possible since the warped squares could not be sorted into 64 positions easily and this would've made many other parts of the program significantly harder if not impossible. What's next for chARvis We want to expand into producing AR glasses with a more discrete camera. This does require some processing power so will most likely connect to a phone for processing. The AR glasses will provide the arrow as seen on the computer screen. We will also have the move said to the person through integrated headphones in the glasses instead of out loud."
+ },
+ {
+  "url": "https://devpost.com/software/rubber-duck-0eviqm",
+  "name": "QuackGPT",
+  "prizes": [
+   "Funniest Hack"
+  ],
+  "built_with": [
+   "bluetooth",
+   "javascript",
+   "openai",
+   "react"
+  ],
+  "links": [],
+  "team": [
+   "https://devpost.com/profjck"
+  ],
+  "video": [],
+  "story": "Inspiration Have you ever spent an hour fruitlessly trying to fix some elusive error in your code, call a coworker over for some help and then instantly spot the issue when explaining to them? There's a term for this - Rubber Duck Debugging . But sometimes you do actually need someone who can point out the issue you've become blind to. This normally requires finding a human. That sounds like a pain, surely we can do better? Introducing QuackGPT - a rubber duck that can listen to your woes and speak to you. We got this idea just after I got to this hackathon. I sat with someone who was having an issue with their React code, they explained the issue they were having and then fixed it with no input from me. What it does QuackGPT is a rubber duck that can listen to your woes and speak to you. How we built it We stream audio from a microphone hidden inside the duck to a backend. We then process this audio using OpenAI's realtime mode, preprocessing, and Whisper for audio transcription. We then stream the audio back to a speaker inside the duck. Challenges we ran into Latency of audio models Finding a rubber duck in cambridge on a few hours notice Fitting the electronics into the duck"
+ },
+ {
+  "url": "https://devpost.com/software/ba51l",
+  "name": "BA51L",
+  "prizes": [
+   "Popular vote"
+  ],
+  "built_with": [
+   "flask",
+   "javascript",
+   "nextjs",
+   "opencv",
+   "python",
+   "react",
+   "togetherai"
+  ],
+  "links": [
+   "https://github.com/RadhikaI/ba5il"
+  ],
+  "team": [
+   "https://devpost.com/bylaws"
+  ],
+  "video": [],
+  "story": "Inspiration We were inspired by computers throughout sci-fi media, especially the LCARS system in Star Trek. We wanted to create an interactive space that immersed the user into a new environment. What it does It works as a simplified operating system, with the ability to create files, translate into languages (earthly and beyond), listen to an intergalactic radio (with some fun Easter eggs!), and hop between different planets, often using the terminal, into which commands can be entered. How we built it We used OpenCV and an open-source eye tracking system for the password page. A Flask server runs in the background to help with this and the translation system, which uses Llama 3.2 3B to translate any text into a language of your choosing. Radio messages were generated, and then recorded/voice-acted by members of our team, with the exception of the music tracks. React components make up the features. Artwork in the backgrounds of the notebook, desktop was done by the team. Challenges we ran into Eye tracking libraries being fairly insensitive to some movements, limiting what could be done in our password section. Mixing both server side and client side code, when involving LLMs, was difficult at points. Accomplishments that we're proud of Implementing most features we wanted to, and creating something that was overall quite cohesive."
+ }
+]
