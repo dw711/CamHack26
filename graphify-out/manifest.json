@@ -96,10 +96,10 @@
     "semantic_hash": "2dbc58532222ddf42674cb225e454651"
   },
   "software/final-build-spec.md": {
-    "mtime": 1795882577.7246366,
-    "seen": 1795882887.0512562,
-    "ast_hash": "8240ed30377549fab6c1cc69d01e29c5",
-    "semantic_hash": "8240ed30377549fab6c1cc69d01e29c5"
+    "mtime": 1795886297.3363504,
+    "seen": 1795886489.030496,
+    "ast_hash": "bc7e03b3fecd3e1c8bd3315418edd98b",
+    "semantic_hash": "bc7e03b3fecd3e1c8bd3315418edd98b"
   },
   "ideas/look-and-feel/A-driving.png": {
     "mtime": 1795882146.618695,
@@ -118,5 +118,23 @@
     "seen": 1795882410.844547,
     "ast_hash": "239fdfe396df4f803a9c836cd3be4f53",
     "semantic_hash": "239fdfe396df4f803a9c836cd3be4f53"
+  },
+  "software/mani/prompt-1-core-loop.md": {
+    "mtime": 1795886297.336659,
+    "seen": 1795886489.030499,
+    "ast_hash": "b72b96c627a35fb2c09aed9486abea12",
+    "semantic_hash": "b72b96c627a35fb2c09aed9486abea12"
+  },
+  "software/mani/prompt-2-feedback-and-traffic.md": {
+    "mtime": 1795886297.3370008,
+    "seen": 1795886489.0305002,
+    "ast_hash": "9637105c7fd12e51fa133d46fec61b5f",
+    "semantic_hash": "9637105c7fd12e51fa133d46fec61b5f"
+  },
+  "software/mani/prompt-3-final.md": {
+    "mtime": 1795886297.3372056,
+    "seen": 1795886489.0305018,
+    "ast_hash": "2a22c65c823027bb1d763094da8882cd",
+    "semantic_hash": "2a22c65c823027bb1d763094da8882cd"
   }
 }
