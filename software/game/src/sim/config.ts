@@ -99,6 +99,18 @@ export const CONFIG = {
   obstacleGapM: 45, // minimum distance between obstacles, so one lane is always passable
   oncomingChance: 0.3, // per 100 m
   hazardWarnM: 70, // HUD warns when something is in your lane this close
+
+  // Camera inertia (render only, ported from the MANI build). The view trails the car a little
+  // when it turns, leans outward in bends and dips under braking, instead of being welded on.
+  // Each lag is a time constant: bigger = slower, floatier camera; 0 = rigid.
+  camera: {
+    yawLagS: 0.12, // how far the view trails the car when it turns
+    leanLagS: 0.25, // how quickly roll and pitch settle
+    rollPerAccel: 0.006, // rad per m/s^2 of sideways force; leans outward in turns (~2 deg at full grip)
+    pitchPerAccel: 0.004, // rad per m/s^2 of speeding up / braking; nose dips on the brakes
+    maxRoll: 0.06, // rad (~3.4 deg)
+    maxPitch: 0.05, // rad (~2.9 deg)
+  },
 } as const;
 
 export const LEFT_LANE_X = -CONFIG.laneWidth / 2;

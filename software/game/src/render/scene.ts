@@ -132,6 +132,8 @@ export class World {
   private wipers: THREE.Group[] = [];
   private nextFlash = 4000;
   private thunderAt: number | null = null;
+  // Camera inertia state (see CONFIG.camera). Reset by setRoute so a new run starts level.
+  private inertia = { ready: false, last: 0, yaw: 0, roll: 0, pitch: 0, prevYaw: 0, prevSpeed: 0 };
   readonly fx: RenderFx = { flashUntil: 0, thunderIn: null, thunderAt: null };
 
   constructor(canvas: HTMLCanvasElement) {
@@ -245,6 +247,7 @@ export class World {
       c.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
     }
     this.obstacleMeshes.clear();
+    this.inertia.ready = false;
     this.line = new Centreline(route);
     const L = this.line;
     const end = L.end - 2;
@@ -412,7 +415,8 @@ export class World {
     // Driver sits on the right of the car (UK right-hand drive).
     const p = L.at(car.z, car.x + 0.35);
     this.rig.position.set(p.x, 0, p.z);
-    this.rig.rotation.y = p.h - car.heading;
+    const lean = this.updateInertia(p.h - car.heading, car.speed, now);
+    this.rig.rotation.y = lean.yaw;
 
     const t = now / 1000;
     const hitAge = now - s.lastHitAt;
@@ -422,7 +426,11 @@ export class World {
     const dip = hitAge < 300 ? Math.sin((hitAge / 300) * Math.PI) * 0.06 * s.lastHitSeverity : 0;
     const shudder = car.lugging ? 0.006 : 0;
     this.camera.position.set((Math.random() - 0.5) * shake, 1.15 + (Math.random() - 0.5) * (shake + shudder), 0);
-    this.camera.rotation.set(-0.04 - dip, 0, (fx.rollDeg * Math.PI) / 180 * Math.sin(t * 0.7) + (Math.random() - 0.5) * shake * 0.5);
+    this.camera.rotation.set(
+      -0.04 - dip + lean.pitch,
+      0,
+      (fx.rollDeg * Math.PI) / 180 * Math.sin(t * 0.7) + (Math.random() - 0.5) * shake * 0.5 + lean.roll,
+    );
 
     // Cockpit animation.
     this.wheel.rotation.z = -car.steer * 1.4;
@@ -487,6 +495,38 @@ export class World {
     this.fog.color.setHex(flash ? 0x6a7f86 : C.fog);
 
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /**
+   * Camera inertia, drawing only. Smoothly follows the car's yaw, and works out the body's
+   * lean (roll, outward in turns) and dip (pitch, nose down on the brakes) from the car's
+   * sideways and forward acceleration. Uses real frame time, so it feels the same at any
+   * refresh rate.
+   */
+  private updateInertia(targetYaw: number, speedKmh: number, now: number): { yaw: number; roll: number; pitch: number } {
+    const ci = this.inertia;
+    const k = CONFIG.camera;
+    if (!ci.ready) Object.assign(ci, { ready: true, last: now, yaw: targetYaw, roll: 0, pitch: 0, prevYaw: targetYaw, prevSpeed: speedKmh });
+    const dt = Math.min(0.1, (now - ci.last) / 1000);
+    ci.last = now;
+    if (dt > 0) {
+      // Exponential smoothing: move a fraction of the way to the target each frame.
+      const follow = (lag: number) => (lag > 0 ? 1 - Math.exp(-dt / lag) : 1);
+      const clamp = (x: number, m: number) => Math.max(-m, Math.min(m, x));
+      const v = speedKmh / 3.6;
+      const sideAccel = v * ((targetYaw - ci.prevYaw) / dt); // m/s^2, + = force to the left
+      const forwardAccel = (speedKmh - ci.prevSpeed) / 3.6 / dt; // m/s^2, + = speeding up
+      // Turning left pushes the body right (outward), so roll right, and vice versa.
+      const rollTarget = clamp(-sideAccel * k.rollPerAccel, k.maxRoll);
+      // Braking tips the nose down (negative pitch looks down); accelerating lifts it slightly.
+      const pitchTarget = clamp(forwardAccel * k.pitchPerAccel, k.maxPitch);
+      ci.yaw += (targetYaw - ci.yaw) * follow(k.yawLagS);
+      ci.roll += (rollTarget - ci.roll) * follow(k.leanLagS);
+      ci.pitch += (pitchTarget - ci.pitch) * follow(k.leanLagS);
+    }
+    ci.prevYaw = targetYaw;
+    ci.prevSpeed = speedKmh;
+    return { yaw: ci.yaw, roll: ci.roll, pitch: ci.pitch };
   }
 
   /** How far a hit obstacle has been shoved (road metres) and turned, easing out over ~1 s. */
