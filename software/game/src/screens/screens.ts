@@ -32,7 +32,8 @@ export class Screens {
         <li data-mode="tutorial">TUTORIAL</li>
       </ul>
       <p class="mode-blurb"></p>
-      <p class="mode-hint"><kbd>M</kbd> change mode · <kbd>N</kbd> sound on/off · new players: start with the tutorial</p>
+      <p class="difficulty"></p>
+      <p class="mode-hint"><kbd>M</kbd> change mode · <kbd>H</kbd> easy / hard · <kbd>N</kbd> sound on/off · new players: start with the tutorial</p>
       <table class="keys-table">
         <tr><td>STEER</td><td><kbd>${k('steerLeft')}</kbd> left <kbd>${k('steerRight')}</kbd> right</td><td>hold</td></tr>
         <tr><td>GAS / BRAKE</td><td><kbd>${k('gas')}</kbd> gas <kbd>${k('brake')}</kbd> brake</td><td>hold</td></tr>
@@ -58,6 +59,10 @@ export class Screens {
       const text = `${on ? '▶ ' : ''}${MODE_NAME[li.dataset.mode as Mode]}`;
       if (li.textContent !== text) li.textContent = text;
     }
+    const diff = this.title.querySelector('.difficulty')!;
+    const diffText = s.difficulty === 'easy' ? '◀ EASY ▶  warm-up, lane assist, stalls are free' : '◀ HARD ▶  the full game: every slip costs you';
+    if (diff.textContent !== diffText) diff.textContent = diffText;
+    diff.classList.toggle('hard', s.difficulty === 'hard');
     const blurb = this.title.querySelector('.mode-blurb')!;
     if (blurb.textContent !== MODE_BLURB[selected]) blurb.textContent = MODE_BLURB[selected];
     this.paused.style.display = s.phase === 'paused' ? '' : 'none';

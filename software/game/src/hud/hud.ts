@@ -127,7 +127,8 @@ export class Hud {
     set(this.clock, `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`);
     this.clock.classList.toggle('low', s.clock < 15);
     const practice = s.mode === 'tutorial';
-    set(this.clockLabel, practice ? 'PRACTICE · NO CLOCK' : s.mode === 'endless' ? `ENDLESS · LEVEL ${s.level + 1}` : 'DRIVE HOME SAFE');
+    const tag = s.difficulty === 'easy' ? ' · EASY' : '';
+    set(this.clockLabel, (practice ? 'PRACTICE · NO CLOCK' : s.mode === 'endless' ? `ENDLESS · LEVEL ${s.level + 1}` : 'DRIVE HOME SAFE') + tag);
     this.clock.style.display = practice ? 'none' : '';
     if (s.mode === 'endless') {
       set(this.clock, `${Math.round(s.car.z).toLocaleString('en-GB')} M`);

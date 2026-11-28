@@ -111,6 +111,14 @@ export const CONFIG = {
   obstacleGapM: 45, // minimum distance between obstacles, so one lane is always passable
   oncomingChance: 0.3, // per 100 m
   hazardWarnM: 70, // HUD warns when something is in your lane this close
+  // Easy difficulty (title screen, H). Hard is everything above as written.
+  easy: {
+    warmUpS: 15, // no sync drain for this long at the start of a run
+    laneAssistGain: 0.05, // rad of heading per m off the lane centre, when nobody is steering
+    laneAssistMaxHeading: 0.06, // rad, the most the assist will point the car back towards the lane
+    laneAssistRate: 1.0, // per second: how quickly the assist turns the car. 0 = no assist
+    autoRestartMs: 800, // a stalled engine restarts by itself this long after the car stops
+  },
   headOnAnimMs: 3600, // a head-on crash plays its animation this long before the end screen
 
   // Camera inertia (render only, ported from the MANI build). The view trails the car a little

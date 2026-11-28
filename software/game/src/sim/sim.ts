@@ -8,12 +8,12 @@ import { end, topSpeedFactor, updateDriveHome, updateEndless, windowScale } from
 import { repairKey, updateRepair } from './repair';
 import { generateRoute } from './route';
 import { logLane } from './sdlp';
-import { ACTIONS, type Action, type GameState, type Held, type Effect, type InputEvent, type Mode, type Role } from './state';
+import { ACTIONS, type Action, type Difficulty, type GameState, type Held, type Effect, type InputEvent, type Mode, type Role } from './state';
 import { applyRating, drainSync, rate } from './sync';
 
 const noKeys = (): Held => Object.fromEntries(ACTIONS.map((a) => [a, false])) as Held;
 
-export function createState(seed: number, now = 0, mode: Mode = 'driveHome'): GameState {
+export function createState(seed: number, now = 0, mode: Mode = 'driveHome', difficulty: Difficulty = 'hard'): GameState {
   const endless = mode === 'endless';
   const route = endless ? generateRoute(seed, CONFIG.endlessLengthM, false) : generateRoute(seed);
   if (endless) route.checkpoints = [];
@@ -25,6 +25,8 @@ export function createState(seed: number, now = 0, mode: Mode = 'driveHome'): Ga
   }
   return {
     mode,
+    difficulty,
+    stalledAt: null,
     phase: 'title',
     now,
     runTime: 0,
@@ -86,8 +88,14 @@ function schedule(s: GameState, t: number, p: Effect, keyDelay = inputDelayMs(dr
 }
 
 function stallMiss(s: GameState, late: Role, t: number, note: string, keyDelay?: number): void {
-  applyRating(s, 'stall', 'MISS', late, null, t, note);
+  rateStall(s, late, t, note);
   schedule(s, t, { kind: 'stall' }, keyDelay);
+}
+
+/** A stall is a Miss on Hard. On Easy it is only explained (and the engine restarts by itself). */
+function rateStall(s: GameState, late: Role, t: number, note: string): void {
+  if (s.difficulty === 'easy') s.banner = { text: `${note.toUpperCase()} · NO PENALTY ON EASY`, at: t };
+  else applyRating(s, 'stall', 'MISS', late, null, t, note);
 }
 
 /** Ratings use the real key times, before any drunk delay (spec, "Sync events"). */
@@ -252,17 +260,21 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
   const d = drunkenness(s.sync);
   const prevTarget = (s.delayed.steerRight ? 1 : 0) - (s.delayed.steerLeft ? 1 : 0);
   applyPending(s);
-  const stall: StallReason | null = updateCar(s, dt, d, prevTarget, topSpeedFactor(s));
+  const stall: StallReason | null = updateCar(s, dt, d, prevTarget, topSpeedFactor(s), s.difficulty === 'easy');
   if (stall) {
     const gearNow = s.car.gear;
-    applyRating(s, 'stall', 'MISS', stall === 'lugged' ? 'stick' : 'clutch', null, now, stall === 'lugged' ? `stalled: too slow for ${gearNow}${ordinal(gearNow)} (${band(gearNow)[0]}+ km/h)` : 'stalled: stopped without clutch');
+    rateStall(s, stall === 'lugged' ? 'stick' : 'clutch', now, stall === 'lugged' ? `stalled: too slow for ${gearNow}${ordinal(gearNow)} (${band(gearNow)[0]}+ km/h)` : 'stalled: stopped without clutch');
   }
+
+  autoRestart(s, now);
 
   updateObstacles(s, dt);
   updateEdge(s);
   watchCorner(s, now);
   // Tutorial: no clock and no sync drain, so nobody is punished while learning.
-  if (s.mode !== 'tutorial') drainSync(s, dt);
+  // Easy: a warm-up with no drain at the start of the run.
+  const warmUp = s.difficulty === 'easy' && s.runTime < CONFIG.easy.warmUpS;
+  if (s.mode !== 'tutorial' && !warmUp) drainSync(s, dt);
   s.peakBac = Math.max(s.peakBac, bac(drunkenness(s.sync)));
   logLane(s);
   if (s.mode === 'driveHome') updateDriveHome(s, dt);
@@ -274,6 +286,22 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
  * that keeps the car on the road through the bend without braking is fine. Watch the rest of
  * the bend instead (watchCorner).
  */
+/** Easy: once a stalled car has stopped, the engine restarts by itself; the team still has to pull away. */
+function autoRestart(s: GameState, now: number): void {
+  const car = s.car;
+  if (car.engineOn) {
+    s.stalledAt = null;
+    return;
+  }
+  s.stalledAt ??= now;
+  if (s.difficulty === 'easy' && car.speed < 0.5 && now - s.stalledAt >= CONFIG.easy.autoRestartMs) {
+    car.engineOn = true;
+    car.connected = false;
+    s.stalledAt = null;
+    s.banner = { text: 'ENGINE RESTARTED: PULL AWAY IN 1ST', at: now };
+  }
+}
+
 function closeCorner(s: GameState): void {
   const c = s.corner!;
   const late: Role = c.brakeAt === null ? 'gas' : 'steer';

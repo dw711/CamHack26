@@ -13,8 +13,8 @@ const DT = 1 / 60;
 const TICK = 1000 / 60;
 
 /** Tiny driver: run ticks, feeding scheduled key events at their times. */
-function harness(seed = 1) {
-  const s = createState(seed, 0);
+function harness(seed = 1, difficulty: 'easy' | 'hard' = 'hard') {
+  const s = createState(seed, 0, 'driveHome', difficulty);
   // Empty road so tests aren't hit by obstacles or corner misses.
   s.route.obstacles = [];
   s.route.markers = [];
@@ -533,5 +533,46 @@ describe('what lost you points', () => {
     expect(hit).toMatchObject({ what: 'car', amount: CONFIG.damage.pothole });
     expect(h.s.lossTally.SHIFT.count).toBe(1);
     expect(h.s.lossTally.POTHOLE.car).toBe(CONFIG.damage.pothole);
+  });
+});
+
+describe('easy difficulty', () => {
+  it('has a warm-up with no sync drain; hard drains from the start', () => {
+    const easy = harness(1, 'easy');
+    const hard = harness(1, 'hard');
+    easy.until(10000);
+    hard.until(10000);
+    expect(easy.s.sync).toBe(CONFIG.startSync);
+    expect(hard.s.sync).toBeLessThan(CONFIG.startSync - 5);
+  });
+
+  it('stalls cost nothing and the engine restarts by itself', () => {
+    const h = harness(1, 'easy');
+    h.key('clutch', true, 100);
+    h.key('clutch', false, 500); // no gas: stalls
+    h.until(3000);
+    expect(h.s.ratings.some((r) => r.kind === 'stall')).toBe(false);
+    expect(h.s.sync).toBe(CONFIG.startSync);
+    expect(h.s.car.engineOn).toBe(true); // restarted
+    // The same on hard is a Miss and stays stalled.
+    const hard = harness(1, 'hard');
+    hard.key('clutch', true, 100);
+    hard.key('clutch', false, 500);
+    hard.until(3000);
+    expect(hard.s.ratings.some((r) => r.kind === 'stall' && r.rating === 'MISS')).toBe(true);
+    expect(hard.s.car.engineOn).toBe(false);
+  });
+
+  it('lane assist eases an unsteered car back to its lane', () => {
+    const drift = (difficulty: 'easy' | 'hard') => {
+      const h = harness(1, difficulty);
+      h.s.sync = 100;
+      Object.assign(h.s.car, { connected: true, speed: 50, gear: 3, x: -2.6, heading: 0 });
+      h.key('gas', true, 10);
+      h.until(6000);
+      return Math.abs(h.s.car.x - -1.75);
+    };
+    expect(drift('easy')).toBeLessThan(0.3);
+    expect(drift('hard')).toBeGreaterThan(0.6);
   });
 });

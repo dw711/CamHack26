@@ -12,7 +12,7 @@ import { Screens } from './screens/screens';
 import { Tutorial } from './screens/tutorial';
 import { CONFIG } from './sim/config';
 import { createState, startRun, step } from './sim/sim';
-import type { GameState, Mode } from './sim/state';
+import type { Difficulty, GameState, Mode } from './sim/state';
 
 const stage = document.getElementById('stage')!;
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -23,6 +23,7 @@ const hud = new Hud(stage);
 const screens = new Screens(stage);
 const tutorial = new Tutorial(stage);
 let selected: Mode = 'tutorial'; // new players should start here
+let difficulty: Difficulty = 'easy'; // first-timers and judges get Easy; H on the title screen switches
 
 const sound = new Sound();
 const MODES: Mode[] = ['driveHome', 'endless', 'tutorial'];
@@ -37,7 +38,7 @@ window.addEventListener('keydown', () => sound.unlock());
 if (import.meta.env.DEV) (window as unknown as { __state: () => GameState }).__state = () => state;
 
 function newState(mode: Mode = selected): GameState {
-  const s = createState((Math.random() * 2 ** 31) | 0, performance.now(), mode);
+  const s = createState((Math.random() * 2 ** 31) | 0, performance.now(), mode, difficulty);
   world.setRoute(s.route, mode === 'driveHome');
   return s;
 }
@@ -81,6 +82,10 @@ function onDebug(key: DebugKey): void {
   } else if (key === 'projector') effects.projector = !effects.projector;
   else if (key === 'overlay') hud.showDebug = !hud.showDebug;
   else if (key === 'mute') sound.toggleMute();
+  else if (key === 'difficulty' && state.phase === 'title') {
+    difficulty = difficulty === 'easy' ? 'hard' : 'easy';
+    state = newState(selected);
+  }
   else if (key === 'mode' && state.phase === 'title') {
     selected = MODES[(MODES.indexOf(selected) + 1) % MODES.length];
     state = newState(selected);

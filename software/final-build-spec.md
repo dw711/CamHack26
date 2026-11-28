@@ -142,6 +142,16 @@ Crossing the road edge: −5 for each wheel past the edge line, so more wheels o
 - Drive Home: at 0 the car breaks down and the repair event starts; passing it restores 50. The clock keeps running.
 - Endless: at 0 the run ends.
 
+### Difficulty
+
+Chosen on the title screen with H. Easy is the default, for first-time players and judges; Hard is every rule in this spec as written. Easy adds, and changes nothing else:
+
+| Easy only | What it does |
+| --- | --- |
+| Warm-up | No sync drain for the first 15 s of a run |
+| Lane assist | When nobody is steering, the car eases back towards the nearest lane centre (never overrides the steer player) |
+| Free stalls | A stall is explained but is not a Miss, and the engine restarts by itself 0.8 s after the car stops; the team still has to pull away |
+
 ### Modes
 
 | | Drive Home | Endless |

@@ -16,6 +16,7 @@
     "mode": ["KeyM"],
     "projector": ["KeyB"],
     "overlay": ["F1"],
-    "mute": ["KeyN"]
+    "mute": ["KeyN"],
+    "difficulty": ["KeyH"]
   }
 }

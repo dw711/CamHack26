@@ -113,6 +113,8 @@ export interface Result {
 }
 
 export type Mode = 'driveHome' | 'endless' | 'tutorial';
+/** Easy adds a warm-up, lane assist and forgiving stalls (CONFIG.easy). Hard is the spec as written. */
+export type Difficulty = 'easy' | 'hard';
 
 export interface Repair {
   promptAt: number; // GO time, ms
@@ -122,6 +124,8 @@ export interface Repair {
 
 export interface GameState {
   mode: Mode;
+  difficulty: Difficulty;
+  stalledAt: number | null; // ms the engine cut out, for Easy's automatic restart
   // crashing: a head-on crash happened; the sim waits out the crash animation, then ends the run.
   phase: 'title' | 'calibrate' | 'playing' | 'crashing' | 'paused' | 'ended';
   now: number; // ms, same clock as InputEvent.t

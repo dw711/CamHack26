@@ -207,3 +207,6 @@ kbd { display: inline-block; min-width: 34px; padding: 1px 8px; margin: 0 2px; f
 .cue-late { background: var(--miss); opacity: 0.6; }
 .cue-marker { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 6px #fff; }
 .cue.over .cue-label { color: var(--miss); }
+/* Title-screen difficulty line (screens.ts). */
+.difficulty { font-family: VT323, monospace; font-size: 30px; color: var(--health); margin: -4px 0 10px; }
+.difficulty.hard { color: var(--miss); }
