@@ -1,0 +1,559 @@
+[
+ {
+  "url": "https://devpost.com/software/mr-roboto",
+  "name": "Mr Roboto",
+  "prizes": [
+   "Nintendo Switch"
+  ],
+  "built_with": [
+   "flask",
+   "intel-lab-multimeter",
+   "typescipt"
+  ],
+  "links": [
+   "https://github.com/shockingly-bad/mr-roboto"
+  ],
+  "team": [
+   "https://devpost.com/DoctorBracewell"
+  ],
+  "video": [],
+  "story": "beep boop"
+ },
+ {
+  "url": "https://devpost.com/software/catfish-1c2anr",
+  "name": "¬ Catfish",
+  "prizes": [
+   "Raspberry Pi 5"
+  ],
+  "built_with": [
+   "claude",
+   "flask",
+   "next.js",
+   "radix",
+   "tailwindcss",
+   "tavily"
+  ],
+  "links": [
+   "https://catfish-camhack.vercel.app",
+   "https://github.com/zeyu2001/camhack-frontend"
+  ],
+  "team": [
+   "https://devpost.com/liuzihe02",
+   "https://devpost.com/zeyu2001"
+  ],
+  "video": [
+   "https://www.youtube.com/embed/POQ6fMcnatM"
+  ],
+  "story": "Inspiration (Black Mirror - \"Hang the DJ\") Dating apps can be overwhelming. It's often difficult to create genuine responses to every message, so we've noticed a couple of key problems with modern apps: Creating an engaging profile that authentically represents you Identifying compatible matches Starting meaningful conversations that lead to real connections Great date ideas Inspired by these challenges, we created ¬ Catfish (Not Catfish) - an AI-powered dating assistant that helps users optimize their dating profiles and interactions while maintaining authenticity. What it does ¬ Catfish provides four key features: Automatic Profile Curation: Analyzes your Instagram photos, Spotify songs, and app personal information to create a tailored dating profile bio, and personalized responses to profile questions. Sync with Tinder in one click, no need to open Tinder ever again - just show up for the good matches. Match Compatibility: Analyzes your profile and potential matches, and shared values to identify top matches. Smart Openers: Generates personalized opening messages for each match. References specific details from match profiles images/bio. Send in one click, no need to open Tinder ever again - just show up for the good matches. Date Ideas: Suggests personalized date activities based on shared interests in bios. Integrates with Tavily search API for real-time local event recommendations. Provides venue links and relevant details. How we built it Technical Stack: Frontend: Next.js, TailwindCSS, Radix UI Backend: Flask and Next.js on Vercel Serverless. Integrates with Instagram OAuth and official API + Tinder's reverse-engineered unofficial API (hehe) AI Integration: Anthropic's Claude 3.5 Sonnet for natural language processing Search Integration: Tavily API for real-time date recommendations"
+ },
+ {
+  "url": "https://devpost.com/software/sitewalker",
+  "name": "Site Walker",
+  "prizes": [
+   "Tile Tracker"
+  ],
+  "built_with": [
+   "javascript",
+   "python"
+  ],
+  "links": [
+   "https://github.com/Pidongg/scifi_browser"
+  ],
+  "team": [
+   "https://devpost.com/Pidongg"
+  ],
+  "video": [],
+  "story": "Inspiration The flickering blue light of the holo-screen illuminated the young Padawan's face. His brow was furrowed in concentration as he navigated the vast archives of the Jedi Temple. He was searching for information on an ancient Sith Lord, but the sheer volume of data was overwhelming. Scrolling through endless pages of text was tedious and frustrating. He longed for a way to navigate the archives more efficiently, to feel the flow of information like a Jedi Master. Suddenly, a voice echoed in his mind, \"Use the Force, young one.\" The Padawan closed his eyes and reached out with his mind. He felt the Force flowing through him, connecting him to the archives. With a gentle push of his will, the pages began to scroll, effortlessly gliding through the information. He felt a thrill of excitement as he realized he could control the flow of data with the Force. He delved deeper into the archives, exploring ancient texts and forgotten lore. The Force guided his search, leading him to the exact information he needed. He discovered the Sith Lord's weakness, a crucial piece of knowledge that could save the Republic. But the Padawan's journey didn't end there. He discovered that the Force could do more than just scroll through pages. He could manipulate the text itself, transforming it into Aurebesh, the ancient language of the Jedi. He could even modify the images, bringing historical events to life with stunning realism. The Padawan emerged from the archives, his eyes shining with newfound knowledge and power. He had experienced the future of browsing, a future where the Force was not just a weapon, but a tool for exploration and discovery. This is the power of the Force Browser. Force Scroll: Control the flow of information with your mind. Jedi Archives E-Reader: Immerse yourself in ancient texts with the iconic Star Wars intro crawl. Aurebesh Text Modification: Translate any text into the language of the Jedi. Holo-Image Enhancement: Experience historical events and characters with stunning realism. Unleash the Force within you. Download the Force Browser today. What it does none of the above How we built it pain Challenges we ran into walls Accomplishments that we're proud of n/a What we learned gracie learnt what a jedi is What's next for SiteWalker not that much"
+ },
+ {
+  "url": "https://devpost.com/software/labyrinth-of-wunn",
+  "name": "Labyrinth of Wunn",
+  "prizes": [
+   "Cash"
+  ],
+  "built_with": [
+   "python"
+  ],
+  "links": [],
+  "team": [
+   "https://devpost.com/arthursun2005",
+   "https://devpost.com/happyp0tato"
+  ],
+  "video": [],
+  "story": "This is a full RPG Game where every NPC is attached internally to an LLM. Inside the \"Labyrinth of Wunn\", we bring sci-fi to reality by putting the player in a matrix of hyperrealistic interactions of NPCs, while also giving the player the freedom to do anything they want. The player can initiate dialogue (and say whatever they want) with any NPC at any time they want, while the NPCs can also do anything they want at any point in time. The RPG Game is open world, supports zooming and is open ended. Content Warning: NPC suicide, knife attacks and death. Github link: https://github.com/arthursun2005/camhack24"
+ },
+ {
+  "url": "https://devpost.com/software/charvis",
+  "name": "chARvis",
+  "prizes": [
+   "Hackiest Hack"
+  ],
+  "built_with": [
+   "edge-tts",
+   "keras",
+   "opencv",
+   "python",
+   "python-chess",
+   "stockfish",
+   "tensorflow"
+  ],
+  "links": [
+   "https://github.com/ronakde1/chess/tree/no_threading"
+  ],
+  "team": [
+   "https://devpost.com/FinleyStirk06",
+   "https://devpost.com/Liftyee",
+   "https://devpost.com/egkoppel",
+   "https://devpost.com/ronakde1"
+  ],
+  "video": [
+   "https://www.youtube.com/embed/I0zmEb8hUH0"
+  ],
+  "story": "Inspiration Our idea was based off of JARVIS within the Marvel Universe. We wanted to produce some form of augmented reality glasses that could help you with day to day activities and provide information through a display. What it does Our program takes the video output from a phone (eventually a camera in AR glasses), identifies a chess board and then identifies the pieces using a neural network. The neural network was trained using data we collected and can identify pieces with a very high accuracy even with a low resolution (37px × 37px). We send the board information to Stockfish to calculate the optimal move which is then sent to the device to display the move using an arrow onto the chess board. Eventually this would be projected inside the glasses rather than on a separate display. It also speaks the move to the user using a text-to-speech engine. How we built it We originally built a prototype that can play checkers, and trained the model to recognise tokens of different colours. We used fiducial markers to allow identifying where the board is, and split the board into 64 squares to find each piece. We then attempted to train the network using photos of chess pieces on the board. However, we initially did not have enough training data and so we had to manually sort a relatively large dataset (1200 images) and increase epochs until a high accuracy was produced. The board position is taken and sent to a chess engine to find the best next move and an arrow is displayed onto the chess board. Challenges we ran into Integration was an issue since each program had different input types and output types. For example, the output type of the second program was a list of integers representing the piece (e.g. white bishop = 5) and then this had to be turned into a board state to be passed into the chess engine. This was difficult but we used our team working skills to smoothly combine our code. A major issue we faced on the second day was the pieces were not being correctly identified due to the low quantity of training data (8 images per piece). This meant we had a piece accuracy of 70% but the chess engine requires valid states to run, so we needed to increase this closer to 100%. We provided more training data by providing a level of automation where you type a letter representing the piece to automatically sort the data. Once the model became more accurate we automated this even further using the existing model to create an initial classification of the image, only requiring human input to check and correct the classification. We also increased the training time since the training data matches quite closely to the board so overfitting the training data was not a significant issue. Accomplishments that we're proud of We gained many new skills, such as machine learning through Tensorflow and learning how to produce large training and testing datasets efficiently. In addition we learnt how to use computer vision using the Aruco fiducial markers and splitting this into squares such that it can be processed by the ML network. We are very proud that we were able to produce a functional prototypes as well as a final product with all the features we wanted, such as having a voice output of the move being made, in such a short amount of time. Also, working as a team, building different parts of the project and then being able to successfully integrate them together was something we were proud of since it gave us a highly efficient workflow allowing for us to complete this project in a short time frame. What we learned We learnt how to break a complex problem down into discrete steps that each person can code independently to allow for efficient coding. We also talked about how we would format our data so we can quickly integrate the separate subsystems. We learnt how to use computer vision to produce a normalised chess board. Without this, this program would not be possible since the warped squares could not be sorted into 64 positions easily and this would've made many other parts of the program significantly harder if not impossible. What's next for chARvis We want to expand into producing AR glasses with a more discrete camera. This does require some processing power so will most likely connect to a phone for processing. The AR glasses will provide the arrow as seen on the computer screen. We will also have the move said to the person through integrated headphones in the glasses instead of out loud."
+ },
+ {
+  "url": "https://devpost.com/software/rubber-duck-0eviqm",
+  "name": "QuackGPT",
+  "prizes": [
+   "Funniest Hack"
+  ],
+  "built_with": [
+   "bluetooth",
+   "javascript",
+   "openai",
+   "react"
+  ],
+  "links": [],
+  "team": [
+   "https://devpost.com/profjck"
+  ],
+  "video": [],
+  "story": "Inspiration Have you ever spent an hour fruitlessly trying to fix some elusive error in your code, call a coworker over for some help and then instantly spot the issue when explaining to them? There's a term for this - Rubber Duck Debugging . But sometimes you do actually need someone who can point out the issue you've become blind to. This normally requires finding a human. That sounds like a pain, surely we can do better? Introducing QuackGPT - a rubber duck that can listen to your woes and speak to you. We got this idea just after I got to this hackathon. I sat with someone who was having an issue with their React code, they explained the issue they were having and then fixed it with no input from me. What it does QuackGPT is a rubber duck that can listen to your woes and speak to you. How we built it We stream audio from a microphone hidden inside the duck to a backend. We then process this audio using OpenAI's realtime mode, preprocessing, and Whisper for audio transcription. We then stream the audio back to a speaker inside the duck. Challenges we ran into Latency of audio models Finding a rubber duck in cambridge on a few hours notice Fitting the electronics into the duck"
+ },
+ {
+  "url": "https://devpost.com/software/ba51l",
+  "name": "BA51L",
+  "prizes": [
+   "Popular vote"
+  ],
+  "built_with": [
+   "flask",
+   "javascript",
+   "nextjs",
+   "opencv",
+   "python",
+   "react",
+   "togetherai"
+  ],
+  "links": [
+   "https://github.com/RadhikaI/ba5il"
+  ],
+  "team": [
+   "https://devpost.com/bylaws"
+  ],
+  "video": [],
+  "story": "Inspiration We were inspired by computers throughout sci-fi media, especially the LCARS system in Star Trek. We wanted to create an interactive space that immersed the user into a new environment. What it does It works as a simplified operating system, with the ability to create files, translate into languages (earthly and beyond), listen to an intergalactic radio (with some fun Easter eggs!), and hop between different planets, often using the terminal, into which commands can be entered. How we built it We used OpenCV and an open-source eye tracking system for the password page. A Flask server runs in the background to help with this and the translation system, which uses Llama 3.2 3B to translate any text into a language of your choosing. Radio messages were generated, and then recorded/voice-acted by members of our team, with the exception of the music tracks. React components make up the features. Artwork in the backgrounds of the notebook, desktop was done by the team. Challenges we ran into Eye tracking libraries being fairly insensitive to some movements, limiting what could be done in our password section. Mixing both server side and client side code, when involving LLMs, was difficult at points. Accomplishments that we're proud of Implementing most features we wanted to, and creating something that was overall quite cohesive."
+ },
+ {
+  "url": "https://devpost.com/software/white-christmas",
+  "name": "White Christmas",
+  "prizes": [],
+  "built_with": [
+   "dlib",
+   "opencv",
+   "python",
+   "pytorch",
+   "ultralytics"
+  ],
+  "links": [
+   "https://github.com/tobil4sk/white-christmas"
+  ],
+  "team": [
+   "https://devpost.com/tl621",
+   "https://devpost.com/wc376"
+  ],
+  "video": [],
+  "story": "Inspiration Our inspiration comes from the Black Mirror winter special. People gain the ability to block other people in real life, which results in the targets being removed from their vision, replaced by a grey silhouette of a person. What it does The program takes a live video stream, tries to recognise people, and greys out people who have been identified from the blocked list. How we built it We built it using Python, using a library called ultralytics (with the YOLO model) for finding the outlines of people and a library called face_recognition for recognising faces based on sample images. Challenges we ran into Certain models we tried originally were too slow for real time processing. After trying out some other models, we were able to find a replacement for body segmentation that run much faster. However, our face recognition model was still causing a low frame-rate. We tried to work around the cost of the model by using multiple cores, however, due to Python's Global Interpreter Lock, it was not possible to do this without causing further issues. We had to instead sacrifice the accuracy of the model to give a more acceptable framerate. Accomplishments that we're proud of We managed to get the visual effect to look pretty close to the show, notice the black outline and pixelated inside on a blocked out person. What we learned What's next for White Christmas If we were to improve the project, we could rewrite it in C++ to avoid some of the python specific performance issues. Alternatively, we could wait for libraries to support Python 3.13 so that we can try to run Python without the GIL and potentially have much better performance. With more time, we could also try out even more models to see if we can make the face recognition more accurate. Running the program on a VR headset would also make it more immersive and closer to the show. However, we hope that this won't find a use outside of a sci-fi hackathon!"
+ },
+ {
+  "url": "https://devpost.com/software/nutrimatic-drinks-dispenser",
+  "name": "Nutrimatic Drinks Dispenser",
+  "prizes": [],
+  "built_with": [
+   "gemini",
+   "pygame",
+   "python"
+  ],
+  "links": [
+   "https://github.com/Squaresweets/CamHack2024"
+  ],
+  "team": [
+   "https://devpost.com/j22luo"
+  ],
+  "video": [],
+  "story": "Machine Assistant Inspiration Hitchhiker's Guide to the Galaxy What it does Analyses your face and then dispenses the best drink from across the galaxy that tastes almost, but not quite, entirely unlike tea How we built it Challenges we ran into Ran out of time to integrate the Mindstrom with the rest of the program Implemented TTS but did not have time to include it. Accomplishments that we're proud of Robot's face looks cute Nice text animations Does not leak (mostly) What we learned Never leave it too late to integrate everything we coded! What's next for Nutrimatic Drinks Dispenser Actually integrating the Mindstrom with the rest of the program"
+ },
+ {
+  "url": "https://devpost.com/software/hang-the-dj-ozblg6",
+  "name": "Hang The DJ",
+  "prizes": [],
+  "built_with": [
+   "css3",
+   "flask",
+   "html5",
+   "huggingface",
+   "javascript",
+   "mistral",
+   "openai",
+   "python"
+  ],
+  "links": [
+   "https://github.com/mjocc/camhack-24/"
+  ],
+  "team": [
+   "https://devpost.com/bsys22"
+  ],
+  "video": [],
+  "story": "Inspiration We were inspired by the Black Mirror episode Hang the DJ, where the twist is that a dating app calculates the compatibility score of two people by simulating them interacting with each other multiple times. This is represented by creating AI representations of people based on a profile (e.g. AI vision of an instagram profile screenshot), and creating AI chatbots representing each person that interact with each other in a range of different situations and then performing sentiment analysis. The interface is inspired by the app in the programme. Ending scene clip: https://www.youtube.com/watch?v=CCNP6yEz3vU How we built it Python Flask, with web page front end GPT4o-mini model extracting personality Loading page conversation generation with LLM MistralAI model for conversation Local AI model for sentiment analysis What's next for Hang The DJ More inputs (e.g. favourite music taste) to refine personality profile, group interactions of AI representations of people, speed, more scenarios to get a more accurate result."
+ },
+ {
+  "url": "https://devpost.com/software/ingsoc",
+  "name": "INGSOC",
+  "prizes": [],
+  "built_with": [
+   "mitmproxy",
+   "openai",
+   "python"
+  ],
+  "links": [
+   "https://github.com/thebrucecgit/ingsoc-public"
+  ],
+  "team": [
+   "https://devpost.com/jessicawang4763",
+   "https://devpost.com/shunting-khor1",
+   "https://devpost.com/thebrucecgit"
+  ],
+  "video": [],
+  "story": "Inspiration 1984 What it does How we built it Challenges we ran into Accomplishments that we're proud of What we learned What's next for Ingsoc"
+ },
+ {
+  "url": "https://devpost.com/software/droid-minions",
+  "name": "Droid Minions",
+  "prizes": [],
+  "built_with": [
+   "c#"
+  ],
+  "links": [
+   "https://github.com/acelnt/CamHack2024"
+  ],
+  "team": [
+   "https://devpost.com/ncl34"
+  ],
+  "video": [],
+  "story": "Inspiration a What it does How we built it Challenges we ran into Accomplishments that we're proud of What we learned What's next for Droid Minions"
+ },
+ {
+  "url": "https://devpost.com/software/hlirl",
+  "name": "HLIRL",
+  "prizes": [],
+  "built_with": [
+   "javascript",
+   "react",
+   "socket-io",
+   "vite"
+  ],
+  "links": [
+   "http://hlirl.fly.dev",
+   "http://hlirl.fly.dev/desktop/room",
+   "http://hlirl.fly.dev/desktop/soldierstation",
+   "http://hlirl.fly.dev/desktop/station",
+   "https://github.com/ProgrammerByte/cam-hack-24"
+  ],
+  "team": [
+   "https://devpost.com/ProgrammerByte"
+  ],
+  "video": [],
+  "story": "You when you die in our game Inspiration In terms of thought process we started at \"Super Mario in Real Life\" and pivoted to \"Half Life in Real Life\". What it does You join from your phone's browser and you can battle the other team. How we built it It's a web app with a vite frontend and a socket-io backend. Challenges we ran into We spent an extremely long time trying to create an adhoc form of indoor GPS using sound waves however numerous technical difficulties prevented this from happening. We do have an extremely messy whiteboard to remember the chaos by. Accomplishments that we're proud of Getting anything remotely functional by the deadline. What we learned Recreating GPS is hard with sound waves on such as small scale as such small things can completely throw off the calculations. What's next for HLIRL For any multiplayer game, it's future is in the hands of those who play it."
+ },
+ {
+  "url": "https://devpost.com/software/death-star",
+  "name": "Death Star",
+  "prizes": [],
+  "built_with": [
+   "android-studio",
+   "arcore",
+   "java"
+  ],
+  "links": [
+   "https://github.com/SakthivelanPandy/Position",
+   "https://github.com/force-captain/Ghostbuster"
+  ],
+  "team": [
+   "https://devpost.com/PennyOddog",
+   "https://devpost.com/SakthivelanPandy"
+  ],
+  "video": [],
+  "story": "The Conception The 3 of us - Sean, Penny and Sakthi, were sitting around the table, when suddenly the force ghost of Darth Vader appeared before us and forced us to rebuild the Death Star, after the previous one was destroyed. We had wanted to build the Proton Pack from Ghostbuster instead, but with our lives on the line we had no choice but to abandon our project, and start building a WMD instead. The Development This project was built using Java, blood and tears There are two apps: one to control the Death star and another to view it in its full glory, destroying any planets. The files Gun Death Star These are build files, you will have to build them yourself Any problems are a result of you building it incorrectly, our code is flawless"
+ },
+ {
+  "url": "https://devpost.com/software/jane-milky-way",
+  "name": "Jane Milky Way",
+  "prizes": [],
+  "built_with": [
+   "css",
+   "html",
+   "javascript",
+   "json",
+   "pouchdb"
+  ],
+  "links": [
+   "https://github.com/ugo256/interstellar-marketplace"
+  ],
+  "team": [
+   "https://devpost.com/ugo256"
+  ],
+  "video": [],
+  "story": "Inspiration space What it does lets you see stocks from other planets How we built it code Challenges we ran into bugs Accomplishments that we're proud of it kinda works What we learned frontend What's next for Jane Milky Way jane universe"
+ },
+ {
+  "url": "https://devpost.com/software/person-of-interest-machine",
+  "name": "Person Of Interest Machine",
+  "prizes": [],
+  "built_with": [
+   "flask",
+   "python",
+   "pytorch"
+  ],
+  "links": [
+   "https://github.com/Yetiowner/POI-machine-camhack",
+   "https://github.com/mabelsymes/CamHack2024.git"
+  ],
+  "team": [
+   "https://devpost.com/Yetiowner",
+   "https://devpost.com/myjsymes"
+  ],
+  "video": [],
+  "story": "Inspiration Person Of Interest is a dystopian sci-fi TV programme. The premise is that after 9/11, the government hire a company to build an artificial super-intelligence capable of predicting terrorist attacks before they happen. The AI, known as \"The Machine\", uses the government CCTV feeds (that show everything happening everywhere in the US) and identifies suspicious actions using advanced reasoning. The creator of the machine then secretly modifies it so that it notices all kinds of crimes, and teaches it to ring a nearby payphone to notify him of this, so that the crime can be stopped beforehand. What it does One laptop hosts a website that simulates the payphone. The second laptop has a program on it that analyses its camera footage. When a banana is spotted by the second laptop, it reports this as a violent crime, and causes the \"phone\" on the first laptop to ring. When picked up, the first laptop's website shows the processed footage. The processed footage identifies the innocents (those not currently holding a banana) and the perpetrator (the one currently holding a banana). How we built it Mabel did the front-end website, and Oliver designed the Machine Learning in the backend. The backend analyses footage from the camera, and uses a semantic segmentation U-NET (which Oliver trained with his own synthetic data) to identify pixel-wise banananess. If a large clump of pixels that are classified as a banana is detected, we use OpenPose's pre-trained model to do pose estimation of everyone in the footage, and identifies which hand from which person is closest to the banana (to work out who is holding it.) We then work out where the head is on the skeleton containing the closest arm, and draw a bounding box around it. Every skeleton gets a bounding box around its head, but only the one holding a banana has a red one (to make it clear they are the perpetrator). We then take the bounding-box only image, the image with annotated pose estimation, and the cropped head of the perpetrator, and send all these images to the server (which is run with flask). The first time a banana is spotted, the server's \"phone\" rings, and when \"picked up\", it shows the real-time feed of these images. Challenges we ran into In Person of Interest, The Machine uses a computer the size of a massive underground warehouse, and we only had a pair of laptops with no external GPU. This made it very hard to recreate. Instead, we decided that while it would be extremely difficult to predict something happening without advanced reasoning (we realised while we were making it that OpenAI no longer allows access to the API with the free tier) it would be much easier to identify crimes at the time they are happening. However, (for some reason), we were not allowed to bring a gun into the computer lab, so we made do with a banana to stand in for a gun. Unfortunately, on the second day they ran out of bananas, so instead we used yellow-coloured cardboard as a standin for that. Also, it was very difficult to make this project work in real-time, given that everything was run on the CPU, so quite a lot of time was spent balancing speed and accuracy. Accomplishments that we're proud of We worked on the server and backend completely separately, and were surprisingly able to connect them in under half an hour. This is because we had both written convenient APIs to interact with both front-end and back-end. We were also proud of how there are very few false positives in the banana detection, minimizing unnecessary calls. We were also proud of being able to train the U-NET entirely from scratch on a synthetic dataset, and how the synthetic dataset followed a very similar data distribution to reality. What we learned Oliver learned how to use OpenPose in pytorch. Mabel learned how to use flask with her webserver. What's next for Person Of Interest Machine In future, the project could be refined by enforcing temporal consistency, as it has a tendency to temporarily forget who the person holding the banana is, and then go back to the correct one. In addition, we would try to identify banana-based violence before it actually occurs, which is more in keeping with the original TV show, e.g. by seeing if someone is malevolently approaching a banana."
+ },
+ {
+  "url": "https://devpost.com/software/arkangel-6hdt8q",
+  "name": "Arkangel",
+  "prizes": [],
+  "built_with": [
+   "python"
+  ],
+  "links": [
+   "https://github.com/Arya-Golkari/camhack2024.git"
+  ],
+  "team": [
+   "https://devpost.com/Arya-Golkari",
+   "https://devpost.com/awrreny",
+   "https://devpost.com/shenglun2000",
+   "https://devpost.com/zeynepnazlit"
+  ],
+  "video": [
+   "https://www.youtube.com/embed/O9JteOuo5TI"
+  ],
+  "story": "Inspiration Arkangel What it does How we built it Challenges we ran into Accomplishments that we're proud of What we learned What's next for Arkangel"
+ },
+ {
+  "url": "https://devpost.com/software/strange",
+  "name": "Project Strange",
+  "prizes": [],
+  "built_with": [
+   "arkit",
+   "php",
+   "swift"
+  ],
+  "links": [
+   "https://github.com/sheepymeh/CamHack-2024"
+  ],
+  "team": [
+   "https://devpost.com/CedricKhuaYanHan",
+   "https://devpost.com/colinzqy",
+   "https://devpost.com/jiayang"
+  ],
+  "video": [],
+  "story": "Inspiration The Interdimensional Portal in Dr. Strange allows people to walk through it to a whole new location. We want to bring a portal to a different world into the palm of our hands (teleportation not yet implemented). What it does Strange projects a stylized version of the world through an iPhone. Users can walk through a virtual portal into an altered AR world where they can imagine objects and place them, with 3D models generated by AI. How we built it The effects on-screen are created using a neural style transfer model, which runs locally. ARKit and a text-to-3D model are then combined to composite objects on the filtered video. Challenges we ran into Compressing the style transfer model into a format that runs at a high framerate on the iPhone was difficult as some of the SDKs provided by Apple were still experimental. We couldn't use a remote server for this either as on-device inference provides better latency. Thus, heavy optimization was required to provide a smoother experience. Accomplishments that we're proud of Writing an ARKit app with AI integration in a day was tough but rewarding. We are also proud of our ideation process, coming up with something that is very different from what we typically do. What we learned We learned project management skills and balancing the workload between the different skillsets of our members. On hard skills, we refined our knowledge in AI, iOS development, and server-side deployments. What's next for Strange We could add support for arbitrary filters based on images and text to make it a true portal to any world. Multiplayer, collaborative worldbuilding is also an exciting idea that could bring worldwide fan bases closer together."
+ },
+ {
+  "url": "https://devpost.com/software/beyondthegrave-com",
+  "name": "BeyondTheGrave.com",
+  "prizes": [],
+  "built_with": [
+   "python"
+  ],
+  "links": [
+   "https://github.com/daniel-ljb/camhack24"
+  ],
+  "team": [
+   "https://devpost.com/khm39"
+  ],
+  "video": [],
+  "story": "."
+ },
+ {
+  "url": "https://devpost.com/software/cosmotrash",
+  "name": "CosmoTrash",
+  "prizes": [],
+  "built_with": [
+   "css",
+   "html",
+   "javascript"
+  ],
+  "links": [
+   "https://cosmobrain0.github.io/cam-hack-2024/",
+   "https://github.com/cosmobrain0/cam-hack-2024"
+  ],
+  "team": [
+   "https://devpost.com/GenRem",
+   "https://devpost.com/Nickha007",
+   "https://devpost.com/xns20"
+  ],
+  "video": [],
+  "story": "Inspiration There's trash in space. What it does Space junk cleaner simulator How we built it HTML, CSS and JS. Challenges we ran into Using JS and git. Accomplishments that we're proud of The movement and the game works What we learned How to use matter.js What's next for CosmoTrash Nothing"
+ },
+ {
+  "url": "https://devpost.com/software/useit",
+  "name": "USEIT",
+  "prizes": [],
+  "built_with": [
+   "gpu",
+   "html5",
+   "rust"
+  ],
+  "links": [],
+  "team": [
+   "https://devpost.com/TrueBoxGuy"
+  ],
+  "video": [],
+  "story": "Inspiration N/A What it does How we built it Challenges we ran into Accomplishments that we're proud of What we learned What's next for USEIT"
+ },
+ {
+  "url": "https://devpost.com/software/valinor",
+  "name": "Valinor",
+  "prizes": [],
+  "built_with": [
+   "fastapi",
+   "openai",
+   "python",
+   "react-native",
+   "sql",
+   "typescript"
+  ],
+  "links": [],
+  "team": [
+   "https://devpost.com/benyang2211"
+  ],
+  "video": [],
+  "story": "https://github.com/benyang2211/Elvish-Duolingo/tree/main"
+ },
+ {
+  "url": "https://devpost.com/software/s-u-r-v-e-i-l",
+  "name": "S.U.R.V.E.I.L",
+  "prizes": [],
+  "built_with": [
+   "amazon-web-services",
+   "digital-signal-processing",
+   "flask",
+   "introduction-to-graphics",
+   "magic",
+   "mediapipe",
+   "nextjs",
+   "opencv",
+   "react",
+   "scikit",
+   "socket.io",
+   "tailwind",
+   "thanos"
+  ],
+  "links": [
+   "https://github.com/dvdg6566/enhancer-backend",
+   "https://github.com/vlwk/enhancer/"
+  ],
+  "team": [
+   "https://devpost.com/dvdg6566",
+   "https://devpost.com/igorsformal",
+   "https://devpost.com/spdskatr",
+   "https://devpost.com/victorlohwk"
+  ],
+  "video": [],
+  "story": "Zooming in on an enhanced image Inspiration Our project was inspired by Tony Stark/Iron Man , who had a fully functional Augmented Reality Control Hub to easily move around and manage pictures and videos. What it does Integrated features include: Gestures for swiping, deleting, zooming in and pointing at images (Try a snap :) Voice commands for image enhancements, undo command, resetting images and navigation (Try saying Sus :) Accomplishments that we're proud of Our team built a fully cohesive and functional prototype, integrating: De-convolutional image unblurring algorithm using discrete cosine transform and FFT OpenCV and Tensorflow-powered gesture recognition software fitted with custom feature matching Futuristic React and NextJS user interface. AWS-based WebSockets C2 Server for multiple-device synchronization and high-performance image processing What's next for S.U.R.V.E.I.L Try saying \"Zoom!\""
+ },
+ {
+  "url": "https://devpost.com/software/interception-zr0jdn",
+  "name": "Interception",
+  "prizes": [],
+  "built_with": [
+   "next.js"
+  ],
+  "links": [
+   "https://camhack24.vercel.app/"
+  ],
+  "team": [
+   "https://devpost.com/L3ungj"
+  ],
+  "video": [],
+  "story": "Github Links Frontend https://github.com/myst-6/camhack24 Backend https://github.com/myst-6/camhack24-firebase"
+ },
+ {
+  "url": "https://devpost.com/software/bot-or-not-lktwab",
+  "name": "Bot-Or-Not",
+  "prizes": [],
+  "built_with": [
+   "godot",
+   "python"
+  ],
+  "links": [
+   "https://github.com/AmirH32/Bot-Or-Not"
+  ],
+  "team": [
+   "https://devpost.com/AmirH32",
+   "https://devpost.com/BillLeoutsakosvl346",
+   "https://devpost.com/RockaBen99",
+   "https://devpost.com/supertiefighter"
+  ],
+  "video": [],
+  "story": "Inspiration Terminator/Sky net, the Turing test and a bit of creativity + democracy What it does It is a stealth game with an interesting, unique never-seen-before twist How we built it Game engine: Godot Used for rendering, pathfinding, etc. Backend: Python flask and Mistral API Challenges we ran into git, integrating the game with a backend etc Accomplishments that we're proud of making git work What we learned how to use git better What's next for Bot-Or-Not Sleep"
+ },
+ {
+  "url": "https://devpost.com/software/inside-out-memory-globe",
+  "name": "Inside Out Memory Globe",
+  "prizes": [],
+  "built_with": [
+   "flask",
+   "node.js",
+   "python",
+   "react"
+  ],
+  "links": [
+   "https://github.com/ZejiaYang/Hackathon_Memory_Globe"
+  ],
+  "team": [
+   "https://devpost.com/YutingShang",
+   "https://devpost.com/robdancer",
+   "https://devpost.com/zejiayang2003"
+  ],
+  "video": [],
+  "story": "login page memory page Inspiration Ever wished for a cozy spot to capture and treasure your memories, ready to revisit whenever you like? Or maybe you want to understand your emotions better? What it does The Memory Globe is here to help! With the guidance of Joy, Sadness, Anger, Fear, and Disgust, you’ll discover delightful connections between your feelings and memories! How we built it Using Python and Flask as the backend to support ML models of sentiment analysis and graph algorithms. The frontend is built with React and Node.js. Challenges we ran into Connecting the backend with the frontend. What we learned Integration Insights : We gained valuable experience in integrating a Flask backend with a React frontend, learning how to manage state and API calls effectively. Sentiment Analysis : We deepened our understanding of sentiment analysis models and how they can be applied to enhance user experience by interpreting emotions from user inputs. Graph Algorithms : Implementing graph algorithms taught us about the importance of connections in data, allowing us to visualize relationships between memories and emotions. Collaboration : Working as a team reinforced the significance of clear communication and collaboration, especially when troubleshooting integration issues between the backend and frontend. User Experience Focus : We learned the importance of user-friendly design and intuitive interfaces, ensuring that users feel comfortable navigating their emotional journeys within the Memory Globe."
+ },
+ {
+  "url": "https://devpost.com/software/doctor-who-virtual-experience",
+  "name": "Doctor Who Virtual Experience + Infinite Note App",
+  "prizes": [],
+  "built_with": [
+   "c#",
+   "python",
+   "unity"
+  ],
+  "links": [
+   "https://github.com/Selucus/NoteApp",
+   "https://github.com/rilltan/hackathon_new"
+  ],
+  "team": [
+   "https://devpost.com/rilltan"
+  ],
+  "video": [],
+  "story": "The main scene Inspiration Day of the Doctor 3D paintings (officially called \"stasis cubes\") What it does Simulates looking through the TARDIS doors, using your laptop screen How we built it Webcam tracks eye postion to change perspective shown on laptop Challenges we ran into Overcomplicating the unity with some difficult shaders when they actually weren't nessercary Accomplishments that we're proud of Rohan getting the main effect working at 3:46 am What we learned Step back from the project and find a simpler path when you have a seemingly overcomplicated method What's next for Doctor Who Virtual Experience Improving the scaling and turning so they are all physically based and not estimated and tweaked"
+ }
+]
