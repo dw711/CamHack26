@@ -46,6 +46,7 @@ export function createState(seed: number, now = 0, mode: Mode = 'driveHome'): Ga
     shiftRatedThisClutch: false,
     lastGearRatedAt: -1e9,
     corner: null,
+    cornerWatch: null,
     nextMarker: 0,
     health: CONFIG.startHealth,
     edgeMax: 0,
@@ -217,11 +218,12 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
   // Corner window opens at each marker and closes after 1.5 s.
   const markers = s.route.markers;
   if (s.nextMarker < markers.length && s.car.z >= markers[s.nextMarker].z) {
-    if (s.corner) closeCornerAsMiss(s, now);
+    if (s.corner) closeCorner(s);
+    s.cornerWatch = null; // a new bend: the last one was survived
     s.corner = { marker: s.nextMarker, openAt: now, brakeAt: null, steerAt: null };
     s.nextMarker += 1;
   }
-  if (s.corner && now - s.corner.openAt > CONFIG.cornerMarkerMs) closeCornerAsMiss(s, now);
+  if (s.corner && now - s.corner.openAt > CONFIG.cornerMarkerMs) closeCorner(s);
 
   const d = drunkenness(s.sync);
   const prevTarget = (s.delayed.steerRight ? 1 : 0) - (s.delayed.steerLeft ? 1 : 0);
@@ -234,6 +236,7 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
 
   updateObstacles(s, dt);
   updateEdge(s);
+  watchCorner(s, now);
   // Tutorial: no clock and no sync drain, so nobody is punished while learning.
   if (s.mode !== 'tutorial') drainSync(s, dt);
   s.peakBac = Math.max(s.peakBac, bac(drunkenness(s.sync)));
@@ -242,11 +245,30 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
   else if (s.mode === 'endless') updateEndless(s);
 }
 
-function closeCornerAsMiss(s: GameState, now: number): void {
+/**
+ * The 1.5 s cue window closed without both brake and steer. That alone is not a Miss: a team
+ * that keeps the car on the road through the bend without braking is fine. Watch the rest of
+ * the bend instead (watchCorner).
+ */
+function closeCorner(s: GameState): void {
   const c = s.corner!;
   const late: Role = c.brakeAt === null ? 'gas' : 'steer';
-  applyRating(s, 'corner', 'MISS', late, null, now, late === 'gas' ? 'no brake into the bend' : 'no steer into the bend');
+  s.cornerWatch = {
+    endZ: s.route.markers[c.marker].endZ,
+    late,
+    note: late === 'gas' ? 'ran wide: no brake into the bend' : 'ran wide: no steer into the bend',
+  };
   s.corner = null;
+}
+
+/** Miss only if a wheel leaves the road before the end of an un-cued bend. */
+function watchCorner(s: GameState, now: number): void {
+  const w = s.cornerWatch;
+  if (!w) return;
+  if (s.car.wheelsOff > 0) {
+    applyRating(s, 'corner', 'MISS', w.late, null, now, w.note);
+    s.cornerWatch = null;
+  } else if (s.car.z >= w.endZ) s.cornerWatch = null;
 }
 
 /** Does the speed call for this shift? Up: fast enough for the new gear. Down: not too fast for it. */

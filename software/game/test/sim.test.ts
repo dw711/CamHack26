@@ -480,3 +480,24 @@ describe('stalling in 1st', () => {
     expect(last(h.s).note).toContain('stopped without clutch');
   });
 });
+
+describe('bends taken without the brake-and-steer cue', () => {
+  const bend = (x: number, heading: number) => {
+    const h = harness();
+    h.s.sync = 100;
+    h.s.route.markers = [{ z: 20, dir: 1, endZ: 250 }];
+    Object.assign(h.s.car, { connected: true, speed: 60, gear: 3, x, heading });
+    h.key('gas', true, 10);
+    h.until(6000);
+    return h.s.ratings.filter((r) => r.kind === 'corner');
+  };
+  it('are not a Miss if the car stays on the road', () => {
+    expect(bend(-1.75, 0)).toEqual([]);
+  });
+  it('are a Miss if the car runs off the road before the bend ends', () => {
+    const r = bend(-2.5, -0.05); // drifting left towards the verge
+    expect(r).toHaveLength(1);
+    expect(r[0].rating).toBe('MISS');
+    expect(r[0].note).toContain('ran wide');
+  });
+});

@@ -59,6 +59,7 @@ export interface Chunk {
 export interface CornerMarker {
   z: number;
   dir: -1 | 1; // -1 left curve, 1 right curve
+  endZ: number; // where the bend ends (m along the route)
 }
 
 export interface Route {
@@ -143,6 +144,8 @@ export interface GameState {
   shiftRatedThisClutch: boolean; // only the first shift per clutch press is rated
   lastGearRatedAt: number; // anti-farming cooldown
   corner: { marker: number; openAt: number; brakeAt: number | null; steerAt: number | null } | null;
+  /** A bend taken without the brake-and-steer cue: only a Miss if the car leaves the road before endZ. */
+  cornerWatch: { endZ: number; late: Role; note: string } | null;
   nextMarker: number;
 
   health: number;

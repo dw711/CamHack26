@@ -79,7 +79,7 @@ All timing uses key timestamps (`performance.now()` on keydown and keyup).
 | --- | --- | --- |
 | Gear change | Clutch down, then stick pressed: gap between the two | 300 ms (to be tuned in playtests). Stick before clutch = Miss. Only shifts the speed calls for are rated, at most one every 4 s (see below) |
 | Pull-away | Clutch released and gas pressed: gap between the two, either order | 400 ms. Too far apart = stall |
-| Cornering | Brake and steer both start after a curve marker: gap between the two | 500 ms, both within 1.5 s of the marker |
+| Cornering | Brake and steer both start after a curve marker: gap between the two | 500 ms, both within 1.5 s of the marker. Not braking or steering on the cue is no penalty in itself: it is only a Miss if a wheel then leaves the road before the bend ends |
 | Repair (Drive Home) | All four players press their main key (D, W, E, Space) after the prompt: spread from first to last | 500 ms, 3 times in a row |
 
 | Rating | Timing | Sync | Streak | Points |
