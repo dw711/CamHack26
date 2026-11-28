@@ -250,3 +250,13 @@ kbd { display: inline-block; min-width: 34px; padding: 1px 8px; margin: 0 2px; f
   text-shadow: 0 0 18px rgba(0, 0, 0, 0.9), 0 2px 0 #000;
 }
 .scenery-tag small { display: block; font-size: 22px; color: #c9d6cf; letter-spacing: 2px; }
+
+/* End-screen sync graph (screens/syncGraph.ts) */
+.sync-graph-box { margin-top: 12px; width: 836px; padding: 8px 14px 4px; border: 2px solid #2f3f38; background: rgba(10, 15, 13, 0.8); font-family: VT323, monospace; box-sizing: content-box; }
+.sync-graph { display: block; width: 100%; height: auto; }
+.sg-grid { stroke: #2f3f38; stroke-width: 1; }
+.sg-axis { fill: #8fa59b; font-size: 14px; font-family: VT323, monospace; }
+.sg-line { fill: none; stroke: var(--sync); stroke-width: 2.5; stroke-linejoin: round; }
+.sg-miss { fill: var(--miss); stroke: var(--night); stroke-width: 1.5; }
+.sg-hit { stroke: var(--sodium); stroke-width: 2.5; }
+.sg-label { fill: #ffd0cc; font-size: 16px; font-family: VT323, monospace; }

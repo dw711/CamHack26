@@ -12,6 +12,12 @@ export const CONFIG = {
   cornerWindowMs: 500,
   cornerMarkerMs: 1500, // brake and steer must both start within this long after the marker
 
+  // End-screen sync graph (sim/trace.ts).
+  trace: {
+    sampleS: 0.5, // play time between samples; smaller is smoother but fills up sooner
+    maxPoints: 240, // past this, every other sample is dropped and the gap doubles
+  },
+
   startSync: 80,
   syncDrainPerSec: 1,
   syncDelta: { PERFECT: 10, GREAT: 6, GOOD: 3, MISS: -15 },

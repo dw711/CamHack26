@@ -174,7 +174,8 @@ Sync points = rating points × the streak multiplier (×1, +0.5 per Perfect or G
 4. Driving (mockup A), with rating pops (mockup B) and drunk effects (mockup C).
 5. Breakdown and repair (Drive Home).
 5b. Homecoming cutscene (Drive Home, on reaching home; about 11 s, Enter skips): fade to black, "You made it home." Then you're standing by the car, and the lit building is a pub, The Last Orders: "This isn't home. It's the pub." The camera turns to the car, totalled round the car-park lamp post, whatever happened on the drive: "You never left the car park. You were never fit to drive." The end screen then reads HOME SAFE? with "You never made it home. Your car is totalled outside the pub." The clock and score freeze when home is reached.
-6. End screen: result, score, best streak, the latest player most often, the breathalyser (peak BAC and SDLP verdict), **what cost you** (the causes that lost the most sync or health, worst first), and "Don't drink and drive."
+6. End screen: result, score, best streak, the latest player most often, the breathalyser (peak BAC and SDLP verdict), **what cost you** (the causes that lost the most sync or health, worst first), a **sync graph**, and "Don't drink and drive."
+   - Sync graph: sync over the run, sampled every 0.5 s of play. Past 240 samples every other one is dropped and the gap doubles, so long Endless runs still fit. Red dots mark each Miss, orange ticks along the bottom mark each hit, and the two biggest sync losses are labelled with their cause.
 
 While driving, the HUD lists what just lost points under the clock (top left): each Miss with its sync cost and any streak it broke, and each hit with its health cost. Lines fade after 8 s.
 

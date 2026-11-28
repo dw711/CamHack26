@@ -2,6 +2,7 @@
 // render and HUD only read it. Change only with both software people agreeing.
 
 import type { Loss } from './losses';
+import type { SyncTrace } from './trace';
 
 export type Role = 'steer' | 'gas' | 'stick' | 'clutch';
 export type Action = 'steerLeft' | 'steerRight' | 'gas' | 'brake' | 'shiftUp' | 'shiftDown' | 'clutch';
@@ -178,6 +179,7 @@ export interface GameState {
   losses: Loss[]; // what lost points, newest last, capped (sim/losses.ts)
   nextLossId: number;
   lossTally: Record<string, { count: number; sync: number; car: number }>; // by cause, whole run
+  trace: SyncTrace; // sync over the run, for the end-screen graph (sim/trace.ts)
   /** Set at a head-on crash: when, how fast we were going (km/h), and which oncoming car. */
   headOn: { at: number; speed: number; otherId: number } | null;
 }

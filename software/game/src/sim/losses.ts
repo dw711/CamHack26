@@ -2,6 +2,7 @@
 // list them as they happen and the end screen can total them by cause. Pure logic.
 
 import type { GameState } from './state';
+import { markTrace } from './trace';
 
 export interface Loss {
   id: number;
@@ -22,6 +23,7 @@ export function recordLoss(s: GameState, what: Loss['what'], amount: number, cau
   const tally = (s.lossTally[cause] ??= { count: 0, sync: 0, car: 0 });
   tally.count += 1;
   tally[what] += amount;
+  if (amount > 0) markTrace(s, what, cause, amount);
 }
 
 /** The causes that cost the most, worst first: by count, then by amount. */

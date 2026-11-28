@@ -6,6 +6,7 @@ import { worstCauses } from '../sim/losses';
 import { sdlpVerdict } from '../sim/sdlp';
 import type { GameState, Mode, Role } from '../sim/state';
 import { hazardLabel, type Scenery } from '../render/scene';
+import { syncGraphSvg } from './syncGraph';
 
 const MODE_NAME: Record<Mode, string> = { driveHome: 'DRIVE HOME', endless: 'ENDLESS', tutorial: 'TUTORIAL' };
 const MODE_BLURB: Record<Mode, string> = {
@@ -102,6 +103,10 @@ export class Screens {
       <div class="costs">
         <div class="bz-title">WHAT COST YOU</div>
         ${costs(s, scenery)}
+      </div>
+      <div class="sync-graph-box">
+        <div class="bz-title">SYNC OVER THE RUN</div>
+        ${syncGraphSvg(s.trace, s.runTime, (c) => hazardLabel(c, scenery)) || '<div class="cost-row">Too short to graph.</div>'}
       </div>
       <p class="psa">Don't drink and drive.</p>
       <p class="again">R to drive again · ENTER for the title</p>`;

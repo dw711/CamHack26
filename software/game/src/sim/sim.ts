@@ -10,6 +10,7 @@ import { generateRoute } from './route';
 import { logLane } from './sdlp';
 import { ACTIONS, type Action, type Difficulty, type GameState, type Held, type Effect, type InputEvent, type Mode, type Role } from './state';
 import { applyRating, drainSync, rate } from './sync';
+import { newTrace, sampleSync } from './trace';
 
 const noKeys = (): Held => Object.fromEntries(ACTIONS.map((a) => [a, false])) as Held;
 
@@ -71,6 +72,7 @@ export function createState(seed: number, now = 0, mode: Mode = 'driveHome', dif
     losses: [],
     nextLossId: 1,
     lossTally: {},
+    trace: newTrace(),
   };
 }
 
@@ -290,6 +292,7 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
   if (s.mode !== 'tutorial' && !warmUp) drainSync(s, dt);
   s.peakBac = Math.max(s.peakBac, bac(drunkenness(s.sync)));
   logLane(s);
+  sampleSync(s);
   if (s.mode === 'driveHome') updateDriveHome(s, dt);
   else if (s.mode === 'endless') updateEndless(s);
 }
