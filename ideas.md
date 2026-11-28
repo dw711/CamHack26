@@ -4,7 +4,7 @@
 
 | Idea | Pitch | Theme | Feasibility | Demo | Total |
 |---|---|---|---|---|---|
-| **Alibi** | Multi-Echo murder mystery where the clocks disagree | 9 | 8 | 9 | **26** |
+| **Alibi** | Murder mystery across three Echos (with an Echo Show screen): every suspect tells the truth, but their clocks don't agree | 9 | 8 | 9 | **26** |
 | **Phase** | Echo ensemble that turns latency into music | 10 | 5 | 9 | 24 |
 | **Lag Bridge** | Grandma ↔ grandkid messaging across time zones & generations | 8 | 8 | 7 | 23 |
 | **Body Clock** | Jet-lag / circadian resync coach | 9 | 8 | 6 | 23 |
@@ -89,16 +89,283 @@ Laptop dashboard: event stream, transition heatmap, confidence
 
 ---
 
-## 2. Alibi: multi-Echo murder mystery where the clocks don't agree
+## 2. Alibi (expanded)
 
-**Pitch:** Three Echos, three suspects, one murder. Each one gives you its own timeline, and somebody's clock is out of sync.
+### 2.1 Pitch
 
-- **Theme fit:** Testimonies are out of sync. The twist is that one "liar" is innocent because their clock was 20 minutes slow. The real killer's alibi only holds if you assume everyone's clock was synced.
-- **Why the Echo:** physical, spatial characters. You walk to the "kitchen" Echo and interrogate the cook out loud. Each one has its own Polly voice (SSML `<voice>`) and an APL portrait.
-- **Build:** one Alexa-hosted skill. A setup intent maps `deviceId` → character (DynamoDB). The backend LLM holds a hidden ground-truth timeline JSON plus a persona and version of events for each suspect ("never contradict your ledger"). Questions use carrier phrases ("where were you {q}"). Progressive Response plays in-character filler. A projector "evidence board" plots each suspect's claims on skewed clock axes. "Tell alibi I accuse the gardener" triggers the reveal via Voice Monkey on all Echos. Needs 2–3 Echos (Dots are cheap, and the dev console simulator can be a backup).
-- **Wow:** judges play it, and the evidence board snapping the skewed clock into alignment is the memorable moment.
-- **Team split:** skill/Alexa plumbing · LLM/story/timeline consistency · evidence board/staging. Lock the story in the first 4 hours.
-- **Scores:** Theme 9 · Feasibility 8 · Demo 9
+**Winner:** *Alibi is a murder mystery played across three Echos. Every suspect tells the truth, but their clocks don't agree.*
+
+Alternates:
+- *Three suspects, three clocks, one killer: you only catch him once the timelines are in sync.*
+- *The killer's alibi is solid, as long as you assume everyone's clock was right.*
+
+---
+
+### 2.2 Core twist (the case "The 9:40 Tea")
+
+The real times below are the hidden ground truth. Each suspect reports times by their own clock.
+
+| True time | Event | Who reports it | Their clock offset |
+|---|---|---|---|
+| 21:30 | Victim last seen in the study | Butler | +5 min (red herring, small error) |
+| 21:45 | **Murder in study** | (nobody) | n/a |
+| 21:50 | Cook in hallway outside study fetching cream | Cook says "9:30". CCTV shows 21:50 | **Cook −20 min** |
+| 22:00 | Gardener walks into kitchen and has tea with the cook | Gardener: "I was with the cook at 9:40, ask her." Cook: "Yes, 9:40 by my kitchen clock." | Gardener 0 (he knows the clock is slow and uses it) |
+
+- **Naive reading (all clocks synced):** the cook "lies" because she says 9:30 and CCTV says 9:50, and she was near the study. The gardener has an alibi at 9:40.
+- **Synced reading (cook −20):** the cook's story matches CCTV exactly. The gardener actually arrived at 22:00, so he has **no alibi for 21:45**.
+- **The screen exposes the offset.** The cook's kitchen wall clock on the Show ticks live, 20 minutes behind the detective's watch strip above it. Her line, if asked, is "that old clock's always been lazy."
+
+---
+
+### 2.3 Hardware topology and graceful degradation
+
+**Primary design: 1 Echo Show + 2 screenless Echos.** This is the hardware a team most likely has, and the design is built around it.
+
+| Device | Role | Screen? |
+|---|---|---|
+| Echo Show | **The Kitchen (Cook)** plus the **Case Table** (evidence, Sync Board, Accuse) | APL, essential |
+| Dot / Echo #2 | The Study (Butler) | audio only |
+| Dot / Echo #3 | The Greenhouse (Gardener, the killer) | audio only |
+| Projector (laptop) | Audience mirror of the Case Table | web page |
+
+The Show goes to the cook on purpose. Her clock is the crux of the case, so the device with the screen is the one whose skew you have to see.
+
+**Upgrade: 3 Shows.** Each suspect's Show renders its own room, its own portrait and its **own live, skewed clock**. The Case Table moves to whichever device is tagged `desk`, or to the projector. It uses the same APL documents with a `role` parameter.
+
+**Detecting capability on every request:**
+```js
+const apl = handlerInput.requestEnvelope.context.System.device.supportedInterfaces['Alexa.Presentation.APL'];
+const hasScreen = !!apl;                 // Dots: undefined
+const maxVer = apl?.runtime?.maxVersion; // gate Video/AVG features if old
+const vp = handlerInput.requestEnvelope.context.Viewport; // size/shape/touch
+```
+- **No APL:** the device gets speech only. Asking it "show me the evidence" gets the reply "The case table is in the kitchen." Clock clues come by voice: "My pocket watch said 9:25."
+- **APL but no touch (Fire TV):** use voice equivalents such as "nudge the cook's clock back five minutes" and "lock it".
+- **Zero Shows (disaster fallback):** the projector becomes the interactive board, driven by mouse. You lose the Echo-screen story, but the game still works.
+
+---
+
+### 2.4 Screen features (each one is load-bearing)
+
+| Feature | Why it is essential | APL mechanism |
+|---|---|---|
+| **Live skewed clock** (cook's wall clock under the detective's true watch) | It is the only direct visual evidence of the offset. Ticking second hands make the 20-minute gap obvious. | AVG `VectorGraphic`. Hand rotation is bound to `Time.minutes(localTime + offsetMs)`. It runs on the device and needs no server pushes. |
+| **CCTV clip with overlay timestamp** | It is the anchor of true time. The overlay is an APL `Text` over the `Video`, not burned into the footage, so the board can re-label it. | `Video` (mp4 from Alexa-hosted S3, presigned URL) plus a `Text` overlay bound to `${clipStart + elapsed}`. |
+| **Touch-to-examine evidence** (CCTV, muddy boots, tea cups, receipt with a printed time) | Some clues exist **only** on screen. Example: the till receipt prints 21:58 for the gardener's seed purchase in town, which contradicts nothing until clocks are synced. | `TouchWrapper` `onPress` sends `SendEvent ["examine", id]`, which arrives as a UserEvent. The response adds a card and speaks a line. |
+| **Sync Board** (one lane per suspect, claim cards on a time axis, −5/+5 buttons per lane, "Lock" button) | This is the puzzle itself. When the cook's lane hits −20, her hallway card **snaps onto the CCTV card** and turns green, and the gardener's "tea at 9:40" card slides **past** the red murder line. | Local `SetValue` on a bound `offsetMin` gives instant feedback with no network. `SendEvent ["lockOffset", suspect, offsetMin]` persists the value. |
+| **Portrait reactions** | Feedback that you are onto something. The cook's portrait goes from calm to flustered, then relieved once she is synced. | `Image` source bound to `${portraitState}`, changed via `ExecuteCommands` with `SetValue` and `AnimateItem` (a small shake). |
+| **Accuse screen** | You choose a suspect and the clock that was wrong. Both are needed for a perfect score. | Pager or two `TouchWrapper` rows, then `SendEvent ["accuse", who, clockOwner]`. |
+| **Reveal: all clocks sync** | The theme payoff. Every clock hand sweeps to true time together. | A blend bound to `utcTime` against a server-provided `syncAtUtc`. Each Show animates at the same wall-clock instant, even if it rendered seconds apart (section 2.7). |
+
+Stretch features: APLA audio mixing (kitchen rain and clock ticks under the cook's voice), and `AlexaSlider` from alexa-layouts instead of the ±5 buttons.
+
+---
+
+### 2.5 Gameplay loop (what each device says and shows)
+
+| Step | Show (Kitchen / Case Table) | Dot: Butler (Study) | Dot: Gardener (Greenhouse) | Projector |
+|---|---|---|---|---|
+| **0. Setup** (done before the demo) | "Alexa, open Alibi, I am the kitchen." The device is mapped to `cook` and `desk`. | "...I am the study." Mapped to `butler`. | "...greenhouse." Mapped to `gardener`. | Lobby showing three rooms online |
+| **1. Start** | Case file intro (narrator voice). Screen shows the victim, a map of the 3 rooms, the detective's true watch and the cook's ticking clock. | (silent) | (silent) | Case title, empty timeline |
+| **2. Interrogate** (walk to each device) | "Where were you at nine thirty?" Cook (Polly voice) says "Fetching cream, 9:30 sharp." Her claim card appears on the Sync Board. | Butler (Brian voice): "Last saw him at half nine by my watch." | Gardener: "Having tea with the cook at 9:40. Ask her, check her clock." | Claim cards appear in each lane in real time |
+| **3. Examine** | Tap CCTV and the clip plays. The overlay shows "21:50 HALLWAY" with the cook visible. Her portrait turns flustered, a red contradiction badge appears, and the device says "Her story doesn't match the camera." | n/a | n/a | Red contradiction line, cook vs CCTV |
+| **4. Sync** | The player compares the two clocks and nudges the cook's lane to −20. The hallway card snaps onto CCTV (green) and the "tea 9:40" card slides past the murder line (red: alibi broken). Player taps **Lock**. | Optional: re-ask the butler. His +5 is noise and doesn't matter. | Confronted ("the cook's clock is slow"), the gardener gets evasive. The LLM state turns `cornered`. | Lanes shift, alibi card turns red |
+| **5. Accuse** | Voice ("I accuse the gardener, the cook's clock was twenty minutes slow") or touch on the Accuse screen | n/a | n/a | "ACCUSATION" banner |
+| **6. Reveal** | Renders immediately (this device made the request). All clock hands sweep to true time and the timeline replays in sync. Score card. | Voice Monkey announcement: "The butler sighs. It was never me." | Voice Monkey announcement, or a routine relaunches the skill: gardener's confession in his own Polly voice | Synced timeline replay |
+
+---
+
+### 2.6 Architecture
+
+```
+Echo Show ─────┐                       ┌─> DynamoDB (Alexa-hosted): game, devices, claims
+Dot (butler) ──┼─> Alexa-hosted Lambda ┼─> LLM API (persona answer, JSON out)
+Dot (gardener) ┘     (one skill)       ├─> Supabase/Firebase row (mirror for projector)
+                                       └─> Voice Monkey API (reveal on non-requesting Echos)
+Projector web page <── realtime subscribe ── Supabase
+```
+- **Alexa-hosted Lambda has no public HTTP endpoint,** so the projector can't poll it. The Lambda writes the game snapshot to Supabase or Firebase over HTTPS after each turn, and the projector subscribes. One 30-line write call, one static page.
+- **Progressive Response is sent on every interrogation.** The suspect says a filler line in their own voice ("Hmm, let me think..."). The LLM call is capped at about 5 s with a small model, `max_tokens` around 120 and JSON mode.
+- **Fallback for the 8 s timeout:** a cached answer table for about 15 likely question types per suspect, keyed by `{suspect, topic, timeBucket}`. The demo questions are always served from cache.
+
+#### Data model
+```json
+{
+  "caseId": "tea-940",
+  "murder": { "trueTime": "21:45", "location": "study", "killer": "gardener" },
+  "facts": [
+    { "id": "f_cctv_hall", "trueTime": "21:50", "who": "cook", "loc": "hallway", "source": "cctv", "evidenceId": "e_cctv" },
+    { "id": "f_receipt", "trueTime": "21:58", "who": "gardener", "loc": "village", "source": "receipt", "evidenceId": "e_receipt" }
+  ],
+  "suspects": {
+    "cook":     { "voice": "Joanna", "clockOffsetMin": -20, "clockName": "kitchen wall clock",
+                  "persona": "warm, flustered, honest",
+                  "claims": [ { "id": "c_cook_cream", "clockTime": "21:30", "loc": "hallway", "topic": "cream" },
+                              { "id": "c_cook_tea",   "clockTime": "21:40", "loc": "kitchen", "with": "gardener", "topic": "tea" } ] },
+    "gardener": { "voice": "Matthew", "clockOffsetMin": 0, "isKiller": true,
+                  "persona": "charming, deflects to the cook's clock",
+                  "claims": [ { "id": "c_gar_tea", "clockTime": "21:40", "loc": "kitchen", "with": "cook", "topic": "alibi" } ] },
+    "butler":   { "voice": "Brian", "clockOffsetMin": 5, "claims": [ { "id": "c_but_last", "clockTime": "21:35", "loc": "study", "topic": "victim" } ] }
+  }
+}
+```
+Dynamo items:
+- `GAME#id` holds `{ phase, revealedClaims[], examined[], playerOffsets{cook:-20,...}, accusation, syncAtUtc }`
+- `DEVICE#deviceId` holds `{ gameId, role, hasScreen, aplToken }`
+
+#### LLM contract (the LLM never decides truth)
+- **Input:** persona, the suspect's own `claims[]` (by their clock), the question, and evidence the player has confronted them with.
+- **Output:** `{ "speech": "...", "claimIdsUsed": ["c_cook_cream"], "emotion": "calm|nervous|cornered" }`.
+- The system prompt forbids inventing times outside `claims[]`.
+- `claimIdsUsed` decides what appears on the board. The LLM's prose only adds flavor.
+
+#### Contradiction detection (deterministic, roughly 20 lines)
+```
+assumedTrue(claim) = claim.clockTime - playerOffsets[claim.suspect]   // player's belief
+actualTrue(claim)  = claim.clockTime - suspects[s].clockOffsetMin      // ground truth
+contradiction(claim, fact) = same person (or "with") && |assumedTrue - fact.trueTime| <= 10min && loc differs
+alibiBroken(claim) = claim.with && assumedTrue(claim) > murder.trueTime
+```
+- The board colors use `assumedTrue`, so the player watches contradictions appear and disappear as they slide offsets.
+- Scoring uses `actualTrue`. A perfect score needs the right killer **and** the cook's clock locked at −20, with ±5 tolerance.
+
+---
+
+### 2.7 APL specifics
+
+**Documents (3 total, kept small):**
+1. `room.json`: portrait, room background, the clock pair, and "Case Table" / "Accuse" buttons. Used for every suspect role on a Show.
+2. `table.json`: a Pager with 3 pages. Page 1 is Evidence (a `Sequence` of `TouchWrapper` cards). Page 2 is the Sync Board. Page 3 is Accuse.
+3. `reveal.json`: all clocks, the synced timeline replay and the score.
+
+Build with `alexa-layouts` (`AlexaHeader`, `AlexaButton`) and `@viewportProfiles` for responsive layout. Author everything in the console's **APL authoring tool** using sample datasources, and keep it in git as JSON.
+
+**Live skewed clock (no server ticks):**
+```json
+"graphics": { "clock": { "type": "AVG", "version": "1.2", "width": 200, "height": 200,
+  "parameters": ["minDeg", "hourDeg", "secDeg"],
+  "items": [
+    { "type": "path", "pathData": "M100,4 a96,96 0 1,0 0.1,0", "stroke": "#ddd", "strokeWidth": 4 },
+    { "type": "group", "rotation": "${hourDeg}", "pivotX": 100, "pivotY": 100,
+      "items": [{ "type": "path", "pathData": "M100,100 L100,50", "stroke": "#fff", "strokeWidth": 7 }] },
+    { "type": "group", "rotation": "${minDeg}", "pivotX": 100, "pivotY": 100,
+      "items": [{ "type": "path", "pathData": "M100,100 L100,22", "stroke": "#fff", "strokeWidth": 4 }] },
+    { "type": "group", "rotation": "${secDeg}", "pivotX": 100, "pivotY": 100,
+      "items": [{ "type": "path", "pathData": "M100,110 L100,18", "stroke": "#e33", "strokeWidth": 2 }] } ] } }
+...
+{ "type": "VectorGraphic", "id": "cookClock", "source": "clock",
+  "bind": [{ "name": "t", "value": "${localTime + payload.room.offsetMs}" }],
+  "hourDeg": "${(Time.hours(t) % 12) * 30 + Time.minutes(t) * 0.5}",
+  "minDeg":  "${Time.minutes(t) * 6 + Time.seconds(t) * 0.1}",
+  "secDeg":  "${Time.seconds(t) * 6}" }
+```
+The detective's true watch is the same component with `offsetMs: 0`. **You must check in hour 1 that `localTime` bindings re-evaluate every second on real hardware.** If they don't, the fallback is `AnimateItem` rotating the second hand 360° over 60 s with a high `repeatCount`, with the server setting the initial angles.
+
+**Touch flow (from the device to the skill):**
+- **Examine:** `TouchWrapper.onPress` runs `[{type:"SendEvent", arguments:["examine","e_cctv"]}]`.
+  1. The Lambda receives `Alexa.Presentation.APL.UserEvent` and reads `request.arguments`.
+  2. It updates Dynamo and returns speech plus an `ExecuteCommands` directive (same `token` as the rendered doc).
+  3. The commands are `SetValue` (`componentId:"cctv", property:"playing", value:true`), `ControlMedia play`, `SetValue` on the portrait state and `AnimateItem` (shake).
+- **Sync lane:** the −5/+5 buttons run **only** local `SetValue` on the lane's bound `offsetMin`. Card `translateX` is bound to `(claimMin - offsetMin - axisStart) * pxPerMin` and the color to the contradiction expression. That gives instant feedback with zero latency. Only **Lock** sends `SendEvent ["lockOffset","cook","${offsetMin}"]`.
+  - The contradiction check also has to exist as a tiny APL expression. Keep it simple: the cook's card turns green when `offsetMin == payload.cctvDeltaMin`. The server recomputes and confirms on Lock.
+- **New claim cards from voice turns:** if the question was asked **on the Show**, the response carries `UpdateIndexListData` (dynamic `DynamicIndexList` datasource) to append the card without re-rendering. If it was asked on a Dot, the Show can't be pushed, so it re-renders the latest state on its next request (any tap or utterance). The projector is the always-live view.
+
+**Keeping the screen alive:**
+- Omit `shouldEndSession`. On screen devices the document then stays up with the mic closed, and touch still sends UserEvents.
+- Set `"settings": {"idleTimeout": 600000}` in the docs. **Verify the maximum the device honors.**
+- Re-render on `LaunchRequest` if the screen falls back to home.
+
+**Reveal that is actually in sync:**
+- The server sets `syncAtUtc = now + 4000 ms` and passes it in the datasource.
+- Each clock binds `offsetNow = utcTime < syncAtUtc ? offsetMs : offsetMs * max(0, 1 - (utcTime - syncAtUtc) / 3000)`.
+- Every Show (in the 3-Show topology, launched via routine at different latencies) sweeps to true time at the same absolute instant, because the device clocks are NTP-synced. The demo line is: "the only thing in this house that was ever in sync was the network clock."
+
+**Video:**
+- Use mp4 (H.264) up to about 15 s, hosted in Alexa-hosted S3 via `getS3PreSignedUrl` (expires, so re-sign on each render).
+- Video may not play in the console simulator, so test it on the device.
+- Fallback: an `Image` sequence via `AnimateItem` and `Pager` auto-advance.
+
+**Projector vs Show recommendation: merge.** Use **one evidence model and two renderers**.
+- The Show is the **interactive, authoritative** board: touch, sync, accuse.
+- The projector is a **passive mirror** for the audience and judges, built from the same snapshot.
+- Don't build a second interactive board. A Show 8 screen is too small for a judging table, so the mirror is necessary for presentation, not decoration.
+- Fallback if you run out of time: a phone on a stand filming the Show, sent to the projector.
+
+---
+
+### 2.8 Demo script (about 2:45, judge plays detective)
+
+Before judges arrive, all 3 devices are mapped, the game is launched to the Kitchen screen and the projector shows the empty timeline.
+
+| Time | Who | Action / line |
+|---|---|---|
+| 0:00 | Presenter | "Three Echos, three suspects, one murder. Every suspect will tell you the truth. Their clocks won't. You're the detective." Hand the judge a "detective badge" card. |
+| 0:15 | Judge, at the Greenhouse Dot | Reads the prompt card: "Alexa, ask Alibi where were you at nine forty five?" Gardener: "Tea with the cook at 9:40, love. Ask her. Check her clock." The card pops onto the projector lane. |
+| 0:40 | Judge, at the Kitchen Show | "Alexa, ask the cook where were you at nine thirty?" Cook: "Fetching cream in the hallway, 9:30 sharp." |
+| 1:00 | Judge taps CCTV | The clip plays and the overlay shows **21:50 HALLWAY**. The cook flinches and a red badge appears. Presenter: "So the cook lied?" |
+| 1:15 | Presenter points at the screen | "Look at the two clocks." The detective's watch and the kitchen clock tick live, 20 minutes apart. Judge: "Her clock's slow!" |
+| 1:30 | Judge on the Sync Board | Taps −5 four times. On −20 the cook's card **snaps** onto the CCTV card (green), the gardener's 9:40 alibi slides **past** the red murder line, and the projector mirrors it. Taps Lock. |
+| 1:55 | Judge | "Alexa, tell Alibi I accuse the gardener. The cook's clock was twenty minutes slow." |
+| 2:05 | All devices | The Show's clock hands all sweep to true time and the timeline replays synced. The Greenhouse Dot confesses in the gardener's voice and the Study Dot gives the butler's aside. |
+| 2:25 | Presenter | Tech in one breath: "One skill. Device ID picks the character. An LLM plays each suspect but can only cite its own clock-stamped claims, and contradictions are computed, not guessed. The clocks run on the Show itself. The final sync uses a shared network timestamp, so every screen snaps at the same instant." |
+| 2:45 | End | "Alibi. Everyone was telling the truth, just not at the same time." |
+
+Coaching:
+- Give the judge a **prompt card** with exact utterances (carrier phrases), so speech recognition doesn't fail on them.
+- The presenter stands next to the Show, ready to tap if the judge freezes.
+- Before taking the stage, check the demo questions are served from cache.
+
+---
+
+### 2.9 Build plan (about 30 h)
+
+- **A (Backend):** Lambda, Dynamo, LLM, contradiction engine, Voice Monkey.
+- **B (APL):** all screen work.
+- **C (Story and Ops):** case content, voices, assets, projector, demo.
+
+| Hours | A: Backend | B: APL / Show | C: Story / Ops |
+|---|---|---|---|
+| 0–2 | Alexa-hosted skill, locale matched to devices, interaction model with carrier phrases, deviceId-to-role setup intent | **Spike:** AVG clock with `localTime` binding on real Show hardware. Check TouchWrapper, SendEvent and UserEvent round trip, and `idleTimeout`. | Lock the case JSON (facts, claims, offsets). Pick Polly voices. Test that a routine can launch the skill and that Voice Monkey works. |
+| 2–6 | Dynamo game state, SSML voice wrapper, Progressive Response | `room.json`: portrait, two live clocks, responsive viewport profiles | Portraits (3 suspects × 3 emotions), room backgrounds, record and edit the 12 s CCTV clip |
+| 6–10 | LLM persona prompt with JSON output and timeout fallback to a cache table | `table.json` Evidence page: TouchWrappers, Video plus overlay, examine flow | Write the cached answer table (about 15 per suspect). Write the cook's "lazy clock" lines. |
+| 10–14 | Contradiction engine plus scoring, unit-tested on the case | Sync Board: lanes, bound `offsetMin`, local SetValue, Lock event | Projector page on Supabase realtime. Lambda snapshot write. |
+| 14–18 | Accuse intent, reveal orchestration, Voice Monkey calls, `syncAtUtc` | Accuse page plus `reveal.json` with the blend binding | Integration on 3 physical devices in the venue |
+| 18–22 | Sleep in shifts (keep at least 2 people sharp) | | |
+| 22–26 | Hardening: retries, re-render on Launch, no-APL paths | Polish: AnimateItem shake, snap glow, sizes for Show 5/8/15 | Full run-throughs, prompt cards, timing |
+| 26–30 | **Feature freeze at h26.** Bug fixes only. | Bug fixes | Record a backup demo video. Rehearse the pitch 5 or more times with a stranger as judge. |
+
+**Cut order if behind:**
+1. APLA ambience
+2. 3-Show topology
+3. UpdateIndexListData (re-render instead)
+4. Video (switch to image sequence)
+5. Projector (switch to a phone camera)
+
+The **live skewed clock, Sync Board and Accuse** must never be cut.
+
+---
+
+### 2.10 Top risks and mitigations
+
+| Risk | Likelihood | Mitigation |
+|---|---|---|
+| `localTime`/`utcTime` bindings don't refresh smoothly on the device | Med | Spike in hour 1. Fallback is AnimateItem rotation with server-set start angles. |
+| APL authoring takes much longer than planned (it always does) | High | Only 3 docs. Use alexa-layouts. Author in the console authoring tool with sample data, then paste into code. One person owns APL full-time. |
+| Screen falls back to home mid-demo | Med | Omit `shouldEndSession`, set `idleTimeout`, re-render the current state on any LaunchRequest. Tap the screen between beats. |
+| Different Show generations or sizes (Show 5 is cramped, Show 15 is landscape and large, Show 10 rotates) | Med | `@viewportProfiles` with 2 layouts (small and large). Hide the Sync Board's axis labels on small screens. Test in the authoring tool's device previews. Check `runtime.maxVersion`. |
+| The simulator lies: Video, timing and touch behave differently from hardware | High | Use the simulator only for layout. All interaction testing on the physical Show from hour 2. |
+| The Show can't be updated when the player talks to a Dot | Certain (platform) | Built into the design: the Show refreshes on the next interaction, and the projector is the live mirror. |
+| LLM is slow (8 s), or invents times and breaks the logic | Med | Progressive Response, about a 5 s cap, cache fallback. LLM limited to `claimIdsUsed` from a fixed list. Truth computed in code. |
+| Speech recognition mangles free-text questions | Med | Carrier phrases plus a fixed time slot (`AMAZON.TIME`) for "where were you at {time}", and prompt cards for judges. |
+| Routine can't launch the skill, or Voice Monkey is flaky | Med | The reveal **visual** happens on the Show that made the request, so nothing needs pushing. Dots use plain Voice Monkey announcements. If those fail, the presenter triggers them manually from the Voice Monkey dashboard. |
+| Presigned S3 URLs expire, so the video breaks | Low | Re-sign on every render. Clip under 5 MB. |
+| Venue Wi-Fi or captive portal | Med | Bring a phone hotspot. Pre-pair all Echos to it the night before. Keep the backup video. |
+| Locale mismatch (en-GB device, en-US skill) | Low | Check the device locale at hour 0 and add both locales if needed. |
+
+**Priority actions:**
+1. Run the hour-0 hardware spike: a live clock, a touch round trip and a routine launching the skill.
+2. Freeze the case JSON by hour 2. Every team member builds against it.
 
 ---
 
