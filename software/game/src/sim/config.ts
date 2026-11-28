@@ -65,7 +65,11 @@ export const CONFIG = {
   pullAwaySpeed: 4,
   lurchSpeed: 9,
   movingThreshold: 5, // below this a clutch release is a pull-away
-  stallGear1Speed: 3, // gear 1, clutch up, no gas, below this = stalled by stopping
+  stallGear1Speed: 3, // gear 1, clutch up, braking, below this = stalled by stopping without the clutch
+  // Idle creep: in 1st with the clutch up and no gas, a real engine idles the car forward at walking
+  // pace instead of stalling. Without this, letting go of the gas after a pull-away stalled the car.
+  idleCreepKmh: 6, // speed 1st gear idles at. 0 = no creep (old behaviour: stalls)
+  idleCreepAccel: 3, // km/h per second while creeping up to that speed
 
   // Steering and road.
   steerRate: 2.6, // wheel units per second while held

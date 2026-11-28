@@ -65,6 +65,7 @@ Arcade physics, not a simulation.
 - **Clutch held:** the engine is disconnected from the wheels. The car coasts (gas does nothing) and the gear can be changed.
 - **Pull-away (like real life):** gas goes on as the clutch comes up. Clutch up with no gas = stall. Lots of gas with a sudden release = the car lurches.
 - **Stopping:** braking to a stop without the clutch held stalls the engine (a Miss).
+- **Idle creep:** in 1st with the clutch up and no gas, the car idles forward at about 6 km/h, like a real car. Lifting off the gas never stalls it; only braking to a stop without the clutch does.
 - Shifting without the clutch held is a Miss: gears grind, the car lurches and loses 10% speed.
 - No neutral and no reverse. Shift down in 1st or shift up in 4th is ignored (no penalty).
 - **Steering keeps its heading.** Holding left or right turns the car; letting go does not straighten it. The car carries on in the direction it is pointing, so the steer player straightens up by steering the other way. Steering is grip-limited: full lock bends the car's path to the tightest turn grip allows, an 8 m radius when slow and v²/7 m/s² when fast, so the tightest bend can only be held up to about 114 km/h and fast bends need braking. The car can point at most 0.6 rad away from the road.

@@ -41,7 +41,8 @@ export function updateCar(s: GameState, dt: number, d: number, prevSteerTarget: 
     else if (k.gas) {
       car.lugging = car.speed < lo;
       a = car.speed >= hi ? 0 : CONFIG.gearAccel[car.gear - 1] * (car.lugging ? CONFIG.lugFactor : 1);
-    } else a = -CONFIG.engineBrake;
+    } else if (car.gear === 1 && car.speed < CONFIG.idleCreepKmh) a = CONFIG.idleCreepAccel; // idles forward
+    else a = -CONFIG.engineBrake;
   } else a = -CONFIG.coastDecel;
   if (k.brake) a -= CONFIG.brakeDecel;
   car.speed = Math.max(0, car.speed + a * dt);
@@ -49,7 +50,8 @@ export function updateCar(s: GameState, dt: number, d: number, prevSteerTarget: 
 
   if (drive) {
     if (car.gear > 1 && car.speed < lo / 2) stall = 'lugged';
-    else if (car.gear === 1 && car.speed < CONFIG.stallGear1Speed && !k.gas) stall = 'stopped';
+    // Only braking to a stop without the clutch stalls 1st; just lifting off the gas idles (see idleCreepKmh).
+    else if (car.gear === 1 && car.speed < CONFIG.stallGear1Speed && !k.gas && k.brake) stall = 'stopped';
   }
   if (stall) {
     car.engineOn = false;

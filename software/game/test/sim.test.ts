@@ -453,3 +453,30 @@ describe('head-on crash', () => {
     }
   });
 });
+
+describe('stalling in 1st', () => {
+  const pullAway = (h: ReturnType<typeof harness>) => {
+    h.s.sync = 100;
+    h.key('clutch', true, 100);
+    h.key('gas', true, 480);
+    h.key('clutch', false, 500);
+  };
+  it('lifting off the gas after a pull-away idles forward instead of stalling', () => {
+    const h = harness();
+    pullAway(h);
+    h.key('gas', false, 900);
+    h.until(4000);
+    expect(h.s.car.engineOn).toBe(true);
+    expect(h.s.car.speed).toBeCloseTo(CONFIG.idleCreepKmh, 0);
+    expect(h.s.ratings.some((r) => r.kind === 'stall')).toBe(false);
+  });
+  it('braking to a stop without the clutch still stalls', () => {
+    const h = harness();
+    pullAway(h);
+    h.key('gas', false, 900);
+    h.key('brake', true, 1500);
+    h.until(4000);
+    expect(h.s.car.engineOn).toBe(false);
+    expect(last(h.s).note).toContain('stopped without clutch');
+  });
+});
