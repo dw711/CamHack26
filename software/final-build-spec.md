@@ -47,7 +47,7 @@ The key map lives in one file (`src/input/keymap.json`) so keys can change witho
 | Stick | Shift up / shift down | E / Q | Tap: one gear per press |
 | Clutch | Clutch in | Space | Hold |
 
-Debug keys (not used by the hardware): R restart, P pause, M mode select, B projector brightness, N sound on/off, V scenery (forest, snow, mountain, desert, neon city), F1 debug overlay with live sync timings.
+Debug keys (not used by the hardware): R restart, P pause, M mode select, B projector brightness, N sound on/off, V scenery (forest, snow, mountain, desert, neon city), Esc back to the title screen from anywhere, F1 debug overlay with live sync timings.
 
 ### Car and gears
 
@@ -270,11 +270,13 @@ The sim runs on a fixed 60 Hz tick and exposes a plain state object; render and 
 
 - The Echo Show 8 opens `radio.html?topic=<topic>` in Silk. The game runs with the same `?topic=<topic>`. Without `?topic=` the game never connects.
 - Transport: the same as `public/relay-test.html` (ntfy.sh topic, POST to send, `EventSource` on `/sse` to listen, JSON inside `message`). The game is the "laptop" role and the Show is the "Echo Show" role. relay-test still works against the real game.
-- Show → game: `{type:'choice', scenery}` sets the scenery (forest, snow, mountain, desert, city). It rebuilds the world on the title screen; mid-run, the next run picks it up. `{type:'ping', id}` gets `{type:'pong', id}` back.
+- Show → game: `{type:'choice', scenery}` sets the scenery (forest, snow, mountain, desert, city). It rebuilds the world on the title screen; mid-run, the next run picks it up. `{type:'home'}` (the radio's HOME button) does the same as Esc. `{type:'ping', id}` gets `{type:'pong', id}` back.
 - Game → Show: `{type:'drunk', d}`. d is rounded to 0.1, sent only when it changes, at most once a second (`CONFIG.echo`), and 0 when not playing.
 - The radio is a generated WebAudio loop (no files). As d rises it gets pitch wobble and drift, a harder waveshaper, a muffled and drifting low-pass, static (≈0.4·d²), drums slipping up to 120 ms behind the band, and dropouts above d = 0.7. Its constants are at the top of `radio.html`.
 - Scenery is render-only (`render/scene.ts` `LOOKS`). The sim doesn't change.
 - Obstacles look different per scenery, with the same sizes, damage and physics (`makeObstacle`, `HAZARD_NAME`). Snow: pothole → BLACK ICE, fallen tree → SNOWDRIFT, cars with snowy roofs. Mountain: tree → ROCKFALL. Desert: tree → SAND DRIFT, dusty cars. Neon city: pothole → OPEN MANHOLE, tree → BARRIER, cars with neon underglow. The HUD warning and the end screen use the scenery's names; the sim keeps recording the forest names.
+- The radio has 3 stations, changed with SEEK ◀ ▶ on the Show: SYNC FM (the original loop), BEER FM ("Driving in my car right after a beer", notes taken from onlinesequencer.net/4767471, demo use only) and NEON 88 (synthwave). The drunk distortion applies to all of them.
+- The title screen is a left-hand panel, so the picked scenery shows on the right, with its name in the bottom-right corner.
 - `radio.html` looks like a retro car stereo: power knob, amber LCD that wobbles and scrambles with d, tuning needle, 5 scenery presets, ping/log behind SERVICE.
 - Unverified: ntfy.sh free-tier message cap, and how well Silk handles WebAudio and EventSource on the Show 8.
 

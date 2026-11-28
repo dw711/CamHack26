@@ -15,7 +15,7 @@ export function nextDrunkSend(lastSent: number | null, lastAt: number, d: number
 }
 
 /** Connects to the topic. Returns publishDrunk, to call every frame. */
-export function startRelay(topic: string, onScenery: (scenery: string) => void): (d: number, now: number) => void {
+export function startRelay(topic: string, onScenery: (scenery: string) => void, onHome: () => void): (d: number, now: number) => void {
   const ntfy = 'https://ntfy.sh/' + encodeURIComponent(topic);
 
   // ntfy wraps the JSON as a string in "message", which is why the receiver parses it twice.
@@ -32,6 +32,7 @@ export function startRelay(topic: string, onScenery: (scenery: string) => void):
     let msg;
     try { msg = JSON.parse(outer.message); } catch { return; } // not ours
     if (msg.type === 'choice' && typeof msg.scenery === 'string') onScenery(msg.scenery);
+    else if (msg.type === 'home') onHome();
     else if (msg.type === 'ping') void send({ type: 'pong', id: msg.id });
   };
 

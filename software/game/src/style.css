@@ -228,3 +228,25 @@ kbd { display: inline-block; min-width: 34px; padding: 1px 8px; margin: 0 2px; f
 /* End screen after the homecoming: HOME SAFE? in amber, with the twist line. */
 .screen h2.twist { color: var(--sodium); }
 .twist-line { margin: -8px 0 14px; font-family: VT323, monospace; font-size: 28px; color: #ffcf8a; }
+
+/* Title screen: a left-hand panel that fades out, so the picked scenery shows on the right. */
+.screen.title {
+  align-items: flex-start; text-align: left; padding: 0 0 0 56px;
+  background: linear-gradient(90deg, rgba(4, 8, 7, 0.92) 0, rgba(4, 8, 7, 0.88) 42%, rgba(4, 8, 7, 0.45) 58%, rgba(4, 8, 7, 0) 74%);
+}
+.screen.title > * { max-width: 600px; }
+.screen.title h1 { font-size: 84px; }
+.screen.title .sub { font-size: 17px; margin-bottom: 14px; }
+.screen.title .modes { font-size: 26px; }
+.screen.title .mode-hint { font-size: 20px; }
+.screen.title .keys-table { font-size: 22px; }
+.screen.title .keys-table td { padding: 1px 14px 1px 0; }
+.screen.title .how { font-size: 15px; }
+.screen.title .start { font-size: 30px; }
+.difficulty.scenery { color: #ffcf8a; font-size: 32px; }
+.scenery-tag {
+  position: absolute; right: 40px; bottom: 34px; max-width: none !important; text-align: right;
+  font-family: VT323, monospace; font-size: 54px; line-height: 1; color: #f2f6f4;
+  text-shadow: 0 0 18px rgba(0, 0, 0, 0.9), 0 2px 0 #000;
+}
+.scenery-tag small { display: block; font-size: 22px; color: #c9d6cf; letter-spacing: 2px; }

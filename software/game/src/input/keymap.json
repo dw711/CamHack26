@@ -18,6 +18,7 @@
     "overlay": ["F1"],
     "mute": ["KeyN"],
     "difficulty": ["KeyH"],
-    "scenery": ["KeyV"]
+    "scenery": ["KeyV"],
+    "title": ["Escape"]
   }
 }

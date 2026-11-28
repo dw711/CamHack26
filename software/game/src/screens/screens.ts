@@ -35,7 +35,7 @@ export class Screens {
       <p class="mode-blurb"></p>
       <p class="difficulty"></p>
       <p class="difficulty scenery"></p>
-      <p class="mode-hint"><kbd>M</kbd> change mode · <kbd>H</kbd> easy / hard · <kbd>V</kbd> scenery · <kbd>N</kbd> sound on/off · new players: start with the tutorial</p>
+      <p class="mode-hint"><kbd>M</kbd> mode · <kbd>H</kbd> easy/hard · <kbd>V</kbd> scenery · <kbd>N</kbd> sound · <kbd>Esc</kbd> title<br>New players: start with the tutorial</p>
       <table class="keys-table">
         <tr><td>STEER</td><td><kbd>${k('steerLeft')}</kbd> left <kbd>${k('steerRight')}</kbd> right</td><td>hold</td></tr>
         <tr><td>GAS / BRAKE</td><td><kbd>${k('gas')}</kbd> gas <kbd>${k('brake')}</kbd> brake</td><td>hold</td></tr>
@@ -44,12 +44,13 @@ export class Screens {
       </table>
       <p class="how">Pull away: clutch up and gas together. Shift: clutch in, then the stick, fast.<br>
       Into a bend: brake and steer at the same moment. The less in sync, the drunker the car.</p>
-      <p class="start">PRESS ENTER TO START</p>`;
+      <p class="start">PRESS ENTER TO START</p>
+      <div class="scenery-tag"></div>`;
     this.end = document.createElement('div');
     this.end.className = 'screen end';
     this.paused = document.createElement('div');
     this.paused.className = 'screen paused';
-    this.paused.innerHTML = '<h2>PAUSED</h2><p>P to resume · R to restart</p>';
+    this.paused.innerHTML = '<h2>PAUSED</h2><p>P to resume · R to restart · ESC title screen</p>';
     stage.append(this.title, this.end, this.paused);
   }
 
@@ -66,8 +67,12 @@ export class Screens {
     if (diff.textContent !== diffText) diff.textContent = diffText;
     diff.classList.toggle('hard', s.difficulty === 'hard');
     const scen = this.title.querySelector('.scenery')!;
-    const scenText = `◀ ${scenery === 'city' ? 'NEON CITY' : scenery.toUpperCase()} ▶  scenery (pick it on the Echo Show)`;
-    if (scen.textContent !== scenText) scen.textContent = scenText;
+    const name = scenery === 'city' ? 'NEON CITY' : scenery.toUpperCase();
+    const scenText = `◀ ${name} ▶  scenery: V or the Echo Show`;
+    if (scen.textContent !== scenText) {
+      scen.textContent = scenText;
+      this.title.querySelector('.scenery-tag')!.innerHTML = `<small>TONIGHT'S DRIVE</small>${name}`;
+    }
     const blurb = this.title.querySelector('.mode-blurb')!;
     if (blurb.textContent !== MODE_BLURB[selected]) blurb.textContent = MODE_BLURB[selected];
     this.paused.style.display = s.phase === 'paused' ? '' : 'none';

@@ -73,7 +73,8 @@ function onDebug(key: DebugKey): void {
       selected = 'driveHome';
       restart(false, 'driveHome');
     }
-  } else if (key === 'restart') restart(false);
+  } else if (key === 'title') goToTitle();
+  else if (key === 'restart') restart(false);
   else if (key === 'pause') {
     if (state.phase === 'playing') state.phase = 'paused';
     else if (state.phase === 'paused') {
@@ -97,6 +98,11 @@ function onDebug(key: DebugKey): void {
   }
 }
 
+/** Esc or the Echo Show's HOME button: back to the title screen from anywhere. */
+function goToTitle(): void {
+  if (state.phase !== 'title') restart(true);
+}
+
 /** Rebuilds the world straight away on the title screen; mid-run the next run picks it up. */
 function applyScenery(next: string): void {
   if (!(SCENERIES as readonly string[]).includes(next)) return; // relay-test also sends 'city' etc.; ignore unknowns
@@ -106,7 +112,7 @@ function applyScenery(next: string): void {
 
 // Echo Show relay, only with ?topic=… so GitHub Pages visitors never post to the shared topic.
 const topicParam = new URLSearchParams(location.search).get('topic');
-const publishDrunk = topicParam !== null ? startRelay(topicParam || DEFAULT_TOPIC, applyScenery) : null;
+const publishDrunk = topicParam !== null ? startRelay(topicParam || DEFAULT_TOPIC, applyScenery, goToTitle) : null;
 
 // Keep the 1280x720 stage fitted to the window.
 function fit(): void {
