@@ -13,6 +13,7 @@ import { Calibration } from './screens/calibration';
 import { Screens } from './screens/screens';
 import { Tutorial } from './screens/tutorial';
 import { CONFIG } from './sim/config';
+import { clearBests, recordRun, type BestLine } from './bests';
 import { createState, skipCutscene, startRun, step } from './sim/sim';
 import type { Difficulty, GameState, Mode } from './sim/state';
 
@@ -27,6 +28,11 @@ const tutorial = new Tutorial(stage);
 let selected: Mode = 'tutorial'; // new players should start here
 let difficulty: Difficulty = 'easy'; // first-timers and judges get Easy; H on the title screen switches
 let scenery: Scenery = 'forest'; // picked on the Echo Show (public/radio.html) or with V
+// Personal best for the end screen, worked out once per finished run (src/bests.ts).
+let best: BestLine | null = null;
+let bestFor: GameState | null = null;
+let resetArmedAt = -Infinity; // K pressed once on the title screen; a second K within RESET_CONFIRM_MS clears
+const RESET_CONFIRM_MS = 3000;
 
 const sound = new Sound();
 const MODES: Mode[] = ['driveHome', 'endless', 'tutorial'];
@@ -90,6 +96,17 @@ function onDebug(key: DebugKey): void {
   else if (key === 'difficulty' && state.phase === 'title') {
     difficulty = difficulty === 'easy' ? 'hard' : 'easy';
     state = newState(selected);
+  }
+  else if (key === 'resetBests' && state.phase === 'title') {
+    const now = performance.now();
+    if (now - resetArmedAt < RESET_CONFIRM_MS) {
+      clearBests();
+      resetArmedAt = -Infinity;
+      screens.notice('Personal bests cleared', now + RESET_CONFIRM_MS);
+    } else {
+      resetArmedAt = now;
+      screens.notice('Press K again to clear all personal bests', now + RESET_CONFIRM_MS);
+    }
   }
   else if (key === 'scenery') applyScenery(SCENERIES[(SCENERIES.indexOf(scenery) + 1) % SCENERIES.length]);
   else if (key === 'mode' && state.phase === 'title') {
@@ -163,7 +180,11 @@ function frame(now: number): void {
   hud.setVisible(state.phase === 'playing' || state.phase === 'paused');
   tutorial.update(state, now);
   hud.update(state, world.fx, now, fps, state.mode === 'tutorial' ? tutorial.wanted() : []);
-  screens.update(state, selected, scenery, world.scenery);
+  if (state.phase === 'ended' && bestFor !== state) {
+    bestFor = state;
+    best = recordRun(state);
+  }
+  screens.update(state, selected, scenery, world.scenery, best, now);
   hud.scenery = world.scenery;
   requestAnimationFrame(frame);
 }

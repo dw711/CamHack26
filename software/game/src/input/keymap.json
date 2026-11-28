@@ -19,6 +19,7 @@
     "mute": ["KeyN"],
     "difficulty": ["KeyH"],
     "scenery": ["KeyV"],
-    "title": ["Escape"]
+    "title": ["Escape"],
+    "resetBests": ["KeyK"]
   }
 }

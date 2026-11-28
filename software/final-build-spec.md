@@ -31,7 +31,7 @@ Everything below is settled; a new session should treat it as fixed unless the t
 | Visual style | Mockup A in `../mockups/art-direction/`: PS1 low-poly storm at night, cyan scoreboard top right |
 | Side of the road | UK: drive on the left, gear stick on the driver's left, oncoming traffic in the right lane |
 | Clutch | Behaves like a real clutch (see Car and gears) |
-| Leaderboard | Not for now. May come back later |
+| Leaderboard | Not for now. May come back later. Personal bests on this machine are in (see End screen) |
 | Menu | One select screen: Drive Home, Endless, Tutorial |
 
 ## Game rules
@@ -47,7 +47,7 @@ The key map lives in one file (`src/input/keymap.json`) so keys can change witho
 | Stick | Shift up / shift down | E / Q | Tap: one gear per press |
 | Clutch | Clutch in | Space | Hold |
 
-Debug keys (not used by the hardware): R restart, P pause, M mode select, B projector brightness, N sound on/off, V scenery (forest, snow, mountain, desert, neon city), Esc back to the title screen from anywhere, F1 debug overlay with live sync timings.
+Debug keys (not used by the hardware): R restart, P pause, M mode select, B projector brightness, N sound on/off, V scenery (forest, snow, mountain, desert, neon city), Esc back to the title screen from anywhere, K twice on the title screen clears personal bests, F1 debug overlay with live sync timings.
 
 ### Car and gears
 
@@ -175,11 +175,12 @@ Sync points = rating points × the streak multiplier (×1, +0.5 per Perfect or G
 5. Breakdown and repair (Drive Home).
 5b. Homecoming cutscene (Drive Home, on reaching home; about 11 s, Enter skips): fade to black, "You made it home." Then you're standing by the car, and the lit building is a pub, The Last Orders: "This isn't home. It's the pub." The camera turns to the car, totalled round the car-park lamp post, whatever happened on the drive: "You never left the car park. You were never fit to drive." The end screen then reads HOME SAFE? with "You never made it home. Your car is totalled outside the pub." The clock and score freeze when home is reached.
 6. End screen: result, score, best streak, the latest player most often, the breathalyser (peak BAC and SDLP verdict), **what cost you** (the causes that lost the most sync or health, worst first), a **sync graph**, and "Don't drink and drive."
+   - Personal best (Endless and Drive Home): BEST on top, this run below it, with NEW BEST! when beaten. Beside the breathalyser.
    - Sync graph: sync over the run, sampled every 0.5 s of play. Past 240 samples every other one is dropped and the gap doubles, so long Endless runs still fit. Red dots mark each Miss, orange ticks along the bottom mark each hit, and the two biggest sync losses are labelled with their cause.
 
 While driving, the HUD lists what just lost points under the clock (top left): each Miss with its sync cost and any streak it broke, and each hit with its health cost. Lines fade after 8 s.
 
-No leaderboard for now.
+No leaderboard for now. Personal bests are kept on this machine only (browser storage), separately for Easy and Hard: furthest distance in Endless, fastest time home in Drive Home (only runs that reach home; the cutscene doesn't count). They are not shown during a run. K twice on the title screen clears them.
 
 ## Architecture
 

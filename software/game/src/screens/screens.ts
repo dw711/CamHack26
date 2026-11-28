@@ -7,6 +7,7 @@ import { sdlpVerdict } from '../sim/sdlp';
 import type { GameState, Mode, Role } from '../sim/state';
 import { hazardLabel, type Scenery } from '../render/scene';
 import { syncGraphSvg } from './syncGraph';
+import { formatTime, type BestLine } from '../bests';
 
 const MODE_NAME: Record<Mode, string> = { driveHome: 'DRIVE HOME', endless: 'ENDLESS', tutorial: 'TUTORIAL' };
 const MODE_BLURB: Record<Mode, string> = {
@@ -20,6 +21,8 @@ export class Screens {
   private title: HTMLDivElement;
   private end: HTMLDivElement;
   private paused: HTMLDivElement;
+  private noticeText = '';
+  private noticeUntil = 0;
 
   constructor(stage: HTMLElement) {
     this.title = document.createElement('div');
@@ -36,7 +39,7 @@ export class Screens {
       <p class="mode-blurb"></p>
       <p class="difficulty"></p>
       <p class="difficulty scenery"></p>
-      <p class="mode-hint"><kbd>M</kbd> mode · <kbd>H</kbd> easy/hard · <kbd>V</kbd> scenery · <kbd>N</kbd> sound · <kbd>Esc</kbd> title<br>New players: start with the tutorial</p>
+      <p class="mode-hint"><kbd>M</kbd> mode · <kbd>H</kbd> easy/hard · <kbd>V</kbd> scenery · <kbd>N</kbd> sound · <kbd>Esc</kbd> title · <kbd>K</kbd> ×2 clear bests<br>New players: start with the tutorial</p>
       <table class="keys-table">
         <tr><td>STEER</td><td><kbd>${k('steerLeft')}</kbd> left <kbd>${k('steerRight')}</kbd> right</td><td>hold</td></tr>
         <tr><td>GAS / BRAKE</td><td><kbd>${k('gas')}</kbd> gas <kbd>${k('brake')}</kbd> brake</td><td>hold</td></tr>
@@ -45,6 +48,7 @@ export class Screens {
       </table>
       <p class="how">Pull away: clutch up and gas together. Shift: clutch in, then the stick, fast.<br>
       Into a bend: brake and steer at the same moment. The less in sync, the drunker the car.</p>
+      <p class="notice"></p>
       <p class="start">PRESS ENTER TO START</p>
       <div class="scenery-tag"></div>`;
     this.end = document.createElement('div');
@@ -55,7 +59,16 @@ export class Screens {
     stage.append(this.title, this.end, this.paused);
   }
 
-  update(s: GameState, selected: Mode, scenery: Scenery, runScenery: Scenery): void {
+  /** A short line on the title screen until the given time (e.g. "Personal bests cleared"). */
+  notice(text: string, until: number): void {
+    this.noticeText = text;
+    this.noticeUntil = until;
+  }
+
+  update(s: GameState, selected: Mode, scenery: Scenery, runScenery: Scenery, best: BestLine | null = null, now = 0): void {
+    const note = this.title.querySelector<HTMLElement>('.notice')!;
+    const noteText = now < this.noticeUntil ? this.noticeText : '';
+    if (note.textContent !== noteText) note.textContent = noteText;
     this.title.style.display = s.phase === 'title' ? '' : 'none';
     for (const li of this.title.querySelectorAll<HTMLElement>('[data-mode]')) {
       const on = li.dataset.mode === selected;
@@ -78,11 +91,11 @@ export class Screens {
     if (blurb.textContent !== MODE_BLURB[selected]) blurb.textContent = MODE_BLURB[selected];
     this.paused.style.display = s.phase === 'paused' ? '' : 'none';
     const showEnd = s.phase === 'ended' && !!s.result;
-    if (showEnd && this.end.style.display !== 'flex') this.renderEnd(s, runScenery);
+    if (showEnd && this.end.style.display !== 'flex') this.renderEnd(s, runScenery, best);
     this.end.style.display = showEnd ? 'flex' : 'none';
   }
 
-  private renderEnd(s: GameState, scenery: Scenery): void {
+  private renderEnd(s: GameState, scenery: Scenery, best: BestLine | null): void {
     const r = s.result!;
     const good = r.outcome === 'HOME SAFE';
     const over = r.peakBac > CONFIG.bacLimit;
@@ -95,10 +108,13 @@ export class Screens {
         <div><span>DISTANCE</span><b>${s.mode === 'endless' ? `${Math.round(r.distance).toLocaleString('en-GB')} m · LVL ${s.level + 1}` : `${Math.round(r.distance)} / ${s.route.length} m`}</b></div>
         <div><span>MOST OFTEN LATE</span><b>${r.mostLate ? ROLE_NAME[r.mostLate] : '-'}</b></div>
       </div>
+      <div class="end-row">
+      ${bestBox(s, best)}
       <div class="breathalyser">
         <div class="bz-title">BREATHALYSER</div>
         <div class="bz-row"><span>Peak BAC (from sync)</span><b class="${over ? 'over' : ''}">${r.peakBac.toFixed(2)}%${over ? ' OVER LIMIT' : ''}</b></div>
         <div class="bz-row"><span>Lane weaving (SDLP)</span><b>${Math.round(r.sdlpCm)} cm · ${sdlpVerdict(r.sdlpCm)}</b></div>
+      </div>
       </div>
       <div class="costs">
         <div class="bz-title">WHAT COST YOU</div>
@@ -111,6 +127,19 @@ export class Screens {
       <p class="psa">Don't drink and drive.</p>
       <p class="again">R to drive again · ENTER for the title</p>`;
   }
+}
+
+/** End-screen personal best: BEST on top, this run below it (Endless distance, Drive Home time). */
+function bestBox(s: GameState, best: BestLine | null): string {
+  if (!best) return '';
+  const fmt = (v: number) => (best.kind === 'distance' ? `${v.toLocaleString('en-GB')} m` : formatTime(v));
+  const title = `${best.kind === 'distance' ? 'FURTHEST' : 'FASTEST HOME'} · ${s.difficulty.toUpperCase()}`;
+  const yours = best.yours === null ? "didn't make it home" : fmt(best.yours);
+  return `<div class="bests">
+        <div class="bz-title">${title}</div>
+        <div class="bz-row"><span>BEST</span><b>${best.best === null ? '-' : fmt(best.best)}</b></div>
+        <div class="bz-row"><span>YOURS</span><b class="${best.isNew ? 'new-best' : ''}">${yours}${best.isNew ? ' · NEW BEST!' : ''}</b></div>
+      </div>`;
 }
 
 /** End-screen totals: the causes that lost the most, worst first, so players know what to practise. */

@@ -5,7 +5,7 @@
 import type { SyncTrace } from '../sim/trace';
 
 const W = 836; // px, matches the WHAT COST YOU box
-const H = 130;
+const H = 104;
 const PAD = { left: 34, right: 10, top: 16, bottom: 22 }; // room for the axis labels
 const LABELLED = 2; // how many of the biggest sync losses get their cause written on the graph
 

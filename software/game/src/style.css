@@ -260,3 +260,18 @@ kbd { display: inline-block; min-width: 34px; padding: 1px 8px; margin: 0 2px; f
 .sg-miss { fill: var(--miss); stroke: var(--night); stroke-width: 1.5; }
 .sg-hit { stroke: var(--sodium); stroke-width: 2.5; }
 .sg-label { fill: #ffd0cc; font-size: 16px; font-family: VT323, monospace; }
+
+/* End screen: personal best beside the breathalyser (src/bests.ts). Kept compact so the whole
+   end screen fits the 720 px stage with the sync graph. */
+.end h2 { font-size: 64px; margin-bottom: 8px; }
+.end .psa { margin: 12px 0 2px; font-size: 40px; }
+.end .again { font-size: 28px; }
+.end-row { display: flex; gap: 12px; width: 836px; margin-top: 12px; box-sizing: content-box; }
+.end-row > div { flex: 1; margin-top: 0; width: auto; }
+.end-row .bz-row { font-size: 22px; }
+.bests { border: 2px solid var(--sodium); padding: 8px 10px; background: rgba(10, 15, 13, 0.8); font-family: VT323, monospace; }
+.bests .bz-title { color: var(--sodium); }
+.bz-row b.new-best { color: var(--sodium); }
+.end .costs, .end .sync-graph-box { margin-top: 10px; padding-top: 6px; padding-bottom: 6px; }
+.screen.title .notice { min-height: 0; margin: 0 0 6px; font-family: VT323, monospace; font-size: 22px; color: var(--sodium); }
+.screen.title .notice:empty { display: none; }
