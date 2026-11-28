@@ -1,6 +1,6 @@
 # Claude Code skills for each idea
 
-Skills for each idea in [ideas.md](ideas.md), in the same order (strongest first), picked from the catalog descriptions of three marketplaces. None were installed or tested. Before relying on one, install it and check it actually helps.
+Skills for each idea in [ideas.md](ideas.md), in the same order (strongest first), plus [designated-drivers.md](designated-drivers.md), picked from the catalog descriptions of three marketplaces. None were installed or tested. Before relying on one, install it and check it actually helps.
 
 **No marketplace has an Alexa skill.** None covers the Alexa Skills Kit, APL (Echo Show screens), Voice Monkey or Echo routines. Those are the riskiest parts of Alibi, Phase, Lag Bridge and Prelude, so work from Amazon's docs and do the hour-1 tests in ideas.md.
 
@@ -59,6 +59,25 @@ The stack is a Vite app with MediaPipe Face/Pose Landmarker, Web Audio with Meyd
 - **frontend-design** and **dataviz**: the laptop dashboard and the app-switch heatmap.
 - **runlater**: lower value.
 - The Python agent on the laptop and the Markov model don't need a skill.
+
+## Designated Drivers ([designated-drivers.md](designated-drivers.md))
+
+A drunk-driving game where each player is one muscle. The stack is EMG boards on an Arduino Uno, read in Chrome with Web Serial, and MediaPipe Hands as the webcam fallback. The road is a pseudo-3D canvas, an Arduino Nano drives the servo steering wheel and gauges, and the laptop's text-to-speech plays through the Echo as a Bluetooth speaker. There's no LLM and no backend.
+
+**No marketplace has a skill for the Arduino firmware, EMG signal processing, servos or FPGA/Verilog.** Those are the riskiest parts (the EMG go/no-go at hour 3), so build them from datasheets and library docs.
+
+| Skill | Install | Use it for |
+|---|---|---|
+| context7 | `/plugin install context7@claude-plugins-official` | Current docs for `@mediapipe/tasks-vision` (Hand Landmarker), the Arduino `Servo` library, and the MyoWare 2.0 and AD8232 example code. This is the best help for the hardware side. |
+| modern-web-guidance | `/plugin install modern-web-guidance@claude-plugins-official` | The Web Serial API (reading the Uno's 4×uint8 frames at 100 Hz and writing wheel angle and gauges to the Nano), `getUserMedia` for the webcam, `speechSynthesis` for the sat-nav voice, and the CSS blur and wobble. |
+| dataviz | built into Claude Code | The sync meter (cross-correlation lag), the tension gauge, the breathalyser screen (SDLP → equivalent BAC) and the leaderboard. |
+| frontend-design | `/plugin install frontend-design@claude-plugins-official` | The HUD, the calibration screen (rest, then clench, for each player), the end screen and the confetti win. |
+| pixelbolt | `/plugin install pixelbolt@buildwithclaude` | Sprites in the OutRun style (car, traffic, police, roadside) and particle effects for the crash and confetti. |
+| popnow or wiro-ai | `/plugin install popnow@buildwithclaude` | Sound effects: gearbox grind, sirens, crash. Use the browser's free text-to-speech for the sat-nav voice. |
+| hyperframes | `/plugin install hyperframes@claude-plugins-official` | The backup demo video (charge everything at hour 27). |
+| playwright | `/plugin install playwright@claude-plugins-official` | Test the game loop with keyboard input through the InputMux, so it works with no EMG or webcam attached. |
+
+Not a fit for Designated Drivers: **commands-game-development** (built for Unity, and this game is a canvas page), **unity** and **unreal-engine** (ideas.md says to skip 3D engines), **cwc-makers** (only for the M5 Cardputer), and **claude-api** (no LLM in this idea).
 
 ## Checked and not recommended
 
