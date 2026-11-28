@@ -17,6 +17,9 @@ const ROLES: { role: Role; label: string; caps: () => string }[] = [
   { role: 'clutch', label: 'CLUTCH', caps: () => keyLabel('clutch') },
 ];
 const POP_MS = 950;
+const LOSS_SHOW_MS = 8000; // how long a lost-points line stays under the clock
+const LOSS_FADE_MS = 1500; // it fades out over its last this-many ms
+const LOSS_LINES = 5; // most lines shown at once
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent: HTMLElement, text = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -36,6 +39,8 @@ export class Hud {
   private healthFill: HTMLDivElement;
   private clock: HTMLDivElement;
   private clockLabel: HTMLDivElement;
+  private lossList: HTMLDivElement;
+  private lossHtml = '';
   private syncPct: HTMLDivElement;
   private syncFill: HTMLDivElement;
   private bacBox: HTMLDivElement;
@@ -67,6 +72,7 @@ export class Hud {
     this.healthFill = el('div', 'health-fill', hb);
     this.clockLabel = el('div', 'clock-label', tl, 'DRIVE HOME SAFE');
     this.clock = el('div', 'clock', tl, '');
+    this.lossList = el('div', 'losses', tl);
 
     const sb = el('div', 'scoreboard', this.root);
     const top = el('div', 'sb-row', sb);
@@ -125,6 +131,7 @@ export class Hud {
       this.clock.classList.remove('low');
     }
     this.updateRepair(s, now);
+    this.updateLosses(s, now);
 
     const sync = Math.round(s.sync);
     set(this.syncPct, `${sync}%`);
@@ -216,6 +223,25 @@ export class Hud {
       return `BEND ${dir < 0 ? 'LEFT' : 'RIGHT'}! BRAKE ${k('brake')} + STEER ${k(dir < 0 ? 'steerLeft' : 'steerRight')} TOGETHER`;
     }
     return ''; // gear changes are shown in the gear panel under the key boxes
+  }
+
+  /**
+   * What lost you points, newest first, under the clock: each Miss (sync) and each hit (car),
+   * so players can see their mistakes as they happen. Lines fade out after LOSS_SHOW_MS.
+   */
+  private updateLosses(s: GameState, now: number): void {
+    const recent = s.losses.filter((l) => now - l.t < LOSS_SHOW_MS).slice(-LOSS_LINES).reverse();
+    const html = recent
+      .map((l) => {
+        const age = now - l.t;
+        const fade = age > LOSS_SHOW_MS - LOSS_FADE_MS ? (LOSS_SHOW_MS - age) / LOSS_FADE_MS : 1;
+        const what = l.what === 'sync' ? 'SYNC' : 'CAR';
+        const streak = l.streakLost > 1 ? ` · streak ×${multiplier(l.streakLost).toFixed(1).replace('.0', '')} lost` : '';
+        const amount = l.amount > 0 ? `−${l.amount} ${what}` : what;
+        return `<div class="loss loss-${l.what}" style="opacity:${fade.toFixed(2)}"><b>${amount}</b> ${l.cause}${l.note ? ` · ${l.note}` : ''}${streak}</div>`;
+      })
+      .join('');
+    if (html !== this.lossHtml) this.lossList.innerHTML = this.lossHtml = html;
   }
 
   /** Breakdown panel: GO prompt, progress dots, who has pressed. */

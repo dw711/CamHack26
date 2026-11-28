@@ -517,3 +517,21 @@ describe('bends taken without the brake-and-steer cue', () => {
     expect(r[0].note).toContain('ran wide');
   });
 });
+
+describe('what lost you points', () => {
+  it('records each Miss and each hit, and totals them by cause', () => {
+    const h = harness();
+    h.s.streak = 3;
+    h.key('shiftUp', true, 100); // no clutch: a grind after the grace
+    h.until(400);
+    const miss = h.s.losses.find((l) => l.cause === 'SHIFT')!;
+    expect(miss.what).toBe('sync');
+    expect(miss.amount).toBe(-CONFIG.syncDelta.MISS);
+    expect(miss.streakLost).toBe(3);
+    crash(h.s, { id: 7, kind: 'pothole', z: 0, x: h.s.car.x, w: 1.1, speed: 0, hit: false });
+    const hit = h.s.losses.find((l) => l.cause === 'POTHOLE')!;
+    expect(hit).toMatchObject({ what: 'car', amount: CONFIG.damage.pothole });
+    expect(h.s.lossTally.SHIFT.count).toBe(1);
+    expect(h.s.lossTally.POTHOLE.car).toBe(CONFIG.damage.pothole);
+  });
+});

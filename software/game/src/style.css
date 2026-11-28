@@ -184,3 +184,13 @@ kbd { display: inline-block; min-width: 34px; padding: 1px 8px; margin: 0 2px; f
 .speedo.stalled .sp-digits, .speedo.stalled .sp-gear { color: var(--miss); }
 /* Head-on crash: fade to black at the end of the crash animation (render/effects.ts). */
 .fx.crashfade { background: #000; opacity: 0; }
+
+/* What lost you points: list under the clock (hud.ts) and totals on the end screen (screens.ts). */
+.losses { margin-top: 10px; display: flex; flex-direction: column; gap: 2px; max-width: 560px; }
+.loss { font-size: 20px; line-height: 1.05; color: #ffb3ab; text-shadow: 0 0 4px #000, 0 0 8px #000; white-space: nowrap; }
+.loss b { color: var(--miss); font-weight: normal; }
+.loss-car b { color: #ff8a3d; }
+.costs { margin-top: 12px; width: 836px; padding: 10px 14px; border: 2px solid var(--miss); background: rgba(26, 10, 8, 0.6); font-family: VT323, monospace; }
+.costs .bz-title { color: var(--miss); }
+.cost-row { display: flex; justify-content: space-between; font-size: 24px; color: #e8c7c2; }
+.cost-row b { font-weight: normal; color: var(--miss); }

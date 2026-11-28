@@ -1,8 +1,13 @@
 import { CONFIG } from './config';
+import { recordLoss } from './losses';
 import type { GameState, Obstacle, ObstacleKind } from './state';
 
+const HIT_CAUSE: Record<ObstacleKind | 'edge', string> = { pothole: 'POTHOLE', cones: 'ROADWORKS', car: 'SLOW CAR', oncoming: 'ONCOMING CAR', tree: 'FALLEN TREE', edge: 'OFF ROAD' };
+
 function damage(s: GameState, amount: number, kind: ObstacleKind | 'edge', severity: number): void {
+  const before = s.health;
   s.health = Math.max(0, s.health - amount);
+  recordLoss(s, 'car', Math.round(before - s.health), HIT_CAUSE[kind]);
   s.lastHitAt = s.now;
   s.lastHitKind = kind;
   s.lastHitSeverity = severity;

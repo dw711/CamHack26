@@ -1,6 +1,8 @@
 // GameState: the contract between sim and render/HUD. The sim writes it every tick;
 // render and HUD only read it. Change only with both software people agreeing.
 
+import type { Loss } from './losses';
+
 export type Role = 'steer' | 'gas' | 'stick' | 'clutch';
 export type Action = 'steerLeft' | 'steerRight' | 'gas' | 'brake' | 'shiftUp' | 'shiftDown' | 'clutch';
 export type Rating = 'PERFECT' | 'GREAT' | 'GOOD' | 'MISS';
@@ -167,6 +169,9 @@ export interface GameState {
   route: Route;
   rng: number;
   result: Result | null;
+  losses: Loss[]; // what lost points, newest last, capped (sim/losses.ts)
+  nextLossId: number;
+  lossTally: Record<string, { count: number; sync: number; car: number }>; // by cause, whole run
   /** Set at a head-on crash: when, how fast we were going (km/h), and which oncoming car. */
   headOn: { at: number; speed: number; otherId: number } | null;
 }

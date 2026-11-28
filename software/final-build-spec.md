@@ -162,7 +162,9 @@ Sync points = rating points × the streak multiplier (×1, +0.5 per Perfect or G
 3. Tutorial (picked from the select screen): a scripted pull-away and first gear change, about 20 s.
 4. Driving (mockup A), with rating pops (mockup B) and drunk effects (mockup C).
 5. Breakdown and repair (Drive Home).
-6. End screen: result, score, best streak, the latest player most often, the breathalyser (peak BAC and SDLP verdict), and "Don't drink and drive."
+6. End screen: result, score, best streak, the latest player most often, the breathalyser (peak BAC and SDLP verdict), **what cost you** (the causes that lost the most sync or health, worst first), and "Don't drink and drive."
+
+While driving, the HUD lists what just lost points under the clock (top left): each Miss with its sync cost and any streak it broke, and each hit with its health cost. Lines fade after 8 s.
 
 No leaderboard for now.
 

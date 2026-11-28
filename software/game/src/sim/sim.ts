@@ -65,6 +65,9 @@ export function createState(seed: number, now = 0, mode: Mode = 'driveHome'): Ga
     rng: seed ^ 0x9e3779b9,
     result: null,
     headOn: null,
+    losses: [],
+    nextLossId: 1,
+    lossTally: {},
   };
 }
 
