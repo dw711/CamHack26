@@ -54,10 +54,10 @@ describe('rating windows', () => {
 });
 
 describe('drunk model', () => {
-  it('d = 1 - sync/100, delay 300 ms when fully drunk, BAC 0.02..0.16', () => {
+  it('d = 1 - sync/100, full delay when fully drunk, BAC 0.02..0.16', () => {
     expect(drunkenness(100)).toBe(0);
     expect(drunkenness(0)).toBe(1);
-    expect(inputDelayMs(1)).toBe(300);
+    expect(inputDelayMs(1)).toBe(CONFIG.maxInputDelayMs);
     expect(bac(0)).toBeCloseTo(0.02);
     expect(bac(1)).toBeCloseTo(0.16);
   });
@@ -147,14 +147,15 @@ describe('sync', () => {
 
   it('drunk delay holds the car back but ratings use real key times', () => {
     const h = harness();
-    h.s.sync = 0; // d = 1, 300 ms delay
+    h.s.sync = 0; // d = 1, full input delay
     h.key('clutch', true, 100);
     h.key('clutch', false, 500);
     h.key('gas', true, 520);
-    h.until(700);
+    const delay = CONFIG.maxInputDelayMs;
+    h.until(520 + delay / 2);
     expect(last(h.s).rating).toBe('PERFECT'); // rated at once on raw times
     expect(h.s.car.connected).toBe(false); // the car hasn't reacted yet
-    h.until(900);
+    h.until(520 + delay + 100);
     expect(h.s.car.connected).toBe(true);
   });
 });

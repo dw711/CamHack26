@@ -18,7 +18,7 @@ export const CONFIG = {
   maxMultiplier: 4,
 
   // Drunk model, all scaled by d = 1 - sync/100.
-  maxInputDelayMs: 300,
+  maxInputDelayMs: 150, // ms of lag at d = 1 (was 300; playtesters found it too hard)
   maxOvershoot: 0.2, // wheel keeps turning 20% past release at d = 1
   driftStrength: 1.0, // m/s of random lateral wander at d = 1
   bacSober: 0.02,
@@ -42,7 +42,7 @@ export const CONFIG = {
   repairPromptDelayMs: [700, 1500] as const, // random wait before GO so nobody can anticipate it
 
   // Drive Home.
-  clockStartS: 75,
+  clockStartS: 95, // Drive Home clock (was 75; 1.5 km needed ~50 km/h average while learning)
   checkpointBonusS: 10,
   routeLengthM: 1500,
   checkpoints: 3,
@@ -74,7 +74,7 @@ export const CONFIG = {
   // tightest turn grip allows at this speed: minTurnRadius when slow, v^2 / gripLateral when fast.
   // So fast bends need braking. The car keeps its heading when the keys are released.
   minTurnRadius: 8, // m, tightest turn at low speed. Smaller = sharper slow turns
-  gripLateral: 6, // m/s^2 sideways grip. 6 holds a 143 m bend (the tightest) up to ~105 km/h; raise for more grip
+  gripLateral: 7, // m/s^2 sideways grip. 7 holds a 143 m bend (the tightest) up to ~114 km/h; raise for more grip
   maxHeading: 0.6, // rad, most the car can point away from the road direction
   laneWidth: 3.5,
   roadHalfWidth: 3.5, // two lanes, centre line at x = 0, UK: drive in the left lane (x < 0)

@@ -67,7 +67,7 @@ Arcade physics, not a simulation.
 - **Stopping:** braking to a stop without the clutch held stalls the engine (a Miss).
 - Shifting without the clutch held is a Miss: gears grind, the car lurches and loses 10% speed.
 - No neutral and no reverse. Shift down in 1st or shift up in 4th is ignored (no penalty).
-- **Steering keeps its heading.** Holding left or right turns the car; letting go does not straighten it. The car carries on in the direction it is pointing, so the steer player straightens up by steering the other way. Steering is grip-limited: full lock bends the car's path to the tightest turn grip allows, an 8 m radius when slow and v²/6 m/s² when fast, so the tightest bend can only be held up to about 105 km/h and fast bends need braking. The car can point at most 0.6 rad away from the road.
+- **Steering keeps its heading.** Holding left or right turns the car; letting go does not straighten it. The car carries on in the direction it is pointing, so the steer player straightens up by steering the other way. Steering is grip-limited: full lock bends the car's path to the tightest turn grip allows, an 8 m radius when slow and v²/7 m/s² when fast, so the tightest bend can only be held up to about 114 km/h and fast bends need braking. The car can point at most 0.6 rad away from the road.
 - Curves push the car outward, so the steer player must hold into each curve. (This falls out of the steering: the road bends away under a car that holds its heading.)
 
 ### Sync events and ratings
@@ -106,7 +106,7 @@ Drunkenness d = 1 − sync/100. Everything scales with d:
 
 | Effect | At d = 0 (sober) | At d = 1 (very drunk) |
 | --- | --- | --- |
-| Input delay | 0 ms | 300 ms added to every key |
+| Input delay | 0 ms | 150 ms added to every key (was 300; halved after playtests found it too hard) |
 | Steering drift | None | Random slow drift the steer player must correct |
 | Steering overshoot | None | Wheel keeps turning 20% past release |
 | Camera sway | Level | Rolls up to 10° |
@@ -147,7 +147,7 @@ Crossing the road edge: −5 for each wheel past the edge line, so more wheels o
 | --- | --- | --- |
 | Goal | Reach home before the clock hits 0 | Survive as long as possible |
 | Route | 1.5 km, generated from road chunks with a random seed | Endless chunks, generated ahead of the car |
-| Clock | Starts at 1:15; 3 checkpoints give +10 s each | None |
+| Clock | Starts at 1:35; 3 checkpoints give +10 s each | None |
 | Difficulty | Fixed | Every 20 s: +10% top speed, more obstacles, sync windows 10% tighter (compounding, never below 40% of the starting window) |
 | Ends | Home reached (HOME SAFE) or clock out | Health reaches 0 |
 | Score | Sync points + 100 per second left | Distance (1 per metre) + sync points |
@@ -265,13 +265,13 @@ All in `src/sim/config.ts`, so playtesting only edits one file.
 | Repair window | 500 ms × 3 |
 | Starting sync | 80 |
 | Sync drain | 1 per second |
-| Max input delay | 300 ms |
-| Drive Home clock | 75 s + 10 s per checkpoint |
+| Max input delay | 150 ms |
+| Drive Home clock | 95 s + 10 s per checkpoint |
 | Route length | 1.5 km |
 | Endless ramp | every 20 s, windows ×0.9 each time |
 | Endless window floor | 40% of the starting window |
 | Road-edge penalty | −5 health per wheel over the line, and 4% speed |
-| Steering | grip-limited: 8 m tightest turn when slow, 6 m/s² sideways grip, 0.6 rad max heading |
+| Steering | grip-limited: 8 m tightest turn when slow, 7 m/s² sideways grip, 0.6 rad max heading |
 | Road shape | straights of 100–200 m alternate with bends of 100–200 m (one direction and radius each, one corner marker per bend) |
 | Camera inertia (render only) | view trails turns by 0.12 s, leans outward up to 3.4°, dips under braking up to 2.9°, settling over 0.25 s |
 | Crash speed kept / knock | see the table under Health |
