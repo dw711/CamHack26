@@ -74,7 +74,7 @@ export function createState(seed: number, now = 0, mode: Mode = 'driveHome'): Ga
 export function startRun(s: GameState, now: number): void {
   s.phase = 'playing';
   s.now = now;
-  if (s.mode !== 'tutorial') s.banner = { text: 'CLUTCH IN, THEN GAS AS IT COMES UP', at: now };
+  if (s.mode !== 'tutorial') s.banner = { text: 'HOLD CLUTCH, THEN HOLD GAS AS IT COMES UP', at: now };
 }
 
 /** Effects land after the drunk delay. keyDelay is fixed at key time, before that key's own rating moves sync. */

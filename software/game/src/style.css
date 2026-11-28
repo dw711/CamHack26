@@ -194,3 +194,4 @@ kbd { display: inline-block; min-width: 34px; padding: 1px 8px; margin: 0 2px; f
 .costs .bz-title { color: var(--miss); }
 .cost-row { display: flex; justify-content: space-between; font-size: 24px; color: #e8c7c2; }
 .cost-row b { font-weight: normal; color: var(--miss); }
+.tut-text b, .tut-warn b { color: var(--sodium); }

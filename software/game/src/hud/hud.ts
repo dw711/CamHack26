@@ -208,7 +208,7 @@ export class Hud {
     }
     if (!car.engineOn) return `STALLED: HOLD ${k('clutch')} (CLUTCH) TO RESTART`;
     if (!car.connected && car.speed < 5) {
-      return s.raw.clutch ? `NOW: RELEASE ${k('clutch')} + PRESS ${k('gas')} TOGETHER` : `PULL AWAY: HOLD ${k('clutch')}, THEN RELEASE IT + ${k('gas')}`;
+      return s.raw.clutch ? `NOW: RELEASE ${k('clutch')} + HOLD ${k('gas')} TOGETHER` : `PULL AWAY: HOLD ${k('clutch')}, THEN RELEASE IT + HOLD ${k('gas')}`;
     }
     const hazard = hazardAhead(s);
     if (hazard) {
