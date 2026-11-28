@@ -76,6 +76,7 @@ export class Hud {
     this.healthFill = el('div', 'health-fill', hb);
     this.clockLabel = el('div', 'clock-label', tl, 'DRIVE HOME SAFE');
     this.clock = el('div', 'clock', tl, '');
+    el('div', 'esc-hint', tl, 'ESC · MENU');
     this.lossList = el('div', 'losses', tl);
 
     const sb = el('div', 'scoreboard', this.root);

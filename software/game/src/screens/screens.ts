@@ -15,6 +15,8 @@ const MODE_BLURB: Record<Mode, string> = {
 };
 const ROLE_NAME: Record<Role, string> = { steer: 'Steer', gas: 'Gas/brake', stick: 'Stick', clutch: 'Clutch' };
 
+export type MenuAction = 'resume' | 'restart' | 'controls' | 'rain' | 'sound' | 'title';
+
 export class Screens {
   private title: HTMLDivElement;
   private end: HTMLDivElement;
@@ -22,7 +24,7 @@ export class Screens {
   private controls: HTMLDivElement;
   showControls = false; // the C popup on the title screen
 
-  constructor(stage: HTMLElement) {
+  constructor(stage: HTMLElement, onMenu: (action: MenuAction) => void) {
     this.title = document.createElement('div');
     this.title.className = 'screen title';
     const k = keyLabel;
@@ -54,17 +56,31 @@ export class Screens {
       </table>
       <p class="how">Pull away: clutch up and gas together. Shift: clutch in, then the stick, fast.<br>
       Into a bend: brake and steer at the same moment. The less in sync, the drunker the car.</p>
-      <p class="close"><kbd>N</kbd> all sound · <kbd>T</kbd> rain sound · <kbd>Esc</kbd> title screen (in a run)<br><kbd>C</kbd> / <kbd>Esc</kbd> close</p>
+      <p class="close"><kbd>N</kbd> all sound · <kbd>T</kbd> rain sound · <kbd>Esc</kbd> pause menu (in a run)<br><kbd>C</kbd> / <kbd>Esc</kbd> close</p>
     </div>`;
     this.paused = document.createElement('div');
     this.paused.className = 'screen paused';
-    this.paused.innerHTML = '<h2>PAUSED</h2><p>P to resume · R to restart · ESC title screen · T rain sound on/off</p>';
+    this.paused.innerHTML = `<div class="menu-box">
+      <h2>PAUSED</h2>
+      <button data-act="resume"><span>▶ RESUME</span><kbd>Esc</kbd></button>
+      <button data-act="restart"><span>RESTART</span><kbd>R</kbd></button>
+      <button data-act="controls"><span>CONTROLS</span><kbd>C</kbd></button>
+      <button data-act="rain"><span class="rain-label">RAIN SOUND: ON</span><kbd>T</kbd></button>
+      <button data-act="sound"><span class="sound-label">ALL SOUND: ON</span><kbd>N</kbd></button>
+      <button data-act="title"><span>QUIT TO TITLE</span><kbd>M</kbd></button>
+    </div>`;
+    for (const b of this.paused.querySelectorAll<HTMLButtonElement>('[data-act]')) {
+      b.addEventListener('click', () => {
+        b.blur(); // so a later Enter/Space goes to the game, not this button
+        onMenu(b.dataset.act as MenuAction);
+      });
+    }
     stage.append(this.title, this.end, this.paused, this.controls);
   }
 
-  update(s: GameState, selected: Mode, scenery: Scenery, runScenery: Scenery): void {
+  update(s: GameState, selected: Mode, scenery: Scenery, runScenery: Scenery, audio: { rain: boolean; sound: boolean }): void {
     this.title.style.display = s.phase === 'title' ? '' : 'none';
-    if (s.phase !== 'title') this.showControls = false;
+    if (s.phase !== 'title' && s.phase !== 'paused') this.showControls = false;
     this.controls.style.display = this.showControls ? 'flex' : 'none';
     for (const li of this.title.querySelectorAll<HTMLElement>('[data-mode]')) {
       const on = li.dataset.mode === selected;
@@ -86,6 +102,14 @@ export class Screens {
     const blurb = this.title.querySelector('.mode-blurb')!;
     if (blurb.textContent !== MODE_BLURB[selected]) blurb.textContent = MODE_BLURB[selected];
     this.paused.style.display = s.phase === 'paused' ? '' : 'none';
+    if (s.phase === 'paused') {
+      const set = (sel: string, text: string) => {
+        const el = this.paused.querySelector(sel)!;
+        if (el.textContent !== text) el.textContent = text;
+      };
+      set('.rain-label', `RAIN SOUND: ${audio.rain ? 'ON' : 'OFF'}`);
+      set('.sound-label', `ALL SOUND: ${audio.sound ? 'ON' : 'OFF'}`);
+    }
     const showEnd = s.phase === 'ended' && !!s.result;
     if (showEnd && this.end.style.display !== 'flex') this.renderEnd(s, runScenery);
     this.end.style.display = showEnd ? 'flex' : 'none';

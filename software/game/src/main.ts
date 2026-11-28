@@ -10,7 +10,7 @@ import { SCENERIES, World, type Scenery } from './render/scene';
 import { DEFAULT_TOPIC, startRelay } from './echo/relay';
 import { drunkenness } from './sim/drunk';
 import { Calibration } from './screens/calibration';
-import { Screens } from './screens/screens';
+import { Screens, type MenuAction } from './screens/screens';
 import { Tutorial } from './screens/tutorial';
 import { CONFIG } from './sim/config';
 import { createState, skipCutscene, startRun, step } from './sim/sim';
@@ -22,7 +22,7 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 const world = new World(canvas);
 const effects = new Effects(stage, canvas);
 const hud = new Hud(stage);
-const screens = new Screens(stage);
+const screens = new Screens(stage, (action) => menu(action));
 const tutorial = new Tutorial(stage);
 let selected: Mode = 'tutorial'; // new players should start here
 let difficulty: Difficulty = 'easy'; // first-timers and judges get Easy; H on the title screen switches
@@ -63,7 +63,11 @@ function onDebug(key: DebugKey): void {
     screens.showControls = false;
     return;
   }
-  if (key === 'controls' && state.phase === 'title') screens.showControls = true;
+  // Pause menu (Esc or P in a run): Esc/P/Enter resume, R restart, C controls, T rain, N sound, M quit to title.
+  if (state.phase === 'paused' && (key === 'title' || key === 'start' || key === 'pause')) return menu('resume');
+  if (state.phase === 'paused' && key === 'mode') return menu('title');
+  if (state.phase === 'playing' && key === 'title') return pause();
+  if (key === 'controls' && (state.phase === 'title' || state.phase === 'paused')) screens.showControls = true;
   else if (key === 'ambience') sound.toggleAmbience();
   else if (key === 'start') {
     if (state.phase === 'crashing' || state.phase === 'arriving') skipCutscene(state);
@@ -82,16 +86,8 @@ function onDebug(key: DebugKey): void {
     }
   } else if (key === 'title') goToTitle();
   else if (key === 'restart') restart(false);
-  else if (key === 'pause') {
-    if (state.phase === 'playing') state.phase = 'paused';
-    else if (state.phase === 'paused') {
-      // Keys held across the pause would be rated against stale times.
-      keyboard.releaseAll();
-      keyboard.clear();
-      state.phase = 'playing';
-      last = performance.now();
-    }
-  } else if (key === 'projector') effects.projector = !effects.projector;
+  else if (key === 'pause' && state.phase === 'playing') pause();
+  else if (key === 'projector') effects.projector = !effects.projector;
   else if (key === 'overlay') hud.showDebug = !hud.showDebug;
   else if (key === 'mute') sound.toggleMute();
   else if (key === 'difficulty' && state.phase === 'title') {
@@ -105,7 +101,27 @@ function onDebug(key: DebugKey): void {
   }
 }
 
-/** Esc or the Echo Show's HOME button: back to the title screen from anywhere. */
+function pause(): void {
+  state.phase = 'paused';
+}
+
+/** Pause menu actions, from its keys or a click on the item. */
+function menu(action: MenuAction): void {
+  if (state.phase !== 'paused') return;
+  if (action === 'resume') {
+    // Keys held across the pause would be rated against stale times.
+    keyboard.releaseAll();
+    keyboard.clear();
+    state.phase = 'playing';
+    last = performance.now();
+  } else if (action === 'restart') restart(false);
+  else if (action === 'controls') screens.showControls = true;
+  else if (action === 'rain') sound.toggleAmbience();
+  else if (action === 'sound') sound.toggleMute();
+  else if (action === 'title') restart(true);
+}
+
+/** The Echo Show's HOME button, and Esc on the end and calibration screens: back to the title screen. */
 function goToTitle(): void {
   if (state.phase !== 'title') restart(true);
 }
@@ -182,7 +198,7 @@ function frame(now: number): void {
   hud.setVisible(state.phase === 'playing' || state.phase === 'paused');
   tutorial.update(state, now);
   hud.update(state, world.fx, now, fps, state.mode === 'tutorial' ? tutorial.wanted() : []);
-  screens.update(state, selected, scenery, world.scenery);
+  screens.update(state, selected, scenery, world.scenery, { rain: !sound.ambienceMuted, sound: !sound.muted });
   hud.scenery = world.scenery;
   requestAnimationFrame(frame);
 }

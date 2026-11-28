@@ -262,3 +262,13 @@ kbd { display: inline-block; min-width: 34px; padding: 1px 8px; margin: 0 2px; f
 .key { width: 92px; font-size: 22px; opacity: 0.4; transition: opacity 0.15s, background 0.06s; }
 .key-caps { font-size: 16px; }
 .key.held, .key.want, .key.miss, .key.cue { opacity: 1; }
+
+/* Pause menu (Esc / P). */
+.screen.paused { z-index: 4; }
+.menu-box { display: flex; flex-direction: column; gap: 8px; min-width: 380px; padding: 24px 30px 26px; background: #0b1210; border: 2px solid #3a4a43; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7); pointer-events: auto; }
+.menu-box h2 { margin: 0 0 10px; font-size: 64px; }
+.menu-box button { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 8px 14px; font-family: VT323, monospace; font-size: 30px; color: #c9d6cf; background: #0f1a17; border: 2px solid #2b3833; cursor: pointer; text-align: left; }
+.menu-box button:hover, .menu-box button:focus-visible { border-color: var(--sync); color: var(--sync); outline: none; }
+.menu-box button:first-of-type { color: var(--sync); border-color: #2f5f57; }
+.menu-box button kbd { font-size: 20px; }
+.esc-hint { margin-top: 6px; font-size: 18px; color: #7c8f86; letter-spacing: 1px; }

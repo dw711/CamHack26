@@ -6,6 +6,7 @@ import { drunkenness, effectLevels } from '../sim/drunk';
 import { makeRng } from '../sim/route';
 import type { GameState, Obstacle, ObstacleKind, Route } from '../sim/state';
 import { CrashScene } from './crash';
+import { buildScenery } from './scenery';
 import { Homecoming, homeTimeline, SET, signTexture } from './homecoming';
 
 export const RENDER_W = 320;
@@ -38,17 +39,15 @@ const DUST: Precip = { color: 0xc8955a, opacity: 0.3, dx: 0.35, dy: -0.02, vx: 0
 interface Look {
   fog: number; ground: number; road: number; tree: number; lamp: number;
   gap: number; // chance a roadside slot is left empty
-  roadside: 'pine' | 'shrub' | 'building';
   precip: Precip;
-  peaks: boolean;
   fogMul: number;
 }
 const LOOKS: Record<Scenery, Look> = {
-  forest: { fog: C.fog, ground: C.ground, road: C.road, tree: C.tree, lamp: C.sodium, gap: 0.35, roadside: 'pine', precip: RAIN, peaks: false, fogMul: 1 },
-  snow: { fog: 0x5d6a73, ground: 0xdde6ec, road: 0x33393d, tree: 0x2f4a42, lamp: C.sodium, gap: 0.4, roadside: 'pine', precip: SNOW, peaks: false, fogMul: 1 },
-  mountain: { fog: 0x262b34, ground: 0x2a2c2a, road: C.road, tree: 0x18241e, lamp: C.sodium, gap: 0.75, roadside: 'pine', precip: RAIN, peaks: true, fogMul: 0.8 },
-  desert: { fog: 0x4a3420, ground: 0x6b5232, road: 0x3a3530, tree: 0x3e4a26, lamp: C.sodium, gap: 0.8, roadside: 'shrub', precip: DUST, peaks: false, fogMul: 0.9 },
-  city: { fog: 0x140a22, ground: 0x0c0a14, road: 0x1a1824, tree: 0x161226, lamp: 0x22e6ff, gap: 0.25, roadside: 'building', precip: RAIN, peaks: false, fogMul: 0.6 },
+  forest: { fog: C.fog, ground: C.ground, road: C.road, tree: C.tree, lamp: C.sodium, gap: 0.35, precip: RAIN, fogMul: 1 },
+  snow: { fog: 0x5d6a73, ground: 0xdde6ec, road: 0x33393d, tree: 0x2f4a42, lamp: C.sodium, gap: 0.4, precip: SNOW, fogMul: 1 },
+  mountain: { fog: 0x262b34, ground: 0x2a2c2a, road: C.road, tree: 0x18241e, lamp: C.sodium, gap: 0.5, precip: RAIN, fogMul: 0.8 },
+  desert: { fog: 0x4a3420, ground: 0x6b5232, road: 0x3a3530, tree: 0x3e4a26, lamp: C.sodium, gap: 0.8, precip: DUST, fogMul: 0.9 },
+  city: { fog: 0x140a22, ground: 0x0c0a14, road: 0x1a1824, tree: 0x161226, lamp: 0x22e6ff, gap: 0.25, precip: RAIN, fogMul: 0.6 },
 };
 const NEON = [0xff2bd6, 0x22e6ff, 0xffd02b];
 
@@ -180,8 +179,9 @@ export class World {
   private ground: THREE.Mesh | null = null;
   private look: Look = LOOKS.forest;
   scenery: Scenery = 'forest'; // what the world is built with now (a pick mid-run waits for the next run)
-  // Mountain range on the horizon: unfogged silhouettes that follow the car like the ground.
-  private peaks = new THREE.Group();
+  // Sky, peaks and mesas (scenery.ts): unfogged, and they follow the car like the ground.
+  private horizon = new THREE.Group();
+  private animateScenery: ((now: number, carS: number) => void) | undefined;
   // Head-on crash cinematic, and the cockpit meshes it hides while it plays.
   private crash = new CrashScene();
   private homecoming = new Homecoming();
@@ -227,23 +227,7 @@ export class World {
     this.cockpitParts = this.camera.children.filter((c) => c !== this.rain);
     this.scene.add(this.crash.group, this.homecoming.group);
 
-    const pr = makeRng(11);
-    const rock = new THREE.MeshBasicMaterial({ color: 0x15181e, fog: false });
-    const cap = new THREE.MeshBasicMaterial({ color: 0x4a515e, fog: false });
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2 + pr() * 0.3;
-      const dist = 200 + pr() * 140;
-      const h = 60 + pr() * 90;
-      const w = 70 + pr() * 60;
-      const peak = new THREE.Mesh(new THREE.ConeGeometry(w, h, 5), rock);
-      peak.position.set(Math.sin(a) * dist, h / 2 - 2, Math.cos(a) * dist);
-      const top = new THREE.Mesh(new THREE.ConeGeometry(w * 0.25, h * 0.25, 5), cap);
-      top.position.y = h * 0.38;
-      peak.add(top);
-      this.peaks.add(peak);
-    }
-    this.peaks.visible = false;
-    this.scene.add(this.peaks);
+    this.scene.add(this.horizon);
   }
 
   private spawnDrop(i: number, y: number, r: () => number = Math.random, x = (r() - 0.5) * 14): void {
@@ -327,7 +311,6 @@ export class World {
     const L = this.line;
     const end = L.end - 2;
     const hw = CONFIG.roadHalfWidth;
-    const r = makeRng(route.seed + 99);
     this.scenery = scenery;
     const look = (this.look = LOOKS[scenery]);
     const rainM = this.rain.material as THREE.LineBasicMaterial;
@@ -335,7 +318,6 @@ export class World {
     rainM.opacity = look.precip.opacity;
     for (let i = 0; i < this.rainPos.length / 6; i++) this.spawnDrop(i, Math.random() * 8 - 4);
     for (const l of this.lampLights) l.color.setHex(look.lamp);
-    this.peaks.visible = look.peaks;
 
     // 1200 m across is well past the camera's far plane (400 m); render() keeps it centred on the car.
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), lambert(look.ground));
@@ -348,41 +330,13 @@ export class World {
     this.worldGroup.add(new THREE.Mesh(ribbon(L, -80, end, -hw, -hw + 0.12, 0.01, 4), basic(C.edge)));
     this.worldGroup.add(new THREE.Mesh(ribbon(L, -80, end, hw - 0.12, hw, 0.01, 4), basic(C.edge)));
 
-    // Roadside: instanced pines / shrubs / tower blocks on both sides (city blocks get neon bands).
-    const trees: THREE.Matrix4[] = [];
-    const bands: THREE.Matrix4[] = [];
-    const city = look.roadside === 'building';
-    const at = (x: number, y: number, z: number, yaw: number, sx: number, sy: number) =>
-      new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), new THREE.Vector3(sx, sy, sx));
-    for (let s = -60; s < end; s += city ? 10 : 4) {
-      for (const side of [-1, 1]) {
-        if (r() < look.gap) continue;
-        if (city) {
-          const w = 4 + r() * 5;
-          const p = L.at(s, side * (hw + 4 + w / 2 + r() * 14));
-          const hgt = 8 + r() * 26;
-          trees.push(at(p.x, hgt / 2, p.z, p.h, w, hgt));
-          for (let b = 0; b < 2; b++) bands.push(at(p.x, hgt * (0.3 + 0.65 * r()), p.z, p.h, w * 1.04, 0.35));
-          continue;
-        }
-        const off = side * (hw + 3 + r() * 22);
-        const p = L.at(s, off);
-        const hgt = look.roadside === 'shrub' ? 0.6 + r() * 1.4 : 6 + r() * 9;
-        trees.push(at(p.x, hgt / 2, p.z, r() * 6, hgt * (look.roadside === 'shrub' ? 0.9 : 0.28), hgt));
-      }
-    }
-    const inst = new THREE.InstancedMesh(city ? new THREE.BoxGeometry(1, 1, 1) : new THREE.ConeGeometry(1, 1, 6), lambert(look.tree), trees.length);
-    trees.forEach((m, i) => inst.setMatrixAt(i, m));
-    this.worldGroup.add(inst);
-    if (bands.length) {
-      const neon = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), bands.length);
-      const c = new THREE.Color();
-      bands.forEach((m, i) => {
-        neon.setMatrixAt(i, m);
-        neon.setColorAt(i, c.setHex(NEON[i % NEON.length]));
-      });
-      this.worldGroup.add(neon);
-    }
+    // Roadside props and horizon for this scenery (render/scenery.ts).
+    this.scene.remove(this.horizon);
+    this.horizon.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+    const built = buildScenery(scenery, { group: this.worldGroup, at: (sd, lat) => L.at(sd, lat), end, hw, seed: route.seed, tree: look.tree, gap: look.gap });
+    this.horizon = built.horizon;
+    this.animateScenery = built.animate;
+    this.scene.add(this.horizon);
 
     // Sodium streetlamps every 80 m on the left, with a pool of light.
     this.lampPositions = [];
@@ -714,7 +668,8 @@ export class World {
     this.fog.color.setHex(skyHex);
 
     if (onSet) this.fog.density = 0.02; // the set is small: keep the storm, lose the thick fog
-    this.peaks.position.set(this.rig.position.x, 0, this.rig.position.z);
+    this.horizon.position.set(this.rig.position.x, 0, this.rig.position.z);
+    this.animateScenery?.(now, car.z);
     this.renderer.render(this.scene, this.camera);
   }
 
