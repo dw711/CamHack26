@@ -1,0 +1,182 @@
+{
+  "ideas/look-and-feel/source/canvas.json": {
+    "mtime": 1795882146.6258593,
+    "seen": 1795882410.8445141,
+    "ast_hash": "98e4238102efeef086e189fcd7c6c9aa",
+    "semantic_hash": "98e4238102efeef086e189fcd7c6c9aa"
+  },
+  "ideas/research/scout-2026-11-28/projects-2024.all.json": {
+    "mtime": 1795882146.6264548,
+    "seen": 1795882410.844519,
+    "ast_hash": "3d6f139de73a6b71983fdd81f527b7db",
+    "semantic_hash": "3d6f139de73a6b71983fdd81f527b7db"
+  },
+  "ideas/research/scout-2026-11-28/projects-2024.raw.json": {
+    "mtime": 1795882146.626733,
+    "seen": 1795882410.844523,
+    "ast_hash": "dbd1056833621389975e5740b8199a59",
+    "semantic_hash": "dbd1056833621389975e5740b8199a59"
+  },
+  "ideas/research/scout-2026-11-28/projects-2025.all.json": {
+    "mtime": 1795882146.626988,
+    "seen": 1795882410.8445241,
+    "ast_hash": "33f66041c1e61ea2b22e3941fdbe33e7",
+    "semantic_hash": "33f66041c1e61ea2b22e3941fdbe33e7"
+  },
+  "ideas/research/scout-2026-11-28/projects-2025.raw.json": {
+    "mtime": 1795882146.6271126,
+    "seen": 1795882410.844525,
+    "ast_hash": "58e0494c51d30eb3494f7c9198986bb9",
+    "semantic_hash": "58e0494c51d30eb3494f7c9198986bb9"
+  },
+  "mockups/art-direction/canvas.json": {
+    "mtime": 1795882146.6282175,
+    "seen": 1795882410.844526,
+    "ast_hash": "b128a8daa391a568a53c7b2548b55f18",
+    "semantic_hash": "b128a8daa391a568a53c7b2548b55f18"
+  },
+  "README.md": {
+    "mtime": 1795882146.6143708,
+    "seen": 1795882410.844527,
+    "ast_hash": "6194aeeacc877c63eb21fe356431574c",
+    "semantic_hash": "6194aeeacc877c63eb21fe356431574c"
+  },
+  "handoff.md": {
+    "mtime": 1795882146.614505,
+    "seen": 1795882410.8445282,
+    "ast_hash": "de9496b5b0181fce7b8652ea909f02fb",
+    "semantic_hash": "de9496b5b0181fce7b8652ea909f02fb"
+  },
+  "hardware/README.md": {
+    "mtime": 1795882146.6148357,
+    "seen": 1795882410.844529,
+    "ast_hash": "217c565ba739c68df525ab48d5708cc6",
+    "semantic_hash": "217c565ba739c68df525ab48d5708cc6"
+  },
+  "ideas/designated-drivers-review.md": {
+    "mtime": 1795882146.6150453,
+    "seen": 1795882410.8445299,
+    "ast_hash": "38ac66129b1192fa312d6d86011ddb08",
+    "semantic_hash": "38ac66129b1192fa312d6d86011ddb08"
+  },
+  "ideas/echo-ideas.md": {
+    "mtime": 1795882146.615351,
+    "seen": 1795882410.844531,
+    "ast_hash": "a79ec91a83d79a02044a1d3b499e7444",
+    "semantic_hash": "a79ec91a83d79a02044a1d3b499e7444"
+  },
+  "ideas/hardware-ideas.md": {
+    "mtime": 1795882146.6155908,
+    "seen": 1795882410.844532,
+    "ast_hash": "23c75bddd815e6a4c97334e5c1d3a82d",
+    "semantic_hash": "23c75bddd815e6a4c97334e5c1d3a82d"
+  },
+  "ideas/look-and-feel/A-driving.html": {
+    "mtime": 1795882146.61593,
+    "seen": 1795882410.844533,
+    "ast_hash": "113a5a2785a84043a1a8cad9d2218070",
+    "semantic_hash": "113a5a2785a84043a1a8cad9d2218070"
+  },
+  "ideas/look-and-feel/B-missed-shift.html": {
+    "mtime": 1795882146.6188512,
+    "seen": 1795882410.844533,
+    "ast_hash": "1d84f8e40ae2591a917a48df395b4057",
+    "semantic_hash": "1d84f8e40ae2591a917a48df395b4057"
+  },
+  "ideas/look-and-feel/C-very-drunk.html": {
+    "mtime": 1795882146.6222355,
+    "seen": 1795882410.844534,
+    "ast_hash": "22bee4cce4fdb5ee3a200a0fb885f748",
+    "semantic_hash": "22bee4cce4fdb5ee3a200a0fb885f748"
+  },
+  "ideas/look-and-feel/README.md": {
+    "mtime": 1795882146.625351,
+    "seen": 1795882410.844535,
+    "ast_hash": "a00e51268c174420d8b77604d52a2b75",
+    "semantic_hash": "a00e51268c174420d8b77604d52a2b75"
+  },
+  "ideas/look-and-feel/source/Drunk.dc.html": {
+    "mtime": 1795882146.625513,
+    "seen": 1795882410.844536,
+    "ast_hash": "560fec0e4a68f67b0de2192391d22095",
+    "semantic_hash": "560fec0e4a68f67b0de2192391d22095"
+  },
+  "ideas/look-and-feel/source/Main.dc.html": {
+    "mtime": 1795882146.6256306,
+    "seen": 1795882410.844537,
+    "ast_hash": "a2b4d58348abddc7d18d065e2bde2863",
+    "semantic_hash": "a2b4d58348abddc7d18d065e2bde2863"
+  },
+  "ideas/look-and-feel/source/Miss.dc.html": {
+    "mtime": 1795882146.6257532,
+    "seen": 1795882410.844537,
+    "ast_hash": "206d43faeef4f8418d562bea6930c2c8",
+    "semantic_hash": "206d43faeef4f8418d562bea6930c2c8"
+  },
+  "ideas/research/camhack-past-projects.md": {
+    "mtime": 1795882146.6262107,
+    "seen": 1795882410.8445382,
+    "ast_hash": "919cf475538a32eec78e291a0ba28482",
+    "semantic_hash": "919cf475538a32eec78e291a0ba28482"
+  },
+  "ideas/research/scout-2026-11-28/rollup.md": {
+    "mtime": 1795882146.627368,
+    "seen": 1795882410.844539,
+    "ast_hash": "05171c4da456333537321518cf32892e",
+    "semantic_hash": "05171c4da456333537321518cf32892e"
+  },
+  "ideas/skills-recs.md": {
+    "mtime": 1795882146.6276507,
+    "seen": 1795882410.8445399,
+    "ast_hash": "4464546ca3862311ad222890d404bbb9",
+    "semantic_hash": "4464546ca3862311ad222890d404bbb9"
+  },
+  "mockups/README.md": {
+    "mtime": 1795882146.6278055,
+    "seen": 1795882410.8445408,
+    "ast_hash": "d3407dfe3380cd2a711cd879641ec332",
+    "semantic_hash": "d3407dfe3380cd2a711cd879641ec332"
+  },
+  "mockups/art-direction/Main.dc.html": {
+    "mtime": 1795882146.6279764,
+    "seen": 1795882410.844542,
+    "ast_hash": "06c21487bcea6a560a3601584cc38f46",
+    "semantic_hash": "06c21487bcea6a560a3601584cc38f46"
+  },
+  "mockups/art-direction/README.md": {
+    "mtime": 1795882146.628117,
+    "seen": 1795882410.844543,
+    "ast_hash": "e68476e991784d6e7ec5da2c75fc88ac",
+    "semantic_hash": "e68476e991784d6e7ec5da2c75fc88ac"
+  },
+  "software/README.md": {
+    "mtime": 1795882146.6283877,
+    "seen": 1795882410.844544,
+    "ast_hash": "fe48804eaaa08c1431e9c0d370dea297",
+    "semantic_hash": "fe48804eaaa08c1431e9c0d370dea297"
+  },
+  "software/final-build-spec.md": {
+    "mtime": 1795882146.6285248,
+    "seen": 1795882410.8445451,
+    "ast_hash": "0c9339c532331dac088daa4663b09a85",
+    "semantic_hash": "0c9339c532331dac088daa4663b09a85"
+  },
+  "ideas/look-and-feel/A-driving.png": {
+    "mtime": 1795882146.618695,
+    "seen": 1795882410.8445451,
+    "ast_hash": "af0d8455755463a28fe40f26a98289d8",
+    "semantic_hash": "af0d8455755463a28fe40f26a98289d8"
+  },
+  "ideas/look-and-feel/B-missed-shift.png": {
+    "mtime": 1795882146.6217728,
+    "seen": 1795882410.844546,
+    "ast_hash": "9318c4eef69330182170c95d01239c65",
+    "semantic_hash": "9318c4eef69330182170c95d01239c65"
+  },
+  "ideas/look-and-feel/C-very-drunk.png": {
+    "mtime": 1795882146.6248994,
+    "seen": 1795882410.844547,
+    "ast_hash": "239fdfe396df4f803a9c836cd3be4f53",
+    "semantic_hash": "239fdfe396df4f803a9c836cd3be4f53"
+  }
+}
