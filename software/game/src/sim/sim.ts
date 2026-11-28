@@ -4,7 +4,7 @@ import { CONFIG, LEFT_LANE_X } from './config';
 import { band, grind, shift, updateCar, type StallReason } from './car';
 import { bac, drunkenness, inputDelayMs } from './drunk';
 import { updateEdge, updateObstacles } from './health';
-import { topSpeedFactor, updateDriveHome, updateEndless, windowScale } from './modes';
+import { end, topSpeedFactor, updateDriveHome, updateEndless, windowScale } from './modes';
 import { repairKey, updateRepair } from './repair';
 import { generateRoute } from './route';
 import { logLane } from './sdlp';
@@ -62,6 +62,7 @@ export function createState(seed: number, now = 0, mode: Mode = 'driveHome'): Ga
     route,
     rng: seed ^ 0x9e3779b9,
     result: null,
+    headOn: null,
   };
 }
 
@@ -180,6 +181,12 @@ function applyPending(s: GameState): void {
 
 /** One fixed tick. events: raw key events since the last tick, in time order. now: ms on the same clock. */
 export function step(s: GameState, events: InputEvent[], dt: number, now: number): void {
+  if (s.phase === 'crashing') {
+    // Head-on crash: nothing moves in the sim; wait for the animation, then end the run.
+    s.now = now;
+    if (s.headOn && now - s.headOn.at >= CONFIG.headOnAnimMs) end(s, 'HEAD-ON CRASH');
+    return;
+  }
   if (s.phase !== 'playing') return;
   s.now = now;
   s.runTime += dt;

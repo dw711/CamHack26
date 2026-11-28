@@ -5,6 +5,7 @@ import { CONFIG } from '../sim/config';
 import { drunkenness, effectLevels } from '../sim/drunk';
 import { makeRng } from '../sim/route';
 import type { GameState, Obstacle, Route } from '../sim/state';
+import { CrashScene } from './crash';
 
 export const RENDER_W = 320;
 export const RENDER_H = 180;
@@ -134,6 +135,9 @@ export class World {
   // Camera inertia state (see CONFIG.camera). Reset by setRoute so a new run starts level.
   // Ground that follows the car, so the world has no edge however far Endless goes.
   private ground: THREE.Mesh | null = null;
+  // Head-on crash cinematic, and the cockpit meshes it hides while it plays.
+  private crash = new CrashScene();
+  private cockpitParts: THREE.Object3D[] = [];
   private inertia = { ready: false, last: 0, yaw: 0, roll: 0, pitch: 0, prevYaw: 0, prevSpeed: 0 };
   readonly fx: RenderFx = { flashUntil: 0, thunderIn: null, thunderAt: null };
 
@@ -172,6 +176,8 @@ export class World {
     this.camera.add(this.rain);
 
     this.buildCockpit();
+    this.cockpitParts = this.camera.children.filter((c) => c !== this.rain);
+    this.scene.add(this.crash.group);
   }
 
   private spawnDrop(i: number, y: number, r: () => number = Math.random): void {
@@ -251,6 +257,7 @@ export class World {
     }
     this.obstacleMeshes.clear();
     this.inertia.ready = false;
+    this.crash.stop();
     this.line = new Centreline(route);
     const L = this.line;
     const end = L.end - 2;
@@ -437,6 +444,21 @@ export class World {
       0,
       (fx.rollDeg * Math.PI) / 180 * Math.sin(t * 0.7) + (Math.random() - 0.5) * shake * 0.5 + lean.roll,
     );
+
+    // Head-on crash: cut to the chase camera (render/crash.ts) until the run is restarted.
+    const crashing = s.headOn !== null;
+    if (crashing && !this.crash.active) {
+      const at = L.at(car.z, car.x);
+      this.crash.start({ x: at.x, z: at.z, yaw: at.h - car.heading, speedKmh: s.headOn!.speed }, now);
+    } else if (!crashing && this.crash.active) this.crash.stop();
+    for (const c of this.cockpitParts) c.visible = !crashing;
+    if (crashing) {
+      // The camera sits in the rig, so take out the rig's turn and place the camera in world terms.
+      this.rig.rotation.set(0, 0, 0);
+      this.rig.updateMatrixWorld(true);
+      this.camera.rotation.set(0, 0, 0);
+      this.crash.update(now, this.camera, this.rig.position);
+    }
 
     // Cockpit animation.
     this.wheel.rotation.z = -car.steer * 1.4;

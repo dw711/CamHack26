@@ -17,8 +17,26 @@ export function updateObstacles(s: GameState, dt: number): void {
     const reach = o.kind === 'car' || o.kind === 'oncoming' ? 2.2 : o.kind === 'cones' ? 1.5 : 0.7;
     if (Math.abs(o.z - car.z) > reach) continue;
     if (Math.abs(o.x - car.x) > CONFIG.carHalfWidth + o.w / 2) continue;
-    crash(s, o);
+    if (o.kind === 'oncoming') headOn(s, o);
+    else crash(s, o);
+    if (s.phase !== 'playing') return;
   }
+}
+
+/**
+ * Head-on crash with an oncoming car: the run ends (spec, Health), in every mode.
+ * The sim switches to 'crashing' so the renderer can play the crash animation first.
+ */
+export function headOn(s: GameState, o: Obstacle): void {
+  o.hit = true;
+  o.hitAt = s.now;
+  o.hitSide = 1;
+  o.hitSpeed = s.car.speed;
+  s.headOn = { at: s.now, speed: s.car.speed, otherId: o.id };
+  s.lastHitAt = s.now;
+  s.lastHitKind = 'oncoming';
+  s.lastHitSeverity = 1;
+  s.phase = 'crashing';
 }
 
 /** Impact: slow the car a little, knock it away from the obstacle, and knock the obstacle the other way. */

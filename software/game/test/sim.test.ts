@@ -430,3 +430,25 @@ describe('road sections', () => {
     }
   });
 });
+
+describe('head-on crash', () => {
+  it('ends the run as HEAD-ON CRASH after the crash animation, in Drive Home and Endless', () => {
+    for (const mode of ['driveHome', 'endless'] as const) {
+      const s = createState(5, 0, mode);
+      s.route.markers = [];
+      startRun(s, 0);
+      Object.assign(s.car, { connected: true, speed: 60, gear: 3, x: 1.75, z: 200 });
+      s.route.obstacles = [{ id: 99, kind: 'oncoming', z: 201, x: 1.75, w: 1.8, speed: -45, hit: false }];
+      const health = s.health;
+      step(s, [], DT, 1000);
+      expect(s.phase).toBe('crashing');
+      expect(s.headOn?.speed).toBeCloseTo(60, 0);
+      expect(s.health).toBe(health); // no damage: the run simply ends
+      step(s, [], 0, 1000 + CONFIG.headOnAnimMs - 1);
+      expect(s.phase).toBe('crashing');
+      step(s, [], 0, 1000 + CONFIG.headOnAnimMs);
+      expect(s.phase).toBe('ended');
+      expect(s.result?.outcome).toBe('HEAD-ON CRASH');
+    }
+  });
+});

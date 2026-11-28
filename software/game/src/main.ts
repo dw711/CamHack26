@@ -116,6 +116,11 @@ function frame(now: number): void {
       step(state, keyboard.drain(simNow), TICK_MS / 1000, simNow);
       acc -= TICK_MS;
     }
+  } else if (state.phase === 'crashing') {
+    // Head-on crash: the sim only waits out the animation; keys do nothing until the end screen.
+    acc = 0;
+    keyboard.clear();
+    step(state, [], 0, now);
   } else {
     acc = 0;
     if (state.phase !== 'paused') keyboard.clear();

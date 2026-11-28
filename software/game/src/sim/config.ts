@@ -87,7 +87,7 @@ export const CONFIG = {
 
   // Health.
   startHealth: 100,
-  damage: { pothole: 10, cones: 10, car: 25, oncoming: 25, tree: 35 }, // cones: not in the spec yet
+  damage: { pothole: 10, cones: 10, car: 25, oncoming: 25, tree: 35 }, // oncoming: only used if crash() is called directly; a head-on ends the run
   edgePerWheel: 5,
 
   // Crashes: keep = share of speed kept, kick = rad the car is knocked away from the obstacle.
@@ -106,6 +106,7 @@ export const CONFIG = {
   obstacleGapM: 45, // minimum distance between obstacles, so one lane is always passable
   oncomingChance: 0.3, // per 100 m
   hazardWarnM: 70, // HUD warns when something is in your lane this close
+  headOnAnimMs: 3600, // a head-on crash plays its animation this long before the end screen
 
   // Camera inertia (render only, ported from the MANI build). The view trails the car a little
   // when it turns, leans outward in bends and dips under braking, instead of being welded on.

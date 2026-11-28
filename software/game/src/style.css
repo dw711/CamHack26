@@ -182,3 +182,5 @@ kbd { display: inline-block; min-width: 34px; padding: 1px 8px; margin: 0 2px; f
 .speedo.lug .sp-band { stroke: var(--miss); opacity: 0.8; }
 .speedo.lug .sp-gear { color: var(--miss); }
 .speedo.stalled .sp-digits, .speedo.stalled .sp-gear { color: var(--miss); }
+/* Head-on crash: fade to black at the end of the crash animation (render/effects.ts). */
+.fx.crashfade { background: #000; opacity: 0; }

@@ -14,7 +14,7 @@ export function updateDriveHome(s: GameState, dt: number): void {
     s.banner = { text: `CHECKPOINT +${CONFIG.checkpointBonusS}s`, at: s.now };
   }
   if (s.car.z >= s.route.length) end(s, 'HOME SAFE');
-  else if (s.clock <= 0) end(s, 'TIME UP');
+  else if (s.clock <= 0) end(s, 'OUT OF TIME');
   else if (s.health <= 0 && !s.repair) startRepair(s);
 }
 
