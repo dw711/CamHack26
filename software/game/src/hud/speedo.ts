@@ -11,7 +11,7 @@ import type { GameState } from '../sim/state';
 const MAX_KMH = 140; // end of the dial. The needle stops here even if Endless goes faster
 const SWEEP_DEG = 270; // dial arc, from bottom-left round the top to bottom-right
 const START_DEG = 135; // angle of 0 km/h, clockwise from 3 o'clock (SVG y points down)
-const SHIFT_ZONE_KMH = 8; // width of the orange "shift up" zone below the top of the band
+const SHIFT_ZONE_KMH = CONFIG.shiftZoneKmh; // width of the orange "shift up" zone below the top of the band
 const CX = 110; // dial centre in the 220 x 220 SVG
 const CY = 110;
 const R = 92; // radius of the band arc

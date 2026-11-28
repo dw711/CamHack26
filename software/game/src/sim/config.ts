@@ -111,6 +111,8 @@ export const CONFIG = {
   obstacleGapM: 45, // minimum distance between obstacles, so one lane is always passable
   oncomingChance: 0.3, // per 100 m
   hazardWarnM: 70, // HUD warns when something is in your lane this close
+  shiftZoneKmh: 8, // the top this-many km/h of a gear's band is the "shift up now" zone (speedometer, timing cue)
+  cueAheadM: 60, // the timing cue shows a ready bar this far before a bend's marker
   // Easy difficulty (title screen, H). Hard is everything above as written.
   easy: {
     warmUpS: 15, // no sync drain for this long at the start of a run

@@ -198,7 +198,7 @@ kbd { display: inline-block; min-width: 34px; padding: 1px 8px; margin: 0 2px; f
 
 /* Timing cue above the answering player's key box (hud/cue.ts). */
 .cue { position: absolute; font-family: VT323, monospace; text-align: center; }
-.cue-label { font-size: 24px; line-height: 1; color: #e8f4ff; text-shadow: 0 0 6px #000, 0 0 10px #000; margin-bottom: 4px; }
+.cue-label { width: 440px; margin-left: -120px; white-space: nowrap; font-size: 24px; line-height: 1; color: #e8f4ff; text-shadow: 0 0 6px #000, 0 0 10px #000; margin-bottom: 4px; }
 .cue-bar { position: relative; display: flex; height: 16px; border: 2px solid #0a0f0d; box-shadow: 0 0 10px rgba(0, 0, 0, 0.8); }
 .cue-zone { height: 100%; }
 .cue-perfect { background: var(--sync); }
@@ -210,3 +210,13 @@ kbd { display: inline-block; min-width: 34px; padding: 1px 8px; margin: 0 2px; f
 /* Title-screen difficulty line (screens.ts). */
 .difficulty { font-family: VT323, monospace; font-size: 30px; color: var(--health); margin: -4px 0 10px; }
 .difficulty.hard { color: var(--miss); }
+/* Ready: an action is coming up. Dimmed bar, no marker yet, what to do in sodium orange. */
+.cue.ready .cue-bar { opacity: 0.45; }
+.cue.ready .cue-marker { display: none; }
+.cue.ready .cue-label { color: var(--sodium); animation: blink 1s steps(2) infinite; }
+/* Result: the marker frozen where they hit, labelled with the rating. */
+.cue.result .cue-marker { width: 6px; margin-left: -3px; }
+.cue.r-perfect .cue-label { color: var(--sync); }
+.cue.r-great .cue-label { color: var(--health); }
+.cue.r-good .cue-label { color: #fff; }
+.cue.r-miss .cue-label { color: var(--miss); }
