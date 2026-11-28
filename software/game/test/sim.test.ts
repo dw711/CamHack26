@@ -227,6 +227,28 @@ describe('steering', () => {
     expect(h.s.car.heading).toBeCloseTo(heading, 3); // unchanged on a straight road
     expect(h.s.car.x).toBeGreaterThan(x); // still moving right
   });
+
+  it('is grip-limited: full lock turns the car less sharply at high speed', () => {
+    // How much heading 0.3 s of full right lock adds at a held speed (gear chosen to suit it).
+    const turn = (kmh: number, gear: number) => {
+      const h = harness();
+      h.s.sync = 100;
+      Object.assign(h.s.car, { connected: true, speed: kmh, gear });
+      h.key('gas', true, 10);
+      h.key('steerRight', true, 100);
+      h.until(1000); // wheel fully over
+      const before = h.s.car.heading;
+      h.until(1300);
+      return h.s.car.heading - before;
+    };
+    const slow = turn(50, 3);
+    const fast = turn(120, 4);
+    expect(fast).toBeGreaterThan(0);
+    expect(fast).toBeLessThan(slow); // tightest radius grows as v^2 / grip
+    // The tightest bend (143 m) can't be held at 120 km/h: full lock bends less than the road.
+    const v = 120 / 3.6;
+    expect(CONFIG.gripLateral / (v * v)).toBeLessThan(0.007);
+  });
 });
 
 describe('multi-gear shift', () => {

@@ -70,7 +70,11 @@ export const CONFIG = {
   // Steering and road.
   steerRate: 2.6, // wheel units per second while held
   steerCentre: 3.5,
-  maxYawRate: 0.4, // rad/s the car turns at full lock; it keeps that heading when the keys are released
+  // Grip-limited steering (ported from the MANI build). Full lock bends the car's path to the
+  // tightest turn grip allows at this speed: minTurnRadius when slow, v^2 / gripLateral when fast.
+  // So fast bends need braking. The car keeps its heading when the keys are released.
+  minTurnRadius: 8, // m, tightest turn at low speed. Smaller = sharper slow turns
+  gripLateral: 6, // m/s^2 sideways grip. 6 holds a 143 m bend (the tightest) up to ~105 km/h; raise for more grip
   maxHeading: 0.6, // rad, most the car can point away from the road direction
   laneWidth: 3.5,
   roadHalfWidth: 3.5, // two lanes, centre line at x = 0, UK: drive in the left lane (x < 0)

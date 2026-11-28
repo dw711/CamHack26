@@ -67,7 +67,7 @@ Arcade physics, not a simulation.
 - **Stopping:** braking to a stop without the clutch held stalls the engine (a Miss).
 - Shifting without the clutch held is a Miss: gears grind, the car lurches and loses 10% speed.
 - No neutral and no reverse. Shift down in 1st or shift up in 4th is ignored (no penalty).
-- **Steering keeps its heading.** Holding left or right turns the car; letting go does not straighten it. The car carries on in the direction it is pointing, so the steer player straightens up by steering the other way. Turn rate is at most 0.4 rad/s at full lock, and the car can point at most 0.6 rad away from the road.
+- **Steering keeps its heading.** Holding left or right turns the car; letting go does not straighten it. The car carries on in the direction it is pointing, so the steer player straightens up by steering the other way. Steering is grip-limited: full lock bends the car's path to the tightest turn grip allows, an 8 m radius when slow and v²/6 m/s² when fast, so the tightest bend can only be held up to about 105 km/h and fast bends need braking. The car can point at most 0.6 rad away from the road.
 - Curves push the car outward, so the steer player must hold into each curve. (This falls out of the steering: the road bends away under a car that holds its heading.)
 
 ### Sync events and ratings
@@ -271,7 +271,9 @@ All in `src/sim/config.ts`, so playtesting only edits one file.
 | Endless ramp | every 20 s, windows ×0.9 each time |
 | Endless window floor | 40% of the starting window |
 | Road-edge penalty | −5 health per wheel over the line, and 4% speed |
-| Steering | 0.4 rad/s turn rate at full lock, 0.6 rad max heading |
+| Steering | grip-limited: 8 m tightest turn when slow, 6 m/s² sideways grip, 0.6 rad max heading |
+| Road shape | straights of 100–200 m alternate with bends of 100–200 m (one direction and radius each, one corner marker per bend) |
+| Camera inertia (render only) | view trails turns by 0.12 s, leans outward up to 3.4°, dips under braking up to 2.9°, settling over 0.25 s |
 | Crash speed kept / knock | see the table under Health |
 | Obstacles | 0–2 per 100 m, at least 45 m apart, first 100 m clear; oncoming car 30% per 100 m |
 | Hazard warning | 70 m |
