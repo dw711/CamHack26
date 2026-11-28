@@ -1,0 +1,297 @@
+# Out of Sync: final build spec
+
+Nov 28, 2026 · Jack Wang · Live doc: https://claude.ai/artifact/DTyCVLprYjtEnpPscszwMt
+
+Four drunk university students drive one car home through a storm: one steers, one works gas and brake, one shifts gears, one works the clutch. The less in sync they are, the drunker the car gets. Built in three.js, driven by muscle sensors that type keystrokes, with two modes: Drive Home (beat the clock) and Endless (survive until the car is wrecked).
+
+## Decisions
+
+Everything below is settled; a new session should treat it as fixed unless the team changes it here.
+
+| Topic | Decision |
+| --- | --- |
+| Theme link | Out of sync = drunk. Drunkenness is 1 − sync/100; there is no pints counter |
+| Message | Don't drink and drive. The PSA shows on every end screen |
+| Roles | 4 players: steer, gas/brake, stick, clutch |
+| Gears | 4 gears, shift up and shift down are separate inputs |
+| Input to the game | Keystrokes only. The hardware types keys; the key map is one config file so it is easy to change |
+| Renderer | three.js from scratch: primitive low-poly shapes, fixed driver's-seat camera. Game logic kept separate from rendering |
+| MANI engine | Used to generate an environment and a backup version from prompts (MANI engine prompts) |
+| Drive Home mode | Reach home before the clock runs out. Crashes drain health; at 0 the car breaks down and a 4-player repair quick-time event fixes it while the clock runs |
+| Endless mode | No clock. Crashes drain health; at 0 the run ends with the PSA |
+| Sync feedback | Rhythm-game ratings per event: Perfect, Great, Good, Miss |
+| Breathalyser | End screen shows both: peak BAC from sync, and an SDLP (lane-weaving) verdict. Pick one after playtesting |
+| Eye tracking | Stretch goal only |
+| Demo run length | 60–90 seconds |
+| Who plays | Team demos first, then judges are invited to play |
+| Team | 2 hardware, 2 software |
+| Submission | Live demo, plus repo and video. Deadline assumed Sunday 14:30 |
+| Demo laptop | Linux + Chrome, plus a projector |
+| Visual style | Mockup A in `../mockups/art-direction/`: PS1 low-poly storm at night, cyan scoreboard top right |
+
+## Game rules
+
+### Roles and keys
+
+The key map lives in one file (`src/input/keymap.json`) so keys can change without touching game code.
+
+| Role | Action | Default key | Type |
+| --- | --- | --- | --- |
+| Steer | Steer left / right | A / D | Hold: wheel turns while held, centres on release |
+| Gas / brake | Accelerate / brake | W / S | Hold |
+| Stick | Shift up / shift down | E / Q | Tap: one gear per press |
+| Clutch | Clutch in | Space | Hold |
+
+Debug keys (not used by the hardware): R restart, P pause, M mode select, B projector brightness, F1 debug overlay with live sync timings.
+
+### Car and gears
+
+Arcade physics, not a simulation.
+
+| Gear | Speed band | Notes |
+| --- | --- | --- |
+| 1 | 0–30 km/h | Only gear that can pull away from a stop |
+| 2 | 20–60 km/h | |
+| 3 | 45–90 km/h | |
+| 4 | 70–130 km/h | |
+
+- Gas only accelerates inside the current gear's band; at the top it hits a rev limiter and stops accelerating.
+- Below the band the engine lugs; below half the band's minimum it stalls (needs a pull-away).
+- Shifting without the clutch held is a Miss: gears grind, the car lurches and loses 10% speed.
+- Curves push the car outward, so the steer player must hold into each curve.
+
+### Sync events and ratings
+
+All timing uses key timestamps (`performance.now()` on keydown and keyup).
+
+| Event | What is timed | Window |
+| --- | --- | --- |
+| Gear change | Clutch down, then stick pressed: gap between the two | 300 ms. Stick before clutch = Miss |
+| Pull-away | Clutch released and gas pressed: gap between the two | 400 ms. Too far apart = stall |
+| Cornering | Brake and steer both start after a curve marker: gap between the two | 500 ms, both within 1.5 s of the marker |
+| Repair (Drive Home) | All four players press their main key (D, W, E, Space) after the prompt: spread from first to last | 500 ms, 3 times in a row |
+
+| Rating | Timing | Sync | Streak | Points |
+| --- | --- | --- | --- | --- |
+| PERFECT | First third of the window | +10 | +1 | 300 |
+| GREAT | Second third | +6 | +1 | 200 |
+| GOOD | Last third | +3 | Kept | 100 |
+| MISS | Outside the window | −15 | Reset | 0 |
+
+The rating pops beside the key box of the player who was latest. Sync starts at 80 and drains 1 per second.
+
+### Drunk model
+
+Drunkenness d = 1 − sync/100. Everything scales with d:
+
+| Effect | At d = 0 (sober) | At d = 1 (very drunk) |
+| --- | --- | --- |
+| Input delay | 0 ms | 300 ms added to every key |
+| Steering drift | None | Random slow drift the steer player must correct |
+| Steering overshoot | None | Wheel keeps turning 20% past release |
+| Camera sway | Level | Rolls up to 10° |
+| Blur | None | Strong, road still just readable |
+| Tunnel vision and tint | None | Edges black, yellow-brown tint |
+| Rain and fog | Clear | Full storm |
+| BAC readout | 0.02% | 0.16%; red OVER LIMIT above 0.08% (England and Wales limit) |
+
+### Health
+
+100 at the start. Pothole −10, other car −25, fallen tree −35, clipping a curve −5.
+
+- Drive Home: at 0 the car breaks down and the repair event starts; passing it restores 50. The clock keeps running.
+- Endless: at 0 the run ends.
+
+### Modes
+
+| | Drive Home | Endless |
+| --- | --- | --- |
+| Goal | Reach home before the clock hits 0 | Survive as long as possible |
+| Route | 1.5 km, generated from road chunks with a random seed | Endless chunks, generated ahead of the car |
+| Clock | Starts at 1:15; 3 checkpoints give +10 s each | None |
+| Difficulty | Fixed | Every 20 s: +10% top speed, more obstacles, sync windows 10% tighter |
+| Ends | Home reached (HOME SAFE) or clock out | Health reaches 0 |
+| Score | Sync points + 100 per second left | Distance (1 per metre) + sync points |
+
+Sync points = rating points × the streak multiplier (×1, +0.5 per Perfect or Great in a row, up to ×4).
+
+### Screens
+
+1. Title and mode select.
+2. Calibration check: each player presses their key, and the game shows it light up.
+3. Clutch tutorial: a scripted first gear change, about 20 s.
+4. Driving (mockup A), with rating pops (mockup B) and drunk effects (mockup C).
+5. Breakdown and repair (Drive Home).
+6. End screen: result, score, best streak, the latest player most often, the breathalyser (peak BAC and SDLP verdict), and "Don't drink and drive."
+7. Leaderboard: top 10 per mode, stored in the browser.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  S["Sensors<br/>6 muscle, 1 accelerometer"] --> B["Board<br/>filter, calibrate, threshold"]
+  B --> PA["Path A: board types keys<br/>USB keyboard (HID)"]
+  B --> PB["Path B: laptop bridge<br/>serial to pyserial + uinput"]
+  PA --> I["Input layer (Chrome)<br/>keymap.json, key timestamps"]
+  PB --> I
+  I --> SIM["Sim, 60 Hz<br/>car, sync, drunk, modes"]
+  SIM --> R["Render + HUD<br/>three.js, DOM overlay"]
+```
+
+The game only ever reads key events, so the laptop keyboard can play any role at any time. The sim never imports three.js; render and HUD only read its state.
+
+## Hardware pipeline
+
+The hardware's only job is to press and release the right keys. The game never sees raw sensor data.
+
+### Signal to key (per channel)
+
+1. Sample each muscle channel at about 1 kHz.
+2. Remove the DC offset, rectify, then smooth with a moving average (3–6 Hz envelope).
+3. Scale to 0–1 using that player's calibration: 3 s relaxed sets 0, 3 s full clench sets 1. Re-calibrate between runs (sweat changes the signal); one button starts calibration.
+4. Threshold with hysteresis: press the key when the value rises above 0.6, release it when it falls below 0.4.
+5. Gas from the leg accelerometer: map tilt to 0–1 the same way, then threshold to W.
+
+Hold keys (A, D, W, S, Space) stay pressed while above threshold. Tap keys (E, Q) send one press per clench, with a 250 ms lockout so one clench is one shift.
+
+### Inputs needed
+
+7 inputs in total: steer left, steer right, gas, brake, shift up, shift down, clutch. That is 6 muscle channels plus 1 accelerometer.
+
+### Two ways to type keys
+
+| Path | When | How |
+| --- | --- | --- |
+| A: board is the keyboard | The board can act as a USB keyboard (Leonardo, Micro, Pro Micro, ESP32-S3) | The board runs the pipeline and calls Keyboard.press / release. Works on Linux with no drivers |
+| B: laptop bridge | Uno, Nano or anything else | The board streams the 7 values (0–255) over USB serial at about 100 Hz. A Python script on the laptop (pyserial + python-evdev uinput) thresholds them and types the keys |
+
+The hardware team checks the board first and commits to a path by the first checkpoint. Path B needs uinput permission on the Linux laptop; test it early.
+
+### Fallback
+
+Every key still works from the laptop keyboard, so any dead channel can be played by hand during the demo.
+
+## Software build
+
+### Stack
+
+- Vite + TypeScript, three.js, no backend. Leaderboard in localStorage.
+- Lives in this repo under `software/game/`. Deployed to GitHub Pages from the first hour.
+- Unit tests with Vitest for everything in `sim/`.
+
+### Repo layout
+
+```
+game/
+  src/
+    input/     keymap.json, keyboard.ts (timestamps every keydown/keyup)
+    sim/       pure game logic, no three.js imports
+      car.ts       speed, gears, stall, steering, drift
+      sync.ts      event detection, windows, ratings, streak, sync value
+      drunk.ts     d = 1 - sync/100 -> delay, drift, overshoot, effect levels
+      health.ts    damage, breakdown, repair event
+      route.ts     seeded chunk generator, obstacles, checkpoints
+      modes.ts     Drive Home and Endless rules, clock, scoring
+      sdlp.ts      lane-position log and SDLP at the end
+    render/    three.js scene, camera, rain, fog, lightning, post effects
+    hud/       DOM overlay: scoreboard, health, clock, key boxes, rating pops
+    screens/   title, calibration check, tutorial, end, leaderboard
+    main.ts    fixed 60 Hz sim loop -> render
+```
+
+The sim runs on a fixed 60 Hz tick and exposes a plain state object; render and HUD only read it. That keeps the renderer swappable (the pseudo-3D canvas fallback can read the same state).
+
+### Look (match mockup A)
+
+- Render at low resolution (about 320×180) and upscale with `image-rendering: pixelated` for the PS1 look.
+- Primitive shapes only: box cars, plane road, cone trees, box dashboard and steering wheel.
+- `FogExp2` density, rain particle count and lightning rate all follow d.
+- Blur, sway, tunnel vision and tint: CSS filters and overlays on the canvas, driven by d (cheap and easy to tune).
+- Projector mode (key B): +45% brightness, +15% contrast.
+
+### Tuning constants
+
+All in `src/sim/config.ts`, so playtesting only edits one file.
+
+| Constant | Start value |
+| --- | --- |
+| Gear change window | 300 ms |
+| Pull-away window | 400 ms |
+| Cornering window | 500 ms |
+| Repair window | 500 ms × 3 |
+| Starting sync | 80 |
+| Sync drain | 1 per second |
+| Max input delay | 300 ms |
+| Drive Home clock | 75 s + 10 s per checkpoint |
+| Route length | 1.5 km |
+| Endless ramp | every 20 s |
+
+### SDLP breathalyser
+
+Log the car's lateral offset from the lane centre every sim tick. At the end, SDLP = the standard deviation of that offset in cm. Show it with a verdict line. The mapping from SDLP to an equivalent BAC needs a source before it goes on screen (Still to answer).
+
+## Build plan
+
+About 22 hours from Saturday 16:00 to Sunday 14:30. Feature freeze Sunday 11:00. H1, H2 = hardware; S1, S2 = software.
+
+| Block | H1 | H2 | S1 | S2 |
+| --- | --- | --- | --- | --- |
+| Sat 16:00–18:00 | One muscle channel typing Space end to end | Identify the board, pick path A or B; accelerometer typing W | Repo, Vite, three.js road + car on keyboard, deployed | `sim/`: car, gears, sync events with tests |
+| Checkpoint Sat 18:00 | A real clench types a key; car drives on keyboard | | | |
+| Sat 18:00–22:00 | All 6 muscle channels + calibration button | Hysteresis, tap lockout, wiring harness | HUD: scoreboard, health, clock, key boxes, rating pops | Drive Home: route generator, checkpoints, health, repair |
+| Checkpoint Sat 22:00 | Drive Home playable start to finish on keyboard; hardware types all 7 keys | | | |
+| Sat 22:00–02:00 | Plug hardware into the game, tune thresholds | Same, plus spare electrode kits | Drunk effects, rain, fog, lightning, sound | Endless mode, end screens, breathalyser, leaderboard |
+| Sat 02:00–08:00 | Sleep in shifts | | | |
+| Sun 08:00–11:00 | Playtests with fresh people; re-tune | Projector and laptop test | MANI environment attempt; polish | Tune windows in `config.ts`; record a backup run |
+| Sun 11:00 | Feature freeze | | | |
+| Sun 11:00–13:30 | Fix bugs only | Pack the hardware for the table | Video edit | README and submission page |
+| Sun 13:30–14:30 | Rehearse the demo 3 times; submit by 14:15 | | | |
+
+MANI work is a side track: if it isn't working by Sunday 10:00, drop it.
+
+## MANI engine prompts
+
+Use these in order. The first gives the world, the second makes it playable, the third adds our systems. Paste the whole Game rules section after prompt 3 if MANI accepts long input.
+
+**1. Environment**
+
+```
+Create a low-poly night driving environment in a PS1 style: flat-shaded polygons, low-resolution textures, dithering, thick green-black distance fog. A two-lane country road winding through pine forest, with orange sodium streetlamps every 80 m, a few fallen trees and potholes on the road, and occasional slow cars with red tail lights ahead. A thunderstorm: heavy rain, lightning flashes that light the scene for 2 frames, wet road reflections. The camera sits in the driver's seat of an old car: dark dashboard, octagonal steering wheel, two round gauges, a gear stick on the right, a rear-view mirror with a small hanging air freshener, A-pillars framing the windscreen, and two wipers.
+```
+
+**2. Playable car**
+
+```
+Make the road endless by generating road chunks ahead of the car (straights, left and right curves, hills) and remove chunks behind it. Controls: W accelerate, S brake, A and D steer (hold), Space clutch (hold), E shift up, Q shift down. The car has 4 gears with speed bands 0-30, 20-60, 45-90 and 70-130 km/h; gas only accelerates within the current band; shifting without holding Space grinds the gears and loses 10% speed. Curves push the car outward. Collisions with obstacles reduce car health from 100.
+```
+
+**3. Out-of-sync systems and HUD**
+
+```
+Add a sync value from 0 to 100 that starts at 80 and drains 1 per second. Rate each gear change by the time between Space going down and E or Q being pressed: within 100 ms PERFECT (+10), 200 ms GREAT (+6), 300 ms GOOD (+3), otherwise MISS (-15, gears grind). Let drunkenness = 1 - sync/100 and scale with it: camera roll up to 10 degrees, screen blur, black tunnel-vision vignette, yellow-brown tint, rain and fog density, and up to 300 ms delay on every key. HUD: a glowing cyan scoreboard top right with IN SYNC %, score, streak, best streak and a BAC readout (0.02% + 0.14% x drunkenness) that turns red and says OVER LIMIT above 0.08%; green car health and a countdown labelled DRIVE HOME SAFE top left; four key boxes at the bottom (STEER, GAS/BRK, STICK, CLUTCH) where a comic-book MISS! or PERFECT! burst pops beside the latest player. End screen: result, score, peak BAC and the line "Don't drink and drive."
+```
+
+## Risks and fallbacks
+
+| Risk | Early sign | Fallback |
+| --- | --- | --- |
+| Muscle signals too noisy to threshold | No clean press/release by the 18:00 checkpoint | Fewer muscle channels: keep the clutch and steering on sensors, the rest on the keyboard. Stretch: MediaPipe fist closure |
+| Board can't act as a keyboard | Board identified as Uno/Nano | Path B laptop bridge (pyserial + uinput) |
+| Keystrokes make steering feel twitchy | Playtest at 22:00 | Smooth steering in `car.ts` (wheel ramps while held); no hardware change |
+| three.js slow on the Linux laptop | Under 50 fps on the demo machine | Lower the render resolution further, fewer rain particles; last resort the pseudo-3D canvas renderer reading the same sim state |
+| Dark scene washes out on the projector | Projector test Sunday morning | Projector mode (key B) |
+| Wiring up judges takes too long | Over 3 minutes in rehearsal | Judges play on the keyboard while the team drives with sensors |
+| Live demo fails at the table | | Recorded backup run, plus the keyboard |
+
+## Still to answer
+
+None of these blocks the software team from starting; the defaults in this spec hold until they are answered.
+
+- [ ] Which board do we have, path A or B? (hardware, by Sat 18:00)
+- [ ] How many muscle channels does the kit support at once? 6 are needed
+- [ ] Which muscle drives each of the 7 inputs (brake, shift up, shift down, clutch are unassigned)?
+- [ ] Confirm the deadline is Sunday 14:30 and the video length / format required
+- [ ] Team names against H1, H2, S1, S2
+- [ ] A sourced mapping from SDLP to equivalent BAC, or show SDLP in cm only
+- [ ] Does MANI let us export code or assets, or only host the game?
+- [ ] Projector resolution at the venue (sets the render size)
