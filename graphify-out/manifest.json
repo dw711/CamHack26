@@ -5,30 +5,6 @@
     "ast_hash": "98e4238102efeef086e189fcd7c6c9aa",
     "semantic_hash": "98e4238102efeef086e189fcd7c6c9aa"
   },
-  "ideas/research/scout-2026-11-28/projects-2024.all.json": {
-    "mtime": 1795882146.6264548,
-    "seen": 1795882410.844519,
-    "ast_hash": "3d6f139de73a6b71983fdd81f527b7db",
-    "semantic_hash": "3d6f139de73a6b71983fdd81f527b7db"
-  },
-  "ideas/research/scout-2026-11-28/projects-2024.raw.json": {
-    "mtime": 1795882146.626733,
-    "seen": 1795882410.844523,
-    "ast_hash": "dbd1056833621389975e5740b8199a59",
-    "semantic_hash": "dbd1056833621389975e5740b8199a59"
-  },
-  "ideas/research/scout-2026-11-28/projects-2025.all.json": {
-    "mtime": 1795882146.626988,
-    "seen": 1795882410.8445241,
-    "ast_hash": "33f66041c1e61ea2b22e3941fdbe33e7",
-    "semantic_hash": "33f66041c1e61ea2b22e3941fdbe33e7"
-  },
-  "ideas/research/scout-2026-11-28/projects-2025.raw.json": {
-    "mtime": 1795882146.6271126,
-    "seen": 1795882410.844525,
-    "ast_hash": "58e0494c51d30eb3494f7c9198986bb9",
-    "semantic_hash": "58e0494c51d30eb3494f7c9198986bb9"
-  },
   "mockups/art-direction/canvas.json": {
     "mtime": 1795882146.6282175,
     "seen": 1795882410.844526,
@@ -52,24 +28,6 @@
     "seen": 1795882410.844529,
     "ast_hash": "217c565ba739c68df525ab48d5708cc6",
     "semantic_hash": "217c565ba739c68df525ab48d5708cc6"
-  },
-  "ideas/designated-drivers-review.md": {
-    "mtime": 1795882146.6150453,
-    "seen": 1795882410.8445299,
-    "ast_hash": "38ac66129b1192fa312d6d86011ddb08",
-    "semantic_hash": "38ac66129b1192fa312d6d86011ddb08"
-  },
-  "ideas/echo-ideas.md": {
-    "mtime": 1795882146.615351,
-    "seen": 1795882410.844531,
-    "ast_hash": "a79ec91a83d79a02044a1d3b499e7444",
-    "semantic_hash": "a79ec91a83d79a02044a1d3b499e7444"
-  },
-  "ideas/hardware-ideas.md": {
-    "mtime": 1795882146.6155908,
-    "seen": 1795882410.844532,
-    "ast_hash": "23c75bddd815e6a4c97334e5c1d3a82d",
-    "semantic_hash": "23c75bddd815e6a4c97334e5c1d3a82d"
   },
   "ideas/look-and-feel/A-driving.html": {
     "mtime": 1795882146.61593,
@@ -112,24 +70,6 @@
     "seen": 1795882410.844537,
     "ast_hash": "206d43faeef4f8418d562bea6930c2c8",
     "semantic_hash": "206d43faeef4f8418d562bea6930c2c8"
-  },
-  "ideas/research/camhack-past-projects.md": {
-    "mtime": 1795882146.6262107,
-    "seen": 1795882410.8445382,
-    "ast_hash": "919cf475538a32eec78e291a0ba28482",
-    "semantic_hash": "919cf475538a32eec78e291a0ba28482"
-  },
-  "ideas/research/scout-2026-11-28/rollup.md": {
-    "mtime": 1795882146.627368,
-    "seen": 1795882410.844539,
-    "ast_hash": "05171c4da456333537321518cf32892e",
-    "semantic_hash": "05171c4da456333537321518cf32892e"
-  },
-  "ideas/skills-recs.md": {
-    "mtime": 1795882146.6276507,
-    "seen": 1795882410.8445399,
-    "ast_hash": "4464546ca3862311ad222890d404bbb9",
-    "semantic_hash": "4464546ca3862311ad222890d404bbb9"
   },
   "mockups/README.md": {
     "mtime": 1795882146.6278055,
