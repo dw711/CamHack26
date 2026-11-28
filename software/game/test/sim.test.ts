@@ -119,12 +119,28 @@ describe('pull-away and gears', () => {
     h.s.sync = 100; // no drunk delay, so the grind lands this tick
     const before = h.s.car.speed;
     h.key('shiftUp', true, 2510);
-    h.until(2520);
+    h.until(2510 + CONFIG.earlyShiftGraceMs + 20); // the clutch gets a short grace before it grinds
     const r = h.s.ratings.find((x) => x.kind === 'gear')!;
     expect(r.rating).toBe('MISS');
     expect(r.late).toBe('clutch');
     expect(h.s.car.gear).toBe(1);
     expect(h.s.car.speed).toBeLessThan(before * 0.95);
+  });
+
+  it('stick a hair before the clutch still shifts, rated GOOD', () => {
+    const h = harness();
+    h.key('clutch', true, 100);
+    h.key('clutch', false, 500);
+    h.key('gas', true, 520);
+    h.until(2500);
+    h.s.sync = 100;
+    h.key('shiftUp', true, 2510);
+    h.key('clutch', true, 2540); // 30 ms late
+    h.until(2700);
+    const r = h.s.ratings.find((x) => x.kind === 'gear')!;
+    expect(r.rating).toBe('GOOD');
+    expect(r.note).toContain('early');
+    expect(h.s.car.gear).toBe(2);
   });
 
   it('shift down in 1st is ignored with no penalty', () => {

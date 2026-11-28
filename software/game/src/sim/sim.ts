@@ -44,6 +44,7 @@ export function createState(seed: number, now = 0, mode: Mode = 'driveHome'): Ga
     lateCounts: { steer: 0, gas: 0, stick: 0, clutch: 0 },
     pullAwayClutchUpAt: null,
     shiftRatedThisClutch: false,
+    earlyShift: null,
     lastGearRatedAt: -1e9,
     corner: null,
     cornerWatch: null,
@@ -99,6 +100,18 @@ function onRawEvent(s: GameState, ev: InputEvent): void {
   if (action === 'clutch' && down) {
     s.pullAwayClutchUpAt = null;
     s.shiftRatedThisClutch = false;
+    const early = s.earlyShift;
+    if (early && t - early.t <= CONFIG.earlyShiftGraceMs) {
+      // The stick came a hair before the clutch: let it through as a GOOD shift (never a reward farm).
+      s.earlyShift = null;
+      const gap = t - early.t;
+      if (t - s.lastGearRatedAt >= CONFIG.gearRewardCooldownMs && shiftFits(car.gear, early.dir, car.speed)) {
+        applyRating(s, 'gear', 'GOOD', 'clutch', gap, t, `stick ${Math.round(gap)} ms early`);
+        s.lastGearRatedAt = t;
+      }
+      s.shiftRatedThisClutch = true;
+      schedule(s, t, { kind: 'shift', dir: early.dir }, delay);
+    }
   } else if (action === 'clutch' && !down) {
     const stopped = car.speed < CONFIG.movingThreshold && !car.connected;
     if (stopped && car.engineOn) {
@@ -137,8 +150,8 @@ function onRawEvent(s: GameState, ev: InputEvent): void {
       s.shiftRatedThisClutch = true;
       schedule(s, t, { kind: 'shift', dir }, delay);
     } else {
-      applyRating(s, 'gear', 'MISS', 'clutch', null, t, 'no clutch: grind');
-      schedule(s, t, { kind: 'grind' }, delay);
+      // No clutch yet: give it CONFIG.earlyShiftGraceMs to arrive before this grinds (see step).
+      s.earlyShift = { dir, t };
     }
   }
 
@@ -208,6 +221,14 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
     return;
   }
   for (const ev of events) onRawEvent(s, ev);
+
+  // A stick press whose clutch never came: the gears grind.
+  if (s.earlyShift && now - s.earlyShift.t > CONFIG.earlyShiftGraceMs) {
+    const e = s.earlyShift;
+    s.earlyShift = null;
+    applyRating(s, 'gear', 'MISS', 'clutch', null, now, 'no clutch: grind');
+    schedule(s, e.t, { kind: 'grind' });
+  }
 
   // Pull-away timeout: clutch came up and the gas never followed.
   if (s.pullAwayClutchUpAt !== null && now - s.pullAwayClutchUpAt > CONFIG.pullAwayWindowMs * windowScale(s)) {

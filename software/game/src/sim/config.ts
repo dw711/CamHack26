@@ -7,6 +7,7 @@ export const CONFIG = {
   gearWindowMs: 300,
   gearRewardCooldownMs: 4000, // anti-farming: at most one rated gear change this often
   gearFitMarginKmh: 3, // a shift only counts if the speed suits the new gear (± this)
+  earlyShiftGraceMs: 50, // stick this soon BEFORE the clutch still shifts, rated GOOD (people pressing "together" are often a hair out)
   pullAwayWindowMs: 400,
   cornerWindowMs: 500,
   cornerMarkerMs: 1500, // brake and steer must both start within this long after the marker

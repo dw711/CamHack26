@@ -142,6 +142,8 @@ export interface GameState {
 
   pullAwayClutchUpAt: number | null;
   shiftRatedThisClutch: boolean; // only the first shift per clutch press is rated
+  /** Stick pressed without the clutch: waits CONFIG.earlyShiftGraceMs for the clutch before it grinds. */
+  earlyShift: { dir: 1 | -1; t: number } | null;
   lastGearRatedAt: number; // anti-farming cooldown
   corner: { marker: number; openAt: number; brakeAt: number | null; steerAt: number | null } | null;
   /** A bend taken without the brake-and-steer cue: only a Miss if the car leaves the road before endZ. */
