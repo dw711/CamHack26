@@ -42,10 +42,10 @@
     "semantic_hash": "6194aeeacc877c63eb21fe356431574c"
   },
   "handoff.md": {
-    "mtime": 1795882146.614505,
-    "seen": 1795882410.8445282,
-    "ast_hash": "de9496b5b0181fce7b8652ea909f02fb",
-    "semantic_hash": "de9496b5b0181fce7b8652ea909f02fb"
+    "mtime": 1795882577.7239754,
+    "seen": 1795882887.051253,
+    "ast_hash": "3e28484a95a337a7cf6bd176442da2ec",
+    "semantic_hash": "3e28484a95a337a7cf6bd176442da2ec"
   },
   "hardware/README.md": {
     "mtime": 1795882146.6148357,
@@ -150,16 +150,16 @@
     "semantic_hash": "e68476e991784d6e7ec5da2c75fc88ac"
   },
   "software/README.md": {
-    "mtime": 1795882146.6283877,
-    "seen": 1795882410.844544,
-    "ast_hash": "fe48804eaaa08c1431e9c0d370dea297",
-    "semantic_hash": "fe48804eaaa08c1431e9c0d370dea297"
+    "mtime": 1795882577.7242134,
+    "seen": 1795882887.051255,
+    "ast_hash": "2dbc58532222ddf42674cb225e454651",
+    "semantic_hash": "2dbc58532222ddf42674cb225e454651"
   },
   "software/final-build-spec.md": {
-    "mtime": 1795882146.6285248,
-    "seen": 1795882410.8445451,
-    "ast_hash": "0c9339c532331dac088daa4663b09a85",
-    "semantic_hash": "0c9339c532331dac088daa4663b09a85"
+    "mtime": 1795882577.7246366,
+    "seen": 1795882887.0512562,
+    "ast_hash": "8240ed30377549fab6c1cc69d01e29c5",
+    "semantic_hash": "8240ed30377549fab6c1cc69d01e29c5"
   },
   "ideas/look-and-feel/A-driving.png": {
     "mtime": 1795882146.618695,
