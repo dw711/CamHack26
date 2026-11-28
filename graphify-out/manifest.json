@@ -18,10 +18,10 @@
     "semantic_hash": "6194aeeacc877c63eb21fe356431574c"
   },
   "handoff.md": {
-    "mtime": 1795882577.7239754,
-    "seen": 1795882887.051253,
-    "ast_hash": "3e28484a95a337a7cf6bd176442da2ec",
-    "semantic_hash": "3e28484a95a337a7cf6bd176442da2ec"
+    "mtime": 1795900906.9437642,
+    "seen": 1795901064.478195,
+    "ast_hash": "24bf2d264ebc6068194040761292f156",
+    "semantic_hash": "24bf2d264ebc6068194040761292f156"
   },
   "hardware/README.md": {
     "mtime": 1795882146.6148357,
@@ -90,16 +90,16 @@
     "semantic_hash": "e68476e991784d6e7ec5da2c75fc88ac"
   },
   "software/README.md": {
-    "mtime": 1795882577.7242134,
-    "seen": 1795882887.051255,
-    "ast_hash": "2dbc58532222ddf42674cb225e454651",
-    "semantic_hash": "2dbc58532222ddf42674cb225e454651"
+    "mtime": 1795900906.9439762,
+    "seen": 1795901064.478197,
+    "ast_hash": "462ec5b538fbab1172dff513cc954fc4",
+    "semantic_hash": "462ec5b538fbab1172dff513cc954fc4"
   },
   "software/final-build-spec.md": {
-    "mtime": 1795886297.3363504,
-    "seen": 1795886489.030496,
-    "ast_hash": "bc7e03b3fecd3e1c8bd3315418edd98b",
-    "semantic_hash": "bc7e03b3fecd3e1c8bd3315418edd98b"
+    "mtime": 1795900906.9444501,
+    "seen": 1795901064.478198,
+    "ast_hash": "36afa6850361368d525ea9c5c709ba94",
+    "semantic_hash": "36afa6850361368d525ea9c5c709ba94"
   },
   "ideas/look-and-feel/A-driving.png": {
     "mtime": 1795882146.618695,
@@ -136,5 +136,233 @@
     "seen": 1795886489.0305018,
     "ast_hash": "2a22c65c823027bb1d763094da8882cd",
     "semantic_hash": "2a22c65c823027bb1d763094da8882cd"
+  },
+  "software/game/package.json": {
+    "mtime": 1795900906.9452164,
+    "seen": 1795901064.4781592,
+    "ast_hash": "1e270799429558353250eb2d1d797b88",
+    "semantic_hash": "1e270799429558353250eb2d1d797b88"
+  },
+  "software/game/src/audio/audio.ts": {
+    "mtime": 1795900906.9455116,
+    "seen": 1795901064.4781609,
+    "ast_hash": "6ff48747381314e743102cf729f78d6e",
+    "semantic_hash": "6ff48747381314e743102cf729f78d6e"
+  },
+  "software/game/src/hud/cue.ts": {
+    "mtime": 1795900906.945852,
+    "seen": 1795901064.4781618,
+    "ast_hash": "4355ed1291daf50067e255e5431df63a",
+    "semantic_hash": "4355ed1291daf50067e255e5431df63a"
+  },
+  "software/game/src/hud/hud.ts": {
+    "mtime": 1795900906.946064,
+    "seen": 1795901064.478163,
+    "ast_hash": "a11dc5e78228f99dd4d09d9942392025",
+    "semantic_hash": "a11dc5e78228f99dd4d09d9942392025"
+  },
+  "software/game/src/hud/speedo.ts": {
+    "mtime": 1795900906.9462223,
+    "seen": 1795901064.478164,
+    "ast_hash": "00f10478b649c317a37d19c1f3e946a0",
+    "semantic_hash": "00f10478b649c317a37d19c1f3e946a0"
+  },
+  "software/game/src/input/keyboard.ts": {
+    "mtime": 1795900906.9463863,
+    "seen": 1795901064.478165,
+    "ast_hash": "e62444a1cb7d5c59f1d90e1906fa4d3f",
+    "semantic_hash": "e62444a1cb7d5c59f1d90e1906fa4d3f"
+  },
+  "software/game/src/input/keymap.json": {
+    "mtime": 1795900906.9465103,
+    "seen": 1795901064.478166,
+    "ast_hash": "935aa45abce043f56e80fcb3c87d61a0",
+    "semantic_hash": "935aa45abce043f56e80fcb3c87d61a0"
+  },
+  "software/game/src/main.ts": {
+    "mtime": 1795900906.946664,
+    "seen": 1795901064.4781692,
+    "ast_hash": "5a048b7da862728e8363cfd9a263a3de",
+    "semantic_hash": "5a048b7da862728e8363cfd9a263a3de"
+  },
+  "software/game/src/render/crash.ts": {
+    "mtime": 1795900906.947122,
+    "seen": 1795901064.4781702,
+    "ast_hash": "4942b87dc82f87135e3924bded0fdef8",
+    "semantic_hash": "4942b87dc82f87135e3924bded0fdef8"
+  },
+  "software/game/src/render/effects.ts": {
+    "mtime": 1795900906.947257,
+    "seen": 1795901064.4781702,
+    "ast_hash": "31dfec2fad222551aa0d68c70989e6f8",
+    "semantic_hash": "31dfec2fad222551aa0d68c70989e6f8"
+  },
+  "software/game/src/render/homecoming.ts": {
+    "mtime": 1795900906.947529,
+    "seen": 1795901064.4781709,
+    "ast_hash": "5a9cadf2e97b5c257353d7f362f1634a",
+    "semantic_hash": "5a9cadf2e97b5c257353d7f362f1634a"
+  },
+  "software/game/src/render/interpolate.ts": {
+    "mtime": 1795900906.9476361,
+    "seen": 1795901064.4781718,
+    "ast_hash": "3f31bab43195699606bba900f38ee1a7",
+    "semantic_hash": "3f31bab43195699606bba900f38ee1a7"
+  },
+  "software/game/src/render/scene.ts": {
+    "mtime": 1795900906.947826,
+    "seen": 1795901064.478173,
+    "ast_hash": "26849baec713220c0363f912656468e2",
+    "semantic_hash": "26849baec713220c0363f912656468e2"
+  },
+  "software/game/src/screens/calibration.ts": {
+    "mtime": 1795900906.9483554,
+    "seen": 1795901064.478174,
+    "ast_hash": "068144d9e46b120441a228842e7be3e5",
+    "semantic_hash": "068144d9e46b120441a228842e7be3e5"
+  },
+  "software/game/src/screens/screens.ts": {
+    "mtime": 1795900906.948521,
+    "seen": 1795901064.478175,
+    "ast_hash": "bf9b284a08e86d36f89779da6f063172",
+    "semantic_hash": "bf9b284a08e86d36f89779da6f063172"
+  },
+  "software/game/src/screens/tutorial.ts": {
+    "mtime": 1795900906.9486783,
+    "seen": 1795901064.478176,
+    "ast_hash": "dbf20715798f1f7953d79ab1f1f59f1a",
+    "semantic_hash": "dbf20715798f1f7953d79ab1f1f59f1a"
+  },
+  "software/game/src/sim/car.ts": {
+    "mtime": 1795900906.9489899,
+    "seen": 1795901064.478177,
+    "ast_hash": "bfe2be596584105c5f029f5e769562e0",
+    "semantic_hash": "bfe2be596584105c5f029f5e769562e0"
+  },
+  "software/game/src/sim/config.ts": {
+    "mtime": 1795900906.9491525,
+    "seen": 1795901064.478178,
+    "ast_hash": "0655b599561f23fa6226b47dd3dfb462",
+    "semantic_hash": "0655b599561f23fa6226b47dd3dfb462"
+  },
+  "software/game/src/sim/drunk.ts": {
+    "mtime": 1795900906.949255,
+    "seen": 1795901064.478178,
+    "ast_hash": "16ba2823d6f79e962d6f1bb25f828b90",
+    "semantic_hash": "16ba2823d6f79e962d6f1bb25f828b90"
+  },
+  "software/game/src/sim/health.ts": {
+    "mtime": 1795900906.949371,
+    "seen": 1795901064.478179,
+    "ast_hash": "6bf7e31bbad13b083fdca11b081d3c73",
+    "semantic_hash": "6bf7e31bbad13b083fdca11b081d3c73"
+  },
+  "software/game/src/sim/losses.ts": {
+    "mtime": 1795900906.949482,
+    "seen": 1795901064.4781811,
+    "ast_hash": "2ea0d1cfca24ead87f955b78a60c4c79",
+    "semantic_hash": "2ea0d1cfca24ead87f955b78a60c4c79"
+  },
+  "software/game/src/sim/modes.ts": {
+    "mtime": 1795900906.9495952,
+    "seen": 1795901064.4781818,
+    "ast_hash": "4b4d0dc3e8156fcfaeace01186df20ec",
+    "semantic_hash": "4b4d0dc3e8156fcfaeace01186df20ec"
+  },
+  "software/game/src/sim/repair.ts": {
+    "mtime": 1795900906.9496987,
+    "seen": 1795901064.478183,
+    "ast_hash": "7046c46bae0b04f379e3230fac592319",
+    "semantic_hash": "7046c46bae0b04f379e3230fac592319"
+  },
+  "software/game/src/sim/route.ts": {
+    "mtime": 1795900906.9499342,
+    "seen": 1795901064.478183,
+    "ast_hash": "3ab6d9582a7b268355447a9b9afa3faf",
+    "semantic_hash": "3ab6d9582a7b268355447a9b9afa3faf"
+  },
+  "software/game/src/sim/sdlp.ts": {
+    "mtime": 1795900906.9500349,
+    "seen": 1795901064.478184,
+    "ast_hash": "c38e92fa0e8395d844214de6102c0235",
+    "semantic_hash": "c38e92fa0e8395d844214de6102c0235"
+  },
+  "software/game/src/sim/sim.ts": {
+    "mtime": 1795900906.9502144,
+    "seen": 1795901064.478185,
+    "ast_hash": "74f9bdd258ade3c26cb2fe514d732e31",
+    "semantic_hash": "74f9bdd258ade3c26cb2fe514d732e31"
+  },
+  "software/game/src/sim/state.ts": {
+    "mtime": 1795900906.9503632,
+    "seen": 1795901064.478186,
+    "ast_hash": "75b3fe49dfdb8906cb97073a2d0ff314",
+    "semantic_hash": "75b3fe49dfdb8906cb97073a2d0ff314"
+  },
+  "software/game/src/sim/sync.ts": {
+    "mtime": 1795900906.9504933,
+    "seen": 1795901064.478187,
+    "ast_hash": "9dafeb22c7d86163769f98e307c9d0ac",
+    "semantic_hash": "9dafeb22c7d86163769f98e307c9d0ac"
+  },
+  "software/game/src/style.css": {
+    "mtime": 1795900906.950672,
+    "seen": 1795901064.478188,
+    "ast_hash": "3dbf72f77aa540aef1428e35358148a4",
+    "semantic_hash": "3dbf72f77aa540aef1428e35358148a4"
+  },
+  "software/game/test/crash.test.ts": {
+    "mtime": 1795900906.9508393,
+    "seen": 1795901064.478189,
+    "ast_hash": "b72fa5ff72e42891a6ba1ba78483fb1a",
+    "semantic_hash": "b72fa5ff72e42891a6ba1ba78483fb1a"
+  },
+  "software/game/test/cue.test.ts": {
+    "mtime": 1795900906.9509509,
+    "seen": 1795901064.4781902,
+    "ast_hash": "b02d96bcb10f8c749055073977570e2b",
+    "semantic_hash": "b02d96bcb10f8c749055073977570e2b"
+  },
+  "software/game/test/homecoming.test.ts": {
+    "mtime": 1795900906.95105,
+    "seen": 1795901064.4781902,
+    "ast_hash": "d0885685527e4f7d1c4464127172d206",
+    "semantic_hash": "d0885685527e4f7d1c4464127172d206"
+  },
+  "software/game/test/interpolate.test.ts": {
+    "mtime": 1795900906.9511535,
+    "seen": 1795901064.4781911,
+    "ast_hash": "98c4fe35e207fc3165709efbbe844fc4",
+    "semantic_hash": "98c4fe35e207fc3165709efbbe844fc4"
+  },
+  "software/game/test/sim.test.ts": {
+    "mtime": 1795900906.951317,
+    "seen": 1795901064.478192,
+    "ast_hash": "683c6b62d0c484f0268c5e60a484063c",
+    "semantic_hash": "683c6b62d0c484f0268c5e60a484063c"
+  },
+  "software/game/tsconfig.json": {
+    "mtime": 1795900906.9514484,
+    "seen": 1795901064.4781928,
+    "ast_hash": "1867bcde9a1c6969d2fc39934777daeb",
+    "semantic_hash": "1867bcde9a1c6969d2fc39934777daeb"
+  },
+  "software/game/vite.config.ts": {
+    "mtime": 1795900906.9515421,
+    "seen": 1795901064.478194,
+    "ast_hash": "9a8bd18ecf831cfdafe180d7f3ffde7a",
+    "semantic_hash": "9a8bd18ecf831cfdafe180d7f3ffde7a"
+  },
+  "software/game/index.html": {
+    "mtime": 1795900906.9448197,
+    "seen": 1795901064.478199,
+    "ast_hash": "73665fd0fc1473affe66828324556bcd",
+    "semantic_hash": "73665fd0fc1473affe66828324556bcd"
+  },
+  "software/mani/README.md": {
+    "mtime": 1795900906.951647,
+    "seen": 1795901064.4782,
+    "ast_hash": "c1ef23613cc9383f52a6b759f5424d8b",
+    "semantic_hash": "c1ef23613cc9383f52a6b759f5424d8b"
   }
 }
