@@ -12,6 +12,47 @@ export const CONFIG = {
   cornerWindowMs: 500,
   cornerMarkerMs: 1500, // brake and steer must both start within this long after the marker
 
+  // Computer co-drivers (sim/bot.ts): the title-screen demo and Practice.
+  bot: {
+    cruiseKmh: 60, // demo speed ("medium"); also Practice when nothing else sets it
+    demoIdleMs: 10000, // title screen untouched this long: the demo starts
+    demoStuckMs: 8000, // demo car stopped this long (it never should be): start the next lap
+    demoOncomingEvery: 3, // demo keeps one oncoming car in this many, so there are gaps to overtake in
+    passSpeedMs: 9, // m/s, the speed it assumes while overtaking from slow or stopped
+    stopHoldMs: 700, // rest at a stop this long before pulling away
+    shiftMarginKmh: 3, // change up this far below the top of a gear, down this far above the bottom
+    shiftSettleMs: 40, // wait after the stick moves before letting the clutch up
+    shiftGiveUpMs: 150, // after the gear window (and its late stretch) the clutch comes up anyway
+    pullAwaySettleMs: 900, // after letting the clutch up, don't grab it again while the pull-away lands
+    gripShare: 0.6, // take bends at this share of the grip limit (lower = slower, safer)
+    bendBrakeMs: 300, // the brake tap into a bend
+    bendSteerMs: 120, // hold the into-bend steer key at least this long when the cue opens
+    brakeOverKmh: 4, // brake when this far over the safe speed
+    stopDecel: 3, // m/s², how hard it plans to slow for a stop or an obstacle
+    followGapM: 26, // stop this far behind an obstacle it can't get round (half that for moving traffic); far enough back to pull out round it
+    dodgeMarginM: 0.5, // extra side clearance round obstacles
+    passExtraM: 20, // a pass needs the right lane clear this far beyond the obstacle (and back)
+    mergeGapM: 10, // after a pass, back left once the left lane is clear this far ahead
+    pullOutSlack: 1.6, // a pass needs this many times the road a lane change takes at full angle (the steering ramps up)
+    passedM: 8, // an obstacle counts as passed this far behind it
+    stopWarnM: 80, // clutch practice: the "stopping ahead" warning comes this far before the stop
+    clutchForStopKmh: 30, // coming to a stop: the bot clutch goes in below this
+    steerLookS: 0.3, // read the bend this far ahead (s), to make up for the steering ramp
+    laneGain: 0.12, // rad of heading per metre off the lane centre
+    maxHeading: 0.18, // rad, the most it points across the road to change lane
+    headingTimeS: 0.5, // how quickly it brings the heading round (smaller = twitchier)
+    steerDeadband: 0.06, // steering error it lets go before pressing a key
+  },
+
+  // Practice mode: one person, one role, bots for the rest.
+  practice: {
+    attempts: 10, // rated actions for the practised role before the summary
+    sync: 60, // drunkenness is held here (no drain, Misses don't move it): a steady, medium delay
+    stopEveryM: 350, // clutch practice: the car stops this often so there are pull-aways
+    stickCycle: { lo: 25, hi: 105 }, // stick practice: speed swings between these, so all gears come up
+    gearTimeoutMs: 500, // stick practice: clutch in this long with no shift = a Miss (past the 400 ms window + late stretch, before the bot gives up)
+  },
+
   // End-screen sync graph (sim/trace.ts).
   trace: {
     sampleS: 0.5, // play time between samples; smaller is smoother but fills up sooner

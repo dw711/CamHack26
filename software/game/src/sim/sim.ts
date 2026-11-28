@@ -11,13 +11,24 @@ import { logLane } from './sdlp';
 import { ACTIONS, type Action, type Difficulty, type GameState, type Held, type Effect, type InputEvent, type Mode, type Role } from './state';
 import { applyRating, drainSync, rate } from './sync';
 import { newTrace, sampleSync } from './trace';
+import { botEvents, createBot, type Bot } from './bot';
+import { ROLE_OF } from './state';
 
 const noKeys = (): Held => Object.fromEntries(ACTIONS.map((a) => [a, false])) as Held;
 
-export function createState(seed: number, now = 0, mode: Mode = 'driveHome', difficulty: Difficulty = 'hard'): GameState {
+/** practiceRole: Practice only, the role the person plays (the bot plays the other three). */
+export function createState(seed: number, now = 0, mode: Mode = 'driveHome', difficulty: Difficulty = 'hard', practiceRole: Role = 'stick'): GameState {
   const endless = mode === 'endless';
-  const route = endless ? generateRoute(seed, CONFIG.endlessLengthM, false) : generateRoute(seed);
-  if (endless) route.checkpoints = [];
+  const practice = mode === 'practice';
+  // Practice: a long road with bends and no obstacles. Demo: a Drive Home road, obstacles and all.
+  const route = endless || practice ? generateRoute(seed, CONFIG.endlessLengthM, false) : generateRoute(seed);
+  if (endless || practice || mode === 'demo') route.checkpoints = [];
+  if (practice) route.obstacles = [];
+  // Demo: thin the oncoming stream so the bot finds gaps to overtake in (a real team could wait).
+  if (mode === 'demo') {
+    let n = 0;
+    route.obstacles = route.obstacles.filter((o) => o.kind !== 'oncoming' || n++ % CONFIG.bot.demoOncomingEvery === 0);
+  }
   // Tutorial: a straight, empty road with no corner markers.
   if (mode === 'tutorial') {
     route.obstacles = [];
@@ -73,7 +84,22 @@ export function createState(seed: number, now = 0, mode: Mode = 'driveHome', dif
     nextLossId: 1,
     lossTally: {},
     trace: newTrace(),
+    bot: makeBot(mode, practiceRole),
+    practice: practice ? { role: practiceRole, attempts: 0, seenRatingId: 0, results: [] } : null,
   };
+}
+
+/** The co-drivers each mode needs: the demo bot plays everything; Practice leaves one role to the person. */
+function makeBot(mode: Mode, practiceRole: Role): Bot | null {
+  if (mode === 'demo') return createBot(['steer', 'gas', 'stick', 'clutch'], { avoid: true });
+  if (mode !== 'practice') return null;
+  const others = (['steer', 'gas', 'stick', 'clutch'] as Role[]).filter((r) => r !== practiceRole);
+  const p = CONFIG.practice;
+  return createBot(others, {
+    cycle: practiceRole === 'stick' ? { ...p.stickCycle, up: true } : null,
+    stopEveryM: practiceRole === 'clutch' ? p.stopEveryM : null,
+    stopHoldMs: practiceRole === 'clutch' ? 1200 : CONFIG.bot.stopHoldMs, // time to get ready for the pull-away
+  });
 }
 
 /** Enter during a cutscene: skip straight to the end screen. */
@@ -85,7 +111,8 @@ export function skipCutscene(s: GameState): void {
 export function startRun(s: GameState, now: number): void {
   s.phase = 'playing';
   s.now = now;
-  if (s.mode !== 'tutorial') s.banner = { text: 'HOLD CLUTCH, THEN HOLD GAS AS IT COMES UP', at: now };
+  if (s.practice) s.banner = { text: `PRACTICE: YOU ARE ${s.practice.role.toUpperCase()} · THE COMPUTER PLAYS THE REST`, at: now };
+  else if (s.mode !== 'tutorial') s.banner = { text: 'HOLD CLUTCH, THEN HOLD GAS AS IT COMES UP', at: now };
 }
 
 /** Effects land after the drunk delay. keyDelay is fixed at key time, before that key's own rating moves sync. */
@@ -103,7 +130,7 @@ function stallMiss(s: GameState, late: Role, t: number, note: string, keyDelay?:
 
 /** A stall is a Miss on Hard. On Easy it is only explained (and the engine restarts by itself). */
 function rateStall(s: GameState, late: Role, t: number, note: string): void {
-  if (s.difficulty === 'easy') s.banner = { text: `${note.toUpperCase()} · NO PENALTY ON EASY`, at: t };
+  if (s.difficulty === 'easy' && !s.practice) s.banner = { text: `${note.toUpperCase()} · NO PENALTY ON EASY`, at: t };
   else applyRating(s, 'stall', 'MISS', late, null, t, note);
 }
 
@@ -162,7 +189,7 @@ function onRawEvent(s: GameState, ev: InputEvent): void {
       // Extra shifts still change gear; they just score nothing. A late clutch is still a Miss.
       const gap = t - (s.rawDownAt.clutch ?? t);
       const rating = rate(gap, CONFIG.gearWindowMs * windowScale(s));
-      const fresh = t - s.lastGearRatedAt >= CONFIG.gearRewardCooldownMs;
+      const fresh = !!s.practice || t - s.lastGearRatedAt >= CONFIG.gearRewardCooldownMs; // Practice: nothing to farm
       if (!s.shiftRatedThisClutch && (rating === 'MISS' || (fresh && shiftFits(car.gear, dir, car.speed)))) {
         applyRating(s, 'gear', rating, 'stick', gap, t, `stick +${Math.round(gap)} ms`);
         if (rating !== 'MISS') s.lastGearRatedAt = t;
@@ -246,7 +273,11 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
     updateDriveHome(s, dt);
     return;
   }
+  // Practice: only the practised role's keys count (others at the keyboard can't interfere).
+  if (s.practice) events = events.filter((ev) => ROLE_OF[ev.action] === s.practice!.role);
+  if (s.bot) events = [...events, ...botEvents(s, s.bot, now)];
   for (const ev of events) onRawEvent(s, ev);
+  practiceTimeouts(s, now);
 
   // A stick press whose clutch never came: the gears grind.
   if (s.earlyShift && now - s.earlyShift.t > CONFIG.earlyShiftGraceMs) {
@@ -278,7 +309,8 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
   const stall: StallReason | null = updateCar(s, dt, d, prevTarget, topSpeedFactor(s), s.difficulty === 'easy');
   if (stall) {
     const gearNow = s.car.gear;
-    rateStall(s, stall === 'lugged' ? 'stick' : 'clutch', now, stall === 'lugged' ? `stalled: too slow for ${gearNow}${ordinal(gearNow)} (${band(gearNow)[0]}+ km/h)` : 'stalled: stopped without clutch');
+    const stallBy: Role = stall === 'lugged' && s.practice?.role !== 'clutch' ? 'stick' : 'clutch';
+    rateStall(s, stallBy, now, stall === 'lugged' ? `stalled: too slow for ${gearNow}${ordinal(gearNow)} (${band(gearNow)[0]}+ km/h)` : 'stalled: stopped without clutch');
   }
 
   autoRestart(s, now);
@@ -289,10 +321,13 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
   // Tutorial: no clock and no sync drain, so nobody is punished while learning.
   // Easy: a warm-up with no drain at the start of the run.
   const warmUp = s.difficulty === 'easy' && s.runTime < CONFIG.easy.warmUpS;
-  if (s.mode !== 'tutorial' && !warmUp) drainSync(s, dt);
+  if (s.mode === 'practice') s.sync = CONFIG.practice.sync; // held steady: a medium delay, Misses don't move it
+  else if (s.mode === 'demo') s.sync = 100; // the demo drives sober
+  else if (s.mode !== 'tutorial' && !warmUp) drainSync(s, dt);
   s.peakBac = Math.max(s.peakBac, bac(drunkenness(s.sync)));
   logLane(s);
   sampleSync(s);
+  countPractice(s);
   if (s.mode === 'driveHome') updateDriveHome(s, dt);
   else if (s.mode === 'endless') updateEndless(s);
 }
@@ -321,6 +356,12 @@ function autoRestart(s: GameState, now: number): void {
 function closeCorner(s: GameState): void {
   const c = s.corner!;
   const late: Role = c.brakeAt === null ? 'gas' : 'steer';
+  if (s.practice) {
+    // Practice: a missed cue is a Miss straight away (the bot would keep the car on the road anyway).
+    applyRating(s, 'corner', 'MISS', late, null, s.now, late === 'gas' ? 'no brake into the bend' : 'no steer into the bend');
+    s.corner = null;
+    return;
+  }
   s.cornerWatch = {
     endZ: s.route.markers[c.marker].endZ,
     late,
@@ -348,4 +389,28 @@ export function shiftFits(fromGear: number, dir: 1 | -1, speedKmh: number): bool
 
 function ordinal(n: number): string {
   return n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th';
+}
+
+/** Practice: the clutch went in for a gear change and the person's stick never came. */
+function practiceTimeouts(s: GameState, now: number): void {
+  if (s.practice?.role !== 'stick') return;
+  const at = s.rawDownAt.clutch;
+  if (s.raw.clutch && !s.shiftRatedThisClutch && at !== null && s.car.speed >= CONFIG.movingThreshold && now - at > CONFIG.practice.gearTimeoutMs) {
+    applyRating(s, 'gear', 'MISS', 'stick', null, now, 'no shift');
+    s.shiftRatedThisClutch = true;
+  }
+}
+
+/** Practice: count the person's rated actions; after CONFIG.practice.attempts, show the summary. */
+function countPractice(s: GameState): void {
+  const p = s.practice;
+  if (!p || s.phase !== 'playing') return;
+  for (const r of s.ratings) {
+    if (r.id <= p.seenRatingId) continue;
+    p.seenRatingId = r.id;
+    if (r.late !== p.role) continue;
+    p.attempts += 1;
+    p.results.push({ rating: r.rating, gapMs: r.gapMs, note: r.note });
+  }
+  if (p.attempts >= CONFIG.practice.attempts) end(s, 'PRACTICE DONE');
 }

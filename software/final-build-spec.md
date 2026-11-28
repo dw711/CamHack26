@@ -32,7 +32,7 @@ Everything below is settled; a new session should treat it as fixed unless the t
 | Side of the road | UK: drive on the left, gear stick on the driver's left, oncoming traffic in the right lane |
 | Clutch | Behaves like a real clutch (see Car and gears) |
 | Leaderboard | Not for now. May come back later. Personal bests on this machine are in (see End screen) |
-| Menu | One select screen: Drive Home, Endless, Tutorial |
+| Menu | One select screen: Drive Home, Endless, Tutorial, Practice. After 10 s untouched, a self-driving demo plays |
 
 ## Game rules
 
@@ -168,9 +168,21 @@ Sync points = rating points × the streak multiplier (×1, +0.5 per Perfect or G
 
 ### Screens
 
-1. Title and select screen: **Drive Home**, **Endless**, **Tutorial**.
+1. Title and select screen: **Drive Home**, **Endless**, **Tutorial**, **Practice**.
+   - Demo: after 10 s with no key on the title screen, the car drives itself round a Drive Home road with obstacles, at a medium 60 km/h, sober, with the HUD hidden and a "DEMO · PRESS ANY KEY TO PLAY" strip. It dodges obstacles and overtakes only when the right lane stays clear (the demo keeps one oncoming car in three so there are gaps). It never crashes: collisions are off in the demo as a safety net, and slow traffic queues behind it. Each lap is a new road in the next scenery; the picked scenery comes back on exit. Any key goes back to the title screen and does nothing else.
 2. Calibration check (before Drive Home and Endless; the Tutorial skips it): each player presses their key, and the game shows it light up. Starts the run by itself 1.2 s after all four have pressed. Skippable with Enter.
 3. Tutorial (picked from the select screen): a scripted pull-away and first gear change, about 20 s.
+3b. Practice (picked from the select screen; skips the key check): one person plays one role, and the computer plays the other three (`sim/bot.ts`). The role is picked by pressing one of your keys on the title screen. Only that role's keys count. In each paired action the computer does the first half and the person the second, so the rating measures the person only:
+
+| Practising | The computer | You | Rated tries |
+| --- | --- | --- | --- |
+| Stick | Clutch in at the top and bottom of each gear; speed swings 25–105 km/h so every gear comes up | Tap the shift | Each gear change; no shift within 500 ms of the clutch is a Miss |
+| Clutch | Stops every 350 m (warning 80 m before), holds gas at each stop after 1.2 s | Clutch in before each stop, let it up after the gas | Each pull-away; every stall counts as the clutch's |
+| Gas / brake | Lets the clutch up at the start; steers into each bend as its cue opens | Gas after the clutch; brake into each bend | The pull-away, then each bend |
+| Steer | Brakes at each bend as its cue opens | Steer into each bend; hold the lane | Each bend |
+
+   - The road has bends and no obstacles. No clock. Sync is held at 60 (a steady, medium delay; Misses don't move it). The gear-reward cooldown is off. A bend cue with no answer is a Miss straight away. Stalls are rated even on Easy.
+   - After 10 rated tries: PRACTICE DONE with the count of each rating, each try's rating and timing (ms after the computer), the average, and a tip for the role. R practises again.
 4. Driving (mockup A), with rating pops (mockup B) and drunk effects (mockup C).
 5. Breakdown and repair (Drive Home).
 5b. Homecoming cutscene (Drive Home, on reaching home; about 11 s, Enter skips): fade to black, "You made it home." Then you're standing by the car, and the lit building is a pub, The Last Orders: "This isn't home. It's the pub." The camera turns to the car, totalled round the car-park lamp post, whatever happened on the drive: "You never left the car park. You were never fit to drive." The end screen then reads HOME SAFE? with "You never made it home. Your car is totalled outside the pub." The clock and score freeze when home is reached.

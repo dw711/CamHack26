@@ -3,6 +3,7 @@
 
 import type { Loss } from './losses';
 import type { SyncTrace } from './trace';
+import type { Bot } from './bot';
 
 export type Role = 'steer' | 'gas' | 'stick' | 'clutch';
 export type Action = 'steerLeft' | 'steerRight' | 'gas' | 'brake' | 'shiftUp' | 'shiftDown' | 'clutch';
@@ -101,7 +102,7 @@ export type Effect =
   | { kind: 'stall' };
 export type Pending = Effect & { at: number };
 
-export type Outcome = 'HOME SAFE' | 'OUT OF TIME' | 'WRECKED' | 'HEAD-ON CRASH' | 'END OF THE ROAD';
+export type Outcome = 'HOME SAFE' | 'OUT OF TIME' | 'WRECKED' | 'HEAD-ON CRASH' | 'END OF THE ROAD' | 'PRACTICE DONE';
 
 export interface Result {
   outcome: Outcome;
@@ -113,7 +114,9 @@ export interface Result {
   distance: number;
 }
 
-export type Mode = 'driveHome' | 'endless' | 'tutorial';
+// practice: one role played by a person, the rest by bots (sim/bot.ts). demo: the title-screen
+// attract loop, all four roles played by the bot.
+export type Mode = 'driveHome' | 'endless' | 'tutorial' | 'practice' | 'demo';
 /** Easy adds a warm-up, lane assist and forgiving stalls (CONFIG.easy). Hard is the spec as written. */
 export type Difficulty = 'easy' | 'hard';
 
@@ -180,6 +183,9 @@ export interface GameState {
   nextLossId: number;
   lossTally: Record<string, { count: number; sync: number; car: number }>; // by cause, whole run
   trace: SyncTrace; // sync over the run, for the end-screen graph (sim/trace.ts)
+  bot: Bot | null; // computer co-drivers for the roles nobody plays (Practice, demo)
+  /** Practice: the role the person plays, and how many of its actions have been rated so far. */
+  practice: { role: Role; attempts: number; seenRatingId: number; results: { rating: Rating; gapMs: number | null; note: string }[] } | null;
   /** Set at a head-on crash: when, how fast we were going (km/h), and which oncoming car. */
   headOn: { at: number; speed: number; otherId: number } | null;
 }

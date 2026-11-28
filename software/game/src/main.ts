@@ -15,7 +15,7 @@ import { Tutorial } from './screens/tutorial';
 import { CONFIG } from './sim/config';
 import { clearBests, recordRun, type BestLine } from './bests';
 import { createState, skipCutscene, startRun, step } from './sim/sim';
-import type { Difficulty, GameState, Mode } from './sim/state';
+import { ROLE_OF, type Difficulty, type GameState, type Mode, type Role } from './sim/state';
 
 const stage = document.getElementById('stage')!;
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -28,6 +28,11 @@ const tutorial = new Tutorial(stage);
 let selected: Mode = 'tutorial'; // new players should start here
 let difficulty: Difficulty = 'easy'; // first-timers and judges get Easy; H on the title screen switches
 let scenery: Scenery = 'forest'; // picked on the Echo Show (public/radio.html) or with V
+let practiceRole: Role = 'stick'; // Practice: set by pressing one of your keys on the title screen
+// Title-screen demo: after CONFIG.bot.demoIdleMs with no key, the car drives itself (sim/bot.ts).
+let lastInputAt = performance.now();
+let demoLap = 0;
+let demoStoppedSince: number | null = null;
 // Personal best for the end screen, worked out once per finished run (src/bests.ts).
 let best: BestLine | null = null;
 let bestFor: GameState | null = null;
@@ -35,7 +40,7 @@ let resetArmedAt = -Infinity; // K pressed once on the title screen; a second K 
 const RESET_CONFIRM_MS = 3000;
 
 const sound = new Sound();
-const MODES: Mode[] = ['driveHome', 'endless', 'tutorial'];
+const MODES: Mode[] = ['driveHome', 'endless', 'tutorial', 'practice']; // M cycles these on the title screen
 
 let state: GameState = newState();
 const keyboard = new Keyboard(onDebug);
@@ -47,12 +52,12 @@ window.addEventListener('keydown', () => sound.unlock());
 if (import.meta.env.DEV) (window as unknown as { __state: () => GameState }).__state = () => state;
 
 function newState(mode: Mode = selected): GameState {
-  const s = createState((Math.random() * 2 ** 31) | 0, performance.now(), mode, difficulty);
+  const s = createState((Math.random() * 2 ** 31) | 0, performance.now(), mode, difficulty, practiceRole);
   world.setRoute(s.route, mode === 'driveHome', scenery);
   return s;
 }
 
-function restart(toTitle: boolean, mode: Mode = state.mode): void {
+function restart(toTitle: boolean, mode: Mode = state.mode === 'demo' ? selected : state.mode): void {
   state = newState(mode);
   tutorial.reset();
   calibration.reset();
@@ -68,7 +73,8 @@ function onDebug(key: DebugKey): void {
     if (state.phase === 'crashing' || state.phase === 'arriving') skipCutscene(state);
     else if (state.phase === 'title') {
       // Tutorial teaches the keys itself; the other modes get the key check first.
-      if (selected === 'tutorial') restart(false, selected);
+      // Practice is one person, so it skips the four-player key check too.
+      if (selected === 'tutorial' || selected === 'practice') restart(false, selected);
       else {
         restart(true, selected);
         state.phase = 'calibrate';
@@ -114,6 +120,36 @@ function onDebug(key: DebugKey): void {
     state = newState(selected);
   }
 }
+
+/** Starts (or continues with the next lap of) the title-screen demo, each lap in the next scenery. */
+function startDemo(now: number): void {
+  const s = createState((Math.random() * 2 ** 31) | 0, now, 'demo', 'easy');
+  const look = SCENERIES[(SCENERIES.indexOf(scenery) + demoLap) % SCENERIES.length];
+  world.setRoute(s.route, false, look);
+  state = s;
+  sound.reset();
+  hud.reset();
+  effects.reset();
+  keyboard.clear();
+  startRun(state, now);
+  demoStoppedSince = null;
+  demoLap += 1;
+}
+
+// Any key during the demo goes back to the title screen, and does nothing else (capture phase,
+// so the game's own key handlers never see it). Every key also resets the idle timer.
+window.addEventListener(
+  'keydown',
+  (e) => {
+    lastInputAt = performance.now();
+    if (state.mode !== 'demo') return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    demoLap = 0;
+    restart(true, selected);
+  },
+  true,
+);
 
 /** Esc or the Echo Show's HOME button: back to the title screen from anywhere. */
 function goToTitle(): void {
@@ -167,7 +203,19 @@ function frame(now: number): void {
     step(state, [], 0, now);
   } else {
     acc = 0;
+    // Practice on the title screen: the role is whoever pressed one of their keys last.
+    if (state.phase === 'title' && selected === 'practice') {
+      for (const ev of keyboard.drain(now)) if (ev.down) practiceRole = ROLE_OF[ev.action];
+    }
     if (state.phase !== 'paused') keyboard.clear();
+  }
+
+  if (state.phase === 'title') {
+    if (now - lastInputAt > CONFIG.bot.demoIdleMs) startDemo(now);
+  } else if (state.mode === 'demo') {
+    // Next lap at the end of the road, or if the car is ever stuck (it shouldn't be).
+    demoStoppedSince = state.car.speed < 1 ? (demoStoppedSince ?? now) : null;
+    if (state.car.z > state.route.length - 60 || (demoStoppedSince !== null && now - demoStoppedSince > CONFIG.bot.demoStuckMs)) startDemo(now);
   }
 
   if (calibration.update(state.phase === 'calibrate', now)) restart(false);
@@ -177,14 +225,14 @@ function frame(now: number): void {
   sound.update(state, world.fx, now);
   publishDrunk?.(state.phase === 'playing' || state.phase === 'paused' ? drunkenness(state.sync) : 0, now);
   effects.update(state, now);
-  hud.setVisible(state.phase === 'playing' || state.phase === 'paused');
+  hud.setVisible((state.phase === 'playing' || state.phase === 'paused') && state.mode !== 'demo');
   tutorial.update(state, now);
   hud.update(state, world.fx, now, fps, state.mode === 'tutorial' ? tutorial.wanted() : []);
   if (state.phase === 'ended' && bestFor !== state) {
     bestFor = state;
     best = recordRun(state);
   }
-  screens.update(state, selected, scenery, world.scenery, best, now);
+  screens.update(state, selected, scenery, world.scenery, best, now, practiceRole);
   hud.scenery = world.scenery;
   requestAnimationFrame(frame);
 }
