@@ -14,7 +14,8 @@ Everything below is settled; a new session should treat it as fixed unless the t
 | Message | Don't drink and drive. The PSA shows on every end screen |
 | Roles | 4 players: steer, gas/brake, stick, clutch |
 | Gears | 4 gears, shift up and shift down are separate inputs |
-| Input to the game | Keystrokes only. The hardware types keys; the key map is one config file so it is easy to change |
+| Input to the game | Keystrokes only. The hardware types keys; the key map is one config file so it is easy to change. **One exception (branch `echo-radio`):** the Echo Show can pick the scenery over the ntfy relay. It is cosmetic only, and V does the same on the keyboard |
+| Echo Show | Car radio and scenery picker, see "Echo Show radio and scenery" under Software build |
 | Renderer | three.js from scratch: primitive low-poly shapes, fixed driver's-seat camera. Game logic kept separate from rendering |
 | MANI engine | **Dropped on Sat 28 Nov.** The MANI build looked much worse than the three.js one. Its prompts are archived in `mani/`; don't build on it |
 | Drive Home mode | Reach home before the clock runs out. Crashes drain health; at 0 the car breaks down and a 4-player repair quick-time event fixes it while the clock runs |
@@ -46,7 +47,7 @@ The key map lives in one file (`src/input/keymap.json`) so keys can change witho
 | Stick | Shift up / shift down | E / Q | Tap: one gear per press |
 | Clutch | Clutch in | Space | Hold |
 
-Debug keys (not used by the hardware): R restart, P pause, M mode select, B projector brightness, N sound on/off, F1 debug overlay with live sync timings.
+Debug keys (not used by the hardware): R restart, P pause, M mode select, B projector brightness, N sound on/off, V scenery (forest, snow, mountain, desert, neon city), F1 debug overlay with live sync timings.
 
 ### Car and gears
 
@@ -264,6 +265,16 @@ The sim runs on a fixed 60 Hz tick and exposes a plain state object; render and 
 - Projector mode (key B): +45% brightness, +15% contrast.
 - Sound is generated in the browser with WebAudio (no audio files): rain loop, thunder, engine pitch that follows speed and gear, gear grind, rating dings.
 - The pseudo-3D canvas renderer is built only if three.js is too slow on the demo laptop.
+
+### Echo Show radio and scenery
+
+- The Echo Show 8 opens `radio.html?topic=<topic>` in Silk. The game runs with the same `?topic=<topic>`. Without `?topic=` the game never connects.
+- Transport: the same as `public/relay-test.html` (ntfy.sh topic, POST to send, `EventSource` on `/sse` to listen, JSON inside `message`). The game is the "laptop" role and the Show is the "Echo Show" role. relay-test still works against the real game.
+- Show → game: `{type:'choice', scenery}` sets the scenery (forest, snow, mountain, desert, city). It rebuilds the world on the title screen; mid-run, the next run picks it up. `{type:'ping', id}` gets `{type:'pong', id}` back.
+- Game → Show: `{type:'drunk', d}`. d is rounded to 0.1, sent only when it changes, at most once a second (`CONFIG.echo`), and 0 when not playing.
+- The radio is a generated WebAudio loop (no files). As d rises it gets pitch wobble and drift, a harder waveshaper, a muffled and drifting low-pass, static (≈0.4·d²), drums slipping up to 120 ms behind the band, and dropouts above d = 0.7. Its constants are at the top of `radio.html`.
+- Scenery is render-only (`render/scene.ts` `LOOKS`). The sim doesn't change.
+- Unverified: ntfy.sh free-tier message cap, and how well Silk handles WebAudio and EventSource on the Show 8.
 
 ### Tuning constants
 

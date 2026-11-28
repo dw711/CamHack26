@@ -5,6 +5,7 @@ import { keyLabel } from '../input/keyboard';
 import { worstCauses } from '../sim/losses';
 import { sdlpVerdict } from '../sim/sdlp';
 import type { GameState, Mode, Role } from '../sim/state';
+import type { Scenery } from '../render/scene';
 
 const MODE_NAME: Record<Mode, string> = { driveHome: 'DRIVE HOME', endless: 'ENDLESS', tutorial: 'TUTORIAL' };
 const MODE_BLURB: Record<Mode, string> = {
@@ -33,7 +34,8 @@ export class Screens {
       </ul>
       <p class="mode-blurb"></p>
       <p class="difficulty"></p>
-      <p class="mode-hint"><kbd>M</kbd> change mode · <kbd>H</kbd> easy / hard · <kbd>N</kbd> sound on/off · new players: start with the tutorial</p>
+      <p class="difficulty scenery"></p>
+      <p class="mode-hint"><kbd>M</kbd> change mode · <kbd>H</kbd> easy / hard · <kbd>V</kbd> scenery · <kbd>N</kbd> sound on/off · new players: start with the tutorial</p>
       <table class="keys-table">
         <tr><td>STEER</td><td><kbd>${k('steerLeft')}</kbd> left <kbd>${k('steerRight')}</kbd> right</td><td>hold</td></tr>
         <tr><td>GAS / BRAKE</td><td><kbd>${k('gas')}</kbd> gas <kbd>${k('brake')}</kbd> brake</td><td>hold</td></tr>
@@ -51,7 +53,7 @@ export class Screens {
     stage.append(this.title, this.end, this.paused);
   }
 
-  update(s: GameState, selected: Mode): void {
+  update(s: GameState, selected: Mode, scenery: Scenery): void {
     this.title.style.display = s.phase === 'title' ? '' : 'none';
     for (const li of this.title.querySelectorAll<HTMLElement>('[data-mode]')) {
       const on = li.dataset.mode === selected;
@@ -63,6 +65,9 @@ export class Screens {
     const diffText = s.difficulty === 'easy' ? '◀ EASY ▶  warm-up, lane assist, stalls are free' : '◀ HARD ▶  the full game: every slip costs you';
     if (diff.textContent !== diffText) diff.textContent = diffText;
     diff.classList.toggle('hard', s.difficulty === 'hard');
+    const scen = this.title.querySelector('.scenery')!;
+    const scenText = `◀ ${scenery === 'city' ? 'NEON CITY' : scenery.toUpperCase()} ▶  scenery (pick it on the Echo Show)`;
+    if (scen.textContent !== scenText) scen.textContent = scenText;
     const blurb = this.title.querySelector('.mode-blurb')!;
     if (blurb.textContent !== MODE_BLURB[selected]) blurb.textContent = MODE_BLURB[selected];
     this.paused.style.display = s.phase === 'paused' ? '' : 'none';

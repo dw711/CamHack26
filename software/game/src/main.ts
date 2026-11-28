@@ -6,7 +6,9 @@ import { Hud } from './hud/hud';
 import { Keyboard, type DebugKey } from './input/keyboard';
 import { Effects } from './render/effects';
 import { drawInterpolated, snapshot, type Snapshot } from './render/interpolate';
-import { World } from './render/scene';
+import { SCENERIES, World, type Scenery } from './render/scene';
+import { DEFAULT_TOPIC, startRelay } from './echo/relay';
+import { drunkenness } from './sim/drunk';
 import { Calibration } from './screens/calibration';
 import { Screens } from './screens/screens';
 import { Tutorial } from './screens/tutorial';
@@ -24,6 +26,7 @@ const screens = new Screens(stage);
 const tutorial = new Tutorial(stage);
 let selected: Mode = 'tutorial'; // new players should start here
 let difficulty: Difficulty = 'easy'; // first-timers and judges get Easy; H on the title screen switches
+let scenery: Scenery = 'forest'; // picked on the Echo Show (public/radio.html) or with V
 
 const sound = new Sound();
 const MODES: Mode[] = ['driveHome', 'endless', 'tutorial'];
@@ -39,7 +42,7 @@ if (import.meta.env.DEV) (window as unknown as { __state: () => GameState }).__s
 
 function newState(mode: Mode = selected): GameState {
   const s = createState((Math.random() * 2 ** 31) | 0, performance.now(), mode, difficulty);
-  world.setRoute(s.route, mode === 'driveHome');
+  world.setRoute(s.route, mode === 'driveHome', scenery);
   return s;
 }
 
@@ -87,11 +90,23 @@ function onDebug(key: DebugKey): void {
     difficulty = difficulty === 'easy' ? 'hard' : 'easy';
     state = newState(selected);
   }
+  else if (key === 'scenery') applyScenery(SCENERIES[(SCENERIES.indexOf(scenery) + 1) % SCENERIES.length]);
   else if (key === 'mode' && state.phase === 'title') {
     selected = MODES[(MODES.indexOf(selected) + 1) % MODES.length];
     state = newState(selected);
   }
 }
+
+/** Rebuilds the world straight away on the title screen; mid-run the next run picks it up. */
+function applyScenery(next: string): void {
+  if (!(SCENERIES as readonly string[]).includes(next)) return; // relay-test also sends 'city' etc.; ignore unknowns
+  scenery = next as Scenery;
+  if (state.phase === 'title') world.setRoute(state.route, state.mode === 'driveHome', scenery);
+}
+
+// Echo Show relay, only with ?topic=… so GitHub Pages visitors never post to the shared topic.
+const topicParam = new URLSearchParams(location.search).get('topic');
+const publishDrunk = topicParam !== null ? startRelay(topicParam || DEFAULT_TOPIC, applyScenery) : null;
 
 // Keep the 1280x720 stage fitted to the window.
 function fit(): void {
@@ -137,11 +152,12 @@ function frame(now: number): void {
   // Draw partway between the last two ticks (acc / TICK_MS of the way), so motion is smooth at any refresh rate.
   drawInterpolated(state, prevTick, acc / TICK_MS, () => world.render(state, now));
   sound.update(state, world.fx, now);
+  publishDrunk?.(state.phase === 'playing' || state.phase === 'paused' ? drunkenness(state.sync) : 0, now);
   effects.update(state, now);
   hud.setVisible(state.phase === 'playing' || state.phase === 'paused');
   tutorial.update(state, now);
   hud.update(state, world.fx, now, fps, state.mode === 'tutorial' ? tutorial.wanted() : []);
-  screens.update(state, selected);
+  screens.update(state, selected, scenery);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

@@ -135,6 +135,12 @@ export const CONFIG = {
     maxRoll: 0.06, // rad (~3.4 deg)
     maxPitch: 0.05, // rad (~2.9 deg)
   },
+
+  // Echo Show radio relay (src/echo/relay.ts). ntfy.sh limits free messages, so send little.
+  echo: {
+    dStep: 0.1, // drunkenness is rounded to this before sending; only changes are sent
+    minGapMs: 1000, // at most one drunkenness message per this long
+  },
 } as const;
 
 export const LEFT_LANE_X = -CONFIG.laneWidth / 2;

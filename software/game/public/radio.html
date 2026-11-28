@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sync FM: Echo Show radio</title>
+<!--
+  The car radio and scenery picker, run on the Echo Show 8 in its Silk browser.
+  Built on relay-test.html's "Echo Show" role: same ntfy.sh topic, same send/listen,
+  same {type:'choice', scenery} and ping/pong messages. New: the game (laptop role,
+  src/echo/relay.ts) sends {type:'drunk', d} and the music distorts as d rises.
+
+  Open on the Show:  …/radio.html?topic=<same topic as the game's ?topic=>
+  Music is generated with WebAudio (spec: no audio files). Plain JS on purpose:
+  Vite copies public/ as is, so this page is not bundled and does not touch the game.
+-->
+<style>
+  body { font-family: system-ui, sans-serif; background: #0b1020; color: #e6f1ff; margin: 0; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  button { font-size: 22px; padding: 18px 26px; margin: 6px; border-radius: 12px; border: 0;
+           background: #1e3a5f; color: #e6f1ff; }
+  button:active { background: #2f5d8f; }
+  button.on { background: #0f766e; }
+  #power { font-size: 30px; padding: 24px 40px; background: #7c2d12; }
+  #power.on { background: #0f766e; }
+  #status { margin: 8px 0; font-weight: 600; }
+  .ok { color: #5eead4; } .bad { color: #f87171; }
+  #dial { font-family: ui-monospace, monospace; font-size: 64px; letter-spacing: 2px; margin: 8px 6px;
+          color: #fbbf24; text-shadow: 0 0 12px #f59e0b88; }
+  #mood { font-size: 22px; margin: 0 6px 8px; color: #94a3b8; }
+  .row { margin: 6px 0; }
+  .small button { font-size: 16px; padding: 10px 16px; background: #1f2937; }
+  #log { font-family: ui-monospace, monospace; font-size: 14px; white-space: pre-wrap;
+         background: #050814; padding: 10px; border-radius: 8px; max-height: 25vh; overflow-y: auto; }
+</style>
+</head>
+<body>
+<h1>Sync FM: the car radio</h1>
+<div id="status">Not connected</div>
+
+<div class="row"><button id="power">▶ Turn radio on</button></div>
+<div id="dial">FM 97.3</div>
+<div id="mood">Sober. Crystal clear.</div>
+
+<div class="row">
+  <button data-scenery="forest" class="on">Forest</button>
+  <button data-scenery="snow">Snow</button>
+  <button data-scenery="mountain">Mountain</button>
+  <button data-scenery="desert">Desert</button>
+  <button data-scenery="city">Neon city</button>
+</div>
+
+<div class="row small">
+  <button id="ping1">Ping once</button>
+  <button id="ping20">Ping ×20</button>
+</div>
+
+<div id="log"></div>
+
+<script>
+  // ---- Relay: copied from relay-test.html (Echo Show role) ----
+
+  // ntfy topic both devices share. Anyone who knows it can send to it, so
+  // change the random tail before the demo. Override with ?topic=... in the URL.
+  const TOPIC = new URLSearchParams(location.search).get('topic') || 'camhack-driving-k7q2m9x4p1';
+  const PING_TIMEOUT_MS = 5000;
+  const BURST_GAP_MS = 300;
+
+  const NTFY = 'https://ntfy.sh/' + encodeURIComponent(TOPIC);
+  const statusEl = document.getElementById('status');
+  const logEl = document.getElementById('log');
+  const role = 'show';
+  const pending = new Map();
+  const results = [];
+
+  function log(text) {
+    const t = new Date().toLocaleTimeString();
+    logEl.textContent = `[${t}] ${text}\n` + logEl.textContent;
+  }
+
+  function setStatus(text, ok) {
+    statusEl.textContent = text;
+    statusEl.className = ok ? 'ok' : 'bad';
+  }
+
+  async function send(obj) {
+    try {
+      await fetch(NTFY, { method: 'POST', body: JSON.stringify(obj) });
+    } catch (err) {
+      log('send failed: ' + err);
+    }
+  }
+
+  function listen(onMessage) {
+    const es = new EventSource(NTFY + '/sse');
+    es.onopen = () => setStatus(`Connected to ${TOPIC} as ${role}`, true);
+    es.onerror = () => setStatus('Connection lost, retrying…', false);
+    es.onmessage = (e) => {
+      const outer = JSON.parse(e.data);
+      if (outer.event !== 'message') return;
+      let inner;
+      try { inner = JSON.parse(outer.message); } catch { return; } // not ours
+      onMessage(inner);
+    };
+  }
+
+  function ping() {
+    const id = Math.random().toString(36).slice(2, 8);
+    pending.set(id, performance.now());
+    send({ type: 'ping', id });
+    return id;
+  }
+
+  async function burst() {
+    results.length = 0;
+    const ids = [];
+    for (let i = 0; i < 20; i++) {
+      ids.push(ping());
+      await new Promise((r) => setTimeout(r, BURST_GAP_MS));
+    }
+    await new Promise((r) => setTimeout(r, PING_TIMEOUT_MS));
+    const lost = ids.filter((id) => pending.has(id)).length;
+    ids.forEach((id) => pending.delete(id));
+    const avg = results.reduce((a, b) => a + b, 0) / (results.length || 1);
+    const max = Math.max(0, ...results);
+    log(`BURST: ${results.length}/20 answered, lost ${lost}, avg ${avg.toFixed(0)} ms, worst ${max.toFixed(0)} ms`);
+  }
+
+  // ---- Radio tuning (how bad it gets at d = 1) ----
+  const TEMPO_BPM = 92;
+  const WOBBLE_CENTS = 70;     // pitch wow/flutter depth
+  const DRIFT_CENTS = 45;      // per-bar random detune: the station drifting off
+  const DRIVE = 90;            // waveshaper hardness
+  const STATIC_GAIN = 0.4;     // hiss level
+  const DRUM_SLIP_S = 0.12;    // drums fall this far behind the chords: the band goes out of sync
+  const DROPOUT_FROM = 0.7;    // above this d the signal briefly cuts out
+  const GLIDE = 0.06;          // how fast the heard d follows the sent d (per 25 ms tick)
+
+  // A minor night drive: Am F C G. MIDI note numbers.
+  const CHORDS = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
+  const BASS = [45, 41, 48, 43];
+
+  let ctx = null, bus, shaper, lp, drop, staticGain, lfoGain, noise;
+  let dTarget = 0, dNow = 0, nextTime = 0, step = 0, drift = 0;
+  const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
+
+  function curve(k) {
+    const c = new Float32Array(1024);
+    for (let i = 0; i < c.length; i++) {
+      const x = (i / (c.length - 1)) * 2 - 1;
+      c[i] = ((1 + k) * x) / (1 + k * Math.abs(x));
+    }
+    return c;
+  }
+
+  function startRadio() {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const master = ctx.createGain();
+    master.gain.value = 0.7;
+    master.connect(ctx.destination);
+
+    // Music bus: waveshaper -> low-pass (off-station muffle) -> dropout gate.
+    bus = ctx.createGain();
+    shaper = ctx.createWaveShaper();
+    shaper.curve = curve(0);
+    lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 12000;
+    drop = ctx.createGain();
+    bus.connect(shaper).connect(lp).connect(drop).connect(master);
+
+    noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+    // Static between stations.
+    const hiss = ctx.createBufferSource();
+    hiss.buffer = noise;
+    hiss.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 2500;
+    bp.Q.value = 0.6;
+    staticGain = ctx.createGain();
+    staticGain.gain.value = 0;
+    hiss.connect(bp).connect(staticGain).connect(master);
+    hiss.start();
+
+    // Wow and flutter: one LFO feeds every note's detune.
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.7;
+    const flutter = ctx.createOscillator();
+    flutter.frequency.value = 6.5;
+    lfoGain = ctx.createGain();
+    lfoGain.gain.value = 0;
+    const flutterGain = ctx.createGain();
+    flutterGain.gain.value = 0.25;
+    lfo.connect(lfoGain);
+    flutter.connect(flutterGain).connect(lfoGain);
+    lfo.start();
+    flutter.start();
+
+    nextTime = ctx.currentTime + 0.1;
+    setInterval(tick, 25);
+  }
+
+  function note(type, n, t, dur, gain, detune = 0) {
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.value = midi(n);
+    o.detune.value = detune + drift;
+    lfoGain.connect(o.detune);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(bus);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+    o.onended = () => lfoGain.disconnect(o.detune);
+  }
+
+  function hit(t, dur, gain, type, freq) {
+    const src = ctx.createBufferSource();
+    src.buffer = noise;
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(bus);
+    src.start(t, Math.random());
+    src.stop(t + dur + 0.05);
+  }
+
+  function kick(t) {
+    const o = ctx.createOscillator();
+    o.frequency.setValueAtTime(120, t);
+    o.frequency.exponentialRampToValueAtTime(40, t + 0.15);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.5, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+    o.connect(g).connect(bus);
+    o.start(t);
+    o.stop(t + 0.3);
+  }
+
+  // One 8th-note step: 8 per bar, 4 bars per loop.
+  function playStep(t) {
+    const eighth = 30 / TEMPO_BPM;
+    const bar = Math.floor(step / 8) % 4;
+    const pos = step % 8;
+    const chord = CHORDS[bar];
+    if (pos === 0) {
+      drift = (Math.random() * 2 - 1) * DRIFT_CENTS * dNow;
+      for (const n of chord) {
+        note('sawtooth', n, t, eighth * 8, 0.035, -7);
+        note('sawtooth', n, t, eighth * 8, 0.035, 7);
+      }
+    }
+    note('triangle', BASS[bar] - 12 + (pos % 4 === 3 ? 12 : 0), t, eighth * 0.9, 0.18);
+    note('square', chord[pos % 3] + 12, t, eighth * 0.6, 0.03);
+
+    // Drums lag behind the band, more the drunker you are, and wander a little.
+    const slip = dNow * DRUM_SLIP_S * (0.7 + 0.6 * Math.random());
+    if (pos === 0 || pos === 4) kick(t + slip);
+    if (pos === 2 || pos === 6) hit(t + slip, 0.18, 0.25, 'bandpass', 1800);
+    hit(t + slip, 0.04, 0.08, 'highpass', 7000);
+
+    // Signal drops out for a moment when very drunk.
+    if (dNow > DROPOUT_FROM && Math.random() < (dNow - DROPOUT_FROM) * 1.2) {
+      drop.gain.setTargetAtTime(0.03, t, 0.01);
+      drop.gain.setTargetAtTime(1, t + 0.12 + Math.random() * 0.15, 0.02);
+    }
+    step++;
+  }
+
+  let lastCurveD = -1;
+  function tick() {
+    dNow += (dTarget - dNow) * GLIDE;
+    const t = ctx.currentTime;
+    lfoGain.gain.setTargetAtTime(WOBBLE_CENTS * dNow, t, 0.2);
+    staticGain.gain.setTargetAtTime(STATIC_GAIN * dNow * dNow + 0.004, t, 0.2);
+    const muffle = 12000 * Math.pow(1 - dNow, 2) + 700 + Math.sin(t * 0.9) * 400 * dNow;
+    lp.frequency.setTargetAtTime(muffle, t, 0.2);
+    if (Math.abs(dNow - lastCurveD) > 0.02) {
+      lastCurveD = dNow;
+      shaper.curve = curve(DRIVE * dNow);
+    }
+    while (nextTime < t + 0.12) {
+      playStep(nextTime);
+      nextTime += 30 / TEMPO_BPM;
+    }
+  }
+
+  // ---- Screen ----
+  const dial = document.getElementById('dial');
+  const mood = document.getElementById('mood');
+  setInterval(() => {
+    const f = 97.3 + (Math.random() - 0.5) * 4 * dNow;
+    dial.textContent = 'FM ' + f.toFixed(1);
+    mood.textContent = dTarget < 0.25 ? 'Sober. Crystal clear.' : dTarget < 0.5 ? 'Tipsy. A bit of hiss.'
+      : dTarget < 0.75 ? 'Drunk. Losing the station.' : 'Wasted. Is that even music?';
+  }, 300);
+
+  document.getElementById('power').onclick = (e) => {
+    // Silk only allows audio after a tap.
+    if (!ctx) startRadio();
+    else if (ctx.state === 'running') void ctx.suspend();
+    else void ctx.resume();
+    setTimeout(() => {
+      const playing = ctx.state === 'running';
+      e.target.textContent = playing ? '❚❚ Radio on' : '▶ Turn radio on';
+      e.target.classList.toggle('on', playing);
+    }, 100);
+  };
+
+  listen((msg) => {
+    if (msg.type === 'drunk' && typeof msg.d === 'number') {
+      dTarget = Math.min(1, Math.max(0, msg.d));
+      log(`drunk d=${dTarget}`);
+    } else if (msg.type === 'pong' && pending.has(msg.id)) {
+      // Round trip / 2 = one-way delay, from the Show's own clock only.
+      const oneWay = (performance.now() - pending.get(msg.id)) / 2;
+      pending.delete(msg.id);
+      results.push(oneWay);
+      log(`pong ${msg.id}: one-way ≈ ${oneWay.toFixed(0)} ms`);
+    }
+  });
+
+  document.querySelectorAll('[data-scenery]').forEach((b) =>
+    b.addEventListener('click', () => {
+      send({ type: 'choice', scenery: b.dataset.scenery, sentAt: Date.now() });
+      document.querySelectorAll('[data-scenery]').forEach((x) => x.classList.toggle('on', x === b));
+      log('sent ' + b.dataset.scenery);
+    }));
+
+  document.getElementById('ping1').onclick = () => ping();
+  document.getElementById('ping20').onclick = burst;
+  setStatus('Connecting…', false);
+</script>
+</body>
+</html>

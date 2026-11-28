@@ -26,6 +26,32 @@ const C = {
   black: 0x040605,
 };
 
+/** Driving environments the Echo Show (or the V key) can pick. Forest is the original look. */
+export const SCENERIES = ['forest', 'snow', 'mountain', 'desert', 'city'] as const;
+export type Scenery = (typeof SCENERIES)[number];
+
+interface Precip { color: number; opacity: number; dx: number; dy: number; vx: number; vy: number; perKmh: number }
+const RAIN: Precip = { color: 0xb7ccd2, opacity: 0.22, dx: -0.03, dy: -0.22, vx: 0, vy: 0.32, perKmh: 1 / 900 };
+const SNOW: Precip = { color: 0xf2f6ff, opacity: 0.8, dx: 0.015, dy: -0.05, vx: 0.008, vy: 0.05, perKmh: 1 / 3000 };
+const DUST: Precip = { color: 0xc8955a, opacity: 0.3, dx: 0.35, dy: -0.02, vx: 0.14, vy: 0.004, perKmh: 1 / 2500 };
+
+interface Look {
+  fog: number; ground: number; road: number; tree: number; lamp: number;
+  gap: number; // chance a roadside slot is left empty
+  roadside: 'pine' | 'shrub' | 'building';
+  precip: Precip;
+  peaks: boolean;
+  fogMul: number;
+}
+const LOOKS: Record<Scenery, Look> = {
+  forest: { fog: C.fog, ground: C.ground, road: C.road, tree: C.tree, lamp: C.sodium, gap: 0.35, roadside: 'pine', precip: RAIN, peaks: false, fogMul: 1 },
+  snow: { fog: 0x5d6a73, ground: 0xdde6ec, road: 0x33393d, tree: 0x2f4a42, lamp: C.sodium, gap: 0.4, roadside: 'pine', precip: SNOW, peaks: false, fogMul: 1 },
+  mountain: { fog: 0x262b34, ground: 0x2a2c2a, road: C.road, tree: 0x18241e, lamp: C.sodium, gap: 0.75, roadside: 'pine', precip: RAIN, peaks: true, fogMul: 0.8 },
+  desert: { fog: 0x4a3420, ground: 0x6b5232, road: 0x3a3530, tree: 0x3e4a26, lamp: C.sodium, gap: 0.8, roadside: 'shrub', precip: DUST, peaks: false, fogMul: 0.9 },
+  city: { fog: 0x140a22, ground: 0x0c0a14, road: 0x1a1824, tree: 0x161226, lamp: 0x22e6ff, gap: 0.25, roadside: 'building', precip: RAIN, peaks: false, fogMul: 0.6 },
+};
+const NEON = [0xff2bd6, 0x22e6ff, 0xffd02b];
+
 const SAMPLE_M = 2;
 
 /** Road centreline: position and heading every 2 m, integrated from chunk curvature. */
@@ -136,6 +162,9 @@ export class World {
   // Camera inertia state (see CONFIG.camera). Reset by setRoute so a new run starts level.
   // Ground that follows the car, so the world has no edge however far Endless goes.
   private ground: THREE.Mesh | null = null;
+  private look: Look = LOOKS.forest;
+  // Mountain range on the horizon: unfogged silhouettes that follow the car like the ground.
+  private peaks = new THREE.Group();
   // Head-on crash cinematic, and the cockpit meshes it hides while it plays.
   private crash = new CrashScene();
   private homecoming = new Homecoming();
@@ -180,13 +209,30 @@ export class World {
     this.buildCockpit();
     this.cockpitParts = this.camera.children.filter((c) => c !== this.rain);
     this.scene.add(this.crash.group, this.homecoming.group);
+
+    const pr = makeRng(11);
+    const rock = new THREE.MeshBasicMaterial({ color: 0x15181e, fog: false });
+    const cap = new THREE.MeshBasicMaterial({ color: 0x4a515e, fog: false });
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + pr() * 0.3;
+      const dist = 200 + pr() * 140;
+      const h = 60 + pr() * 90;
+      const w = 70 + pr() * 60;
+      const peak = new THREE.Mesh(new THREE.ConeGeometry(w, h, 5), rock);
+      peak.position.set(Math.sin(a) * dist, h / 2 - 2, Math.cos(a) * dist);
+      const top = new THREE.Mesh(new THREE.ConeGeometry(w * 0.25, h * 0.25, 5), cap);
+      top.position.y = h * 0.38;
+      peak.add(top);
+      this.peaks.add(peak);
+    }
+    this.peaks.visible = false;
+    this.scene.add(this.peaks);
   }
 
-  private spawnDrop(i: number, y: number, r: () => number = Math.random): void {
-    const x = (r() - 0.5) * 14;
+  private spawnDrop(i: number, y: number, r: () => number = Math.random, x = (r() - 0.5) * 14): void {
     const z = -2.5 - r() * 12;
-    const p = this.rainPos;
-    p.set([x, y, z, x - 0.03, y - 0.22, z], i * 6);
+    const { dx, dy } = this.look.precip;
+    this.rainPos.set([x, y, z, x + dx, y + dy, z], i * 6);
   }
 
   private buildCockpit(): void {
@@ -252,7 +298,7 @@ export class World {
     }
   }
 
-  setRoute(route: Route, showHome = true): void {
+  setRoute(route: Route, showHome = true, scenery: Scenery = 'forest'): void {
     for (const c of [...this.worldGroup.children]) {
       this.worldGroup.remove(c);
       c.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
@@ -265,44 +311,66 @@ export class World {
     const end = L.end - 2;
     const hw = CONFIG.roadHalfWidth;
     const r = makeRng(route.seed + 99);
+    const look = (this.look = LOOKS[scenery]);
+    const rainM = this.rain.material as THREE.LineBasicMaterial;
+    rainM.color.setHex(look.precip.color);
+    rainM.opacity = look.precip.opacity;
+    for (let i = 0; i < this.rainPos.length / 6; i++) this.spawnDrop(i, Math.random() * 8 - 4);
+    for (const l of this.lampLights) l.color.setHex(look.lamp);
+    this.peaks.visible = look.peaks;
 
     // 1200 m across is well past the camera's far plane (400 m); render() keeps it centred on the car.
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), lambert(C.ground));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), lambert(look.ground));
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.02;
     this.worldGroup.add(ground);
     this.ground = ground;
-    this.worldGroup.add(new THREE.Mesh(ribbon(L, -80, end, -hw - 0.4, hw + 0.4, 0, 4), lambert(C.road)));
+    this.worldGroup.add(new THREE.Mesh(ribbon(L, -80, end, -hw - 0.4, hw + 0.4, 0, 4), lambert(look.road)));
     this.worldGroup.add(new THREE.Mesh(ribbon(L, -80, end, -0.07, 0.07, 0.01, 1, 3, 4), basic(C.line)));
     this.worldGroup.add(new THREE.Mesh(ribbon(L, -80, end, -hw, -hw + 0.12, 0.01, 4), basic(C.edge)));
     this.worldGroup.add(new THREE.Mesh(ribbon(L, -80, end, hw - 0.12, hw, 0.01, 4), basic(C.edge)));
 
-    // Pine forest: instanced cones on both sides.
+    // Roadside: instanced pines / shrubs / tower blocks on both sides (city blocks get neon bands).
     const trees: THREE.Matrix4[] = [];
-    for (let s = -60; s < end; s += 4) {
+    const bands: THREE.Matrix4[] = [];
+    const city = look.roadside === 'building';
+    const at = (x: number, y: number, z: number, yaw: number, sx: number, sy: number) =>
+      new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), new THREE.Vector3(sx, sy, sx));
+    for (let s = -60; s < end; s += city ? 10 : 4) {
       for (const side of [-1, 1]) {
-        if (r() < 0.35) continue;
+        if (r() < look.gap) continue;
+        if (city) {
+          const w = 4 + r() * 5;
+          const p = L.at(s, side * (hw + 4 + w / 2 + r() * 14));
+          const hgt = 8 + r() * 26;
+          trees.push(at(p.x, hgt / 2, p.z, p.h, w, hgt));
+          for (let b = 0; b < 2; b++) bands.push(at(p.x, hgt * (0.3 + 0.65 * r()), p.z, p.h, w * 1.04, 0.35));
+          continue;
+        }
         const off = side * (hw + 3 + r() * 22);
         const p = L.at(s, off);
-        const hgt = 6 + r() * 9;
-        const m = new THREE.Matrix4().compose(
-          new THREE.Vector3(p.x, hgt / 2, p.z),
-          new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 6, 0)),
-          new THREE.Vector3(hgt * 0.28, hgt, hgt * 0.28),
-        );
-        trees.push(m);
+        const hgt = look.roadside === 'shrub' ? 0.6 + r() * 1.4 : 6 + r() * 9;
+        trees.push(at(p.x, hgt / 2, p.z, r() * 6, hgt * (look.roadside === 'shrub' ? 0.9 : 0.28), hgt));
       }
     }
-    const cone = new THREE.ConeGeometry(1, 1, 6);
-    const inst = new THREE.InstancedMesh(cone, lambert(C.tree), trees.length);
+    const inst = new THREE.InstancedMesh(city ? new THREE.BoxGeometry(1, 1, 1) : new THREE.ConeGeometry(1, 1, 6), lambert(look.tree), trees.length);
     trees.forEach((m, i) => inst.setMatrixAt(i, m));
     this.worldGroup.add(inst);
+    if (bands.length) {
+      const neon = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), bands.length);
+      const c = new THREE.Color();
+      bands.forEach((m, i) => {
+        neon.setMatrixAt(i, m);
+        neon.setColorAt(i, c.setHex(NEON[i % NEON.length]));
+      });
+      this.worldGroup.add(neon);
+    }
 
     // Sodium streetlamps every 80 m on the left, with a pool of light.
     this.lampPositions = [];
     const poleM = basic(0x0a0f0d);
-    const headM = basic(C.sodium);
-    const poolM = basic(C.sodium, 0.12);
+    const headM = basic(look.lamp);
+    const poolM = basic(look.lamp, 0.12);
     for (let s = 40; s < end; s += 80) {
       const p = L.at(s, -hw - 1.2);
       const lamp = new THREE.Group();
@@ -545,17 +613,18 @@ export class World {
     });
 
     // Storm: fog, rain and lightning follow d.
-    this.fog.density = 0.014 + 0.035 * fx.storm;
+    this.fog.density = (0.014 + 0.035 * fx.storm) * this.look.fogMul;
     this.updateRain(fx.storm, car.speed);
     this.updateLightning(now, d);
     const flash = now < this.fx.flashUntil;
     this.hemi.intensity = flash ? 4 : 1.1;
     // Sky and fog change together, so the horizon never shows a seam, even in a flash.
-    const skyHex = flash ? 0x6a7f86 : C.fog;
+    const skyHex = flash ? 0x6a7f86 : this.look.fog;
     (this.scene.background as THREE.Color).setHex(skyHex);
     this.fog.color.setHex(skyHex);
 
     if (onSet) this.fog.density = 0.02; // the set is small: keep the storm, lose the thick fog
+    this.peaks.position.set(this.rig.position.x, 0, this.rig.position.z);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -629,13 +698,17 @@ export class World {
   private updateRain(storm: number, speedKmh: number): void {
     const count = Math.floor((this.rainPos.length / 6) * storm);
     this.rain.geometry.setDrawRange(0, count * 2);
-    const fall = 0.32 + speedKmh / 900;
+    const pr = this.look.precip;
+    const fall = pr.vy + speedKmh * pr.perKmh;
     const p = this.rainPos;
     for (let i = 0; i < count; i++) {
       const o = i * 6;
+      p[o] += pr.vx;
+      p[o + 3] += pr.vx;
       p[o + 1] -= fall;
       p[o + 4] -= fall;
       if (p[o + 1] < -4) this.spawnDrop(i, 4);
+      else if (p[o] > 7) this.spawnDrop(i, p[o + 1], Math.random, -7); // dust blows off one side, back in the other
     }
     this.rain.geometry.attributes.position.needsUpdate = true;
   }
