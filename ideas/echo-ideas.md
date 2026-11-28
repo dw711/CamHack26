@@ -512,7 +512,7 @@ Prompt rules:
 - Skills have no access to the Show's camera, so you lose the face channel.
 - All the sensing has to happen on the laptop anyway.
 
-The only plausible role is a game host for Poker Face, which adds Wi-Fi, locale and timeout risk for decoration. If an Echo prize is the goal, use Alibi.
+The only plausible role is a game host for Poker Face, which adds Wi-Fi, locale and timeout risk for decoration. If the Echo must be used, use Alibi.
 
 ---
 
@@ -535,11 +535,11 @@ The only plausible role is a game host for Poker Face, which adds Wi-Fi, locale 
 **Where it loses:**
 - Emotion AI is a crowded category.
 - It attracts ethics questions.
-- It gets no Echo or sponsor fit.
+- It doesn't use the Echo.
 - Alibi's theme reading is more literal and original. Alibi does need airtight story writing, though.
 
 **Recommendation:**
-- If the team is committed to the Echo track or prize, keep **Alibi #1**.
+- If the team is committed to using the Echo, keep **Alibi #1**.
 - If the Echo is optional and someone is comfortable with MediaPipe and Web Audio, **Subtext is a co-favourite**.
 - Don't merge the two ideas.
 
