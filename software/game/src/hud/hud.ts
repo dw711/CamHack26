@@ -7,6 +7,7 @@ import { bac, drunkenness, inputDelayMs } from '../sim/drunk';
 import type { GameState, Obstacle, RatingEvent, Role } from '../sim/state';
 import { REPAIR_KEYS } from '../sim/repair';
 import { multiplier } from '../sim/sync';
+import { Speedo } from './speedo';
 import type { RenderFx } from '../render/scene';
 
 const ROLES: { role: Role; label: string; caps: () => string }[] = [
@@ -54,6 +55,7 @@ export class Hud {
   private debug: HTMLPreElement;
   private repair: HTMLDivElement;
   private repairHtml = '';
+  private speedo: Speedo;
   showDebug = false;
 
   constructor(stage: HTMLElement) {
@@ -97,6 +99,7 @@ export class Hud {
       this.boxes.set(role, box);
     }
     this.gearInfo = el('div', 'gear-info', this.root);
+    this.speedo = new Speedo(this.root);
     this.pops = el('div', 'pops', this.root);
     this.debug = el('pre', 'debug', this.root);
     this.repair = el('div', 'tutorial repair', this.root);
@@ -147,8 +150,9 @@ export class Hud {
       this.gearInfo,
       advice
         ? `${advice.dir === 'down' ? '▼ SHIFT DOWN' : '▲ SHIFT UP'} TO ${ord(advice.target)}: ${s.raw.clutch ? '' : `HOLD ${keyLabel('clutch')}, `}TAP ${keyLabel(advice.dir === 'down' ? 'shiftDown' : 'shiftUp')}${advice.taps > 1 ? ` ×${advice.taps}` : ''}`
-        : `GEAR ${car.gear}  ·  ${Math.round(car.speed)} KM/H`,
+        : '', // speed and gear are on the speedometer
     );
+    this.speedo.update(s);
     if (advice) wanted = [...wanted, 'clutch', 'stick'];
     set(this.hint, this.prompt(s));
 

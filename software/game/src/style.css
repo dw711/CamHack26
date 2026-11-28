@@ -159,3 +159,26 @@ kbd { display: inline-block; min-width: 34px; padding: 1px 8px; margin: 0 2px; f
 .cal-state { font-size: 30px; color: #8fa59b; }
 .cal-cell.ok .cal-state { color: var(--health); }
 .cal-cell.held .cal-state { color: var(--sync); }
+
+/* Big HUD speedometer, bottom right (hud/speedo.ts). */
+.speedo { position: absolute; right: 26px; top: 478px; width: 230px; height: 230px; background: radial-gradient(circle, rgba(4, 10, 9, 0.85) 62%, rgba(4, 10, 9, 0) 72%); border-radius: 50%; }
+.speedo svg { position: absolute; inset: 5px; width: 220px; height: 220px; overflow: visible; }
+.sp-track { fill: none; stroke: #1c2a25; stroke-width: 12; stroke-linecap: round; }
+.sp-band { fill: none; stroke: var(--sync); stroke-width: 12; opacity: 0.55; }
+.sp-shift { fill: none; stroke: var(--sodium); stroke-width: 12; }
+.sp-tick { stroke: #6f837a; stroke-width: 2; }
+.sp-tick.major { stroke: #d6dfd9; stroke-width: 3; }
+.sp-num { fill: #8fa59b; font-family: VT323, monospace; font-size: 18px; text-anchor: middle; }
+.sp-needle { stroke: #e8f4ff; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(232, 244, 255, 0.7)); }
+.sp-hub { fill: #e8f4ff; }
+.sp-read { position: absolute; left: 0; right: 0; top: 118px; text-align: center; line-height: 1; }
+.sp-digits { font-size: 58px; color: #e8f4ff; text-shadow: 0 0 10px rgba(95, 224, 208, 0.6); }
+.sp-unit { font-size: 18px; color: #8fa59b; letter-spacing: 2px; }
+.sp-gear { margin-top: 4px; font-size: 26px; color: var(--sync); }
+/* Top of the band with gears to go: the shift zone pulses. */
+.speedo.shift .sp-shift { animation: blink 0.5s steps(2) infinite; }
+.speedo.shift .sp-gear { color: var(--sodium); }
+/* Below the band: the engine is labouring, so the band goes red. */
+.speedo.lug .sp-band { stroke: var(--miss); opacity: 0.8; }
+.speedo.lug .sp-gear { color: var(--miss); }
+.speedo.stalled .sp-digits, .speedo.stalled .sp-gear { color: var(--miss); }
