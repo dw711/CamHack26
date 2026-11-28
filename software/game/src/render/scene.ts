@@ -10,7 +10,6 @@ export const RENDER_W = 320;
 export const RENDER_H = 180;
 
 const C = {
-  night: 0x0c1210,
   fog: 0x1c2a25,
   ground: 0x111a16,
   road: 0x2a302d,
@@ -133,6 +132,8 @@ export class World {
   private nextFlash = 4000;
   private thunderAt: number | null = null;
   // Camera inertia state (see CONFIG.camera). Reset by setRoute so a new run starts level.
+  // Ground that follows the car, so the world has no edge however far Endless goes.
+  private ground: THREE.Mesh | null = null;
   private inertia = { ready: false, last: 0, yaw: 0, roll: 0, pitch: 0, prevYaw: 0, prevSpeed: 0 };
   readonly fx: RenderFx = { flashUntil: 0, thunderIn: null, thunderAt: null };
 
@@ -141,7 +142,9 @@ export class World {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(RENDER_W, RENDER_H, false);
-    this.scene.background = new THREE.Color(C.night);
+    // Sky and fog share one colour, so distant road and trees fade into the sky
+    // instead of showing up as lighter shapes against a darker sky.
+    this.scene.background = new THREE.Color(C.fog);
     this.scene.fog = this.fog;
     this.scene.add(this.hemi, this.worldGroup, this.rig);
     this.rig.add(this.camera);
@@ -254,10 +257,12 @@ export class World {
     const hw = CONFIG.roadHalfWidth;
     const r = makeRng(route.seed + 99);
 
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), lambert(C.ground));
+    // 1200 m across is well past the camera's far plane (400 m); render() keeps it centred on the car.
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), lambert(C.ground));
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.02;
     this.worldGroup.add(ground);
+    this.ground = ground;
     this.worldGroup.add(new THREE.Mesh(ribbon(L, -80, end, -hw - 0.4, hw + 0.4, 0, 4), lambert(C.road)));
     this.worldGroup.add(new THREE.Mesh(ribbon(L, -80, end, -0.07, 0.07, 0.01, 1, 3, 4), basic(C.line)));
     this.worldGroup.add(new THREE.Mesh(ribbon(L, -80, end, -hw, -hw + 0.12, 0.01, 4), basic(C.edge)));
@@ -415,6 +420,7 @@ export class World {
     // Driver sits on the right of the car (UK right-hand drive).
     const p = L.at(car.z, car.x + 0.35);
     this.rig.position.set(p.x, 0, p.z);
+    this.ground?.position.set(p.x, -0.02, p.z);
     const lean = this.updateInertia(p.h - car.heading, car.speed, now);
     this.rig.rotation.y = lean.yaw;
 
@@ -491,8 +497,10 @@ export class World {
     this.updateLightning(now, d);
     const flash = now < this.fx.flashUntil;
     this.hemi.intensity = flash ? 4 : 1.1;
-    (this.scene.background as THREE.Color).setHex(flash ? 0x5a6a70 : C.night);
-    this.fog.color.setHex(flash ? 0x6a7f86 : C.fog);
+    // Sky and fog change together, so the horizon never shows a seam, even in a flash.
+    const skyHex = flash ? 0x6a7f86 : C.fog;
+    (this.scene.background as THREE.Color).setHex(skyHex);
+    this.fog.color.setHex(skyHex);
 
     this.renderer.render(this.scene, this.camera);
   }
