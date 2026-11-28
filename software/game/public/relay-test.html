@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay test: Echo Show ↔ laptop</title>
+<!--
+  Tests whether the Echo Show (in its Silk browser) can send choices to the
+  laptop through ntfy.sh, and how long that takes.
+
+  Open this page on both devices and pick a role on each:
+    - "Echo Show": big choice buttons, plus ping tests that measure the delay.
+    - "Laptop":    a live log of what arrives, and it answers every ping with a pong.
+
+  Plain JS on purpose: Vite copies files in public/ as they are, so this page
+  is not bundled and does not touch the game.
+-->
+<style>
+  body { font-family: system-ui, sans-serif; background: #0b1020; color: #e6f1ff; margin: 0; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  button { font-size: 22px; padding: 18px 26px; margin: 6px; border-radius: 12px; border: 0;
+           background: #1e3a5f; color: #e6f1ff; }
+  button:active { background: #2f5d8f; }
+  #status { margin: 8px 0; font-weight: 600; }
+  .ok { color: #5eead4; } .bad { color: #f87171; }
+  #log { font-family: ui-monospace, monospace; font-size: 14px; white-space: pre-wrap;
+         background: #050814; padding: 10px; border-radius: 8px; max-height: 50vh; overflow-y: auto; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<h1>Relay test</h1>
+<div id="status">Not connected</div>
+
+<div id="pick">
+  <button data-role="show">I'm the Echo Show</button>
+  <button data-role="laptop">I'm the laptop</button>
+</div>
+
+<div id="show-ui" class="hidden">
+  <div>
+    <button data-scenery="snow">Snow</button>
+    <button data-scenery="desert">Desert</button>
+    <button data-scenery="city">City</button>
+  </div>
+  <div>
+    <button id="ping1">Ping once</button>
+    <button id="ping20">Ping ×20</button>
+  </div>
+</div>
+
+<div id="log"></div>
+
+<script>
+  // ntfy topic both devices share. Anyone who knows it can send to it, so
+  // change the random tail before the demo. Override with ?topic=... in the URL.
+  const TOPIC = new URLSearchParams(location.search).get('topic') || 'camhack-driving-k7q2m9x4p1';
+
+  // How long the Show waits for a pong before counting a ping as lost (ms).
+  // Raise it if the hotspot is slow; it only affects the "lost" count.
+  const PING_TIMEOUT_MS = 5000;
+
+  // Gap between pings in the ×20 burst (ms). Shorter = harsher test.
+  const BURST_GAP_MS = 300;
+
+  const NTFY = 'https://ntfy.sh/' + encodeURIComponent(TOPIC);
+  const statusEl = document.getElementById('status');
+  const logEl = document.getElementById('log');
+  let role = null;
+
+  // Pings waiting for their pong: id -> performance.now() when sent.
+  const pending = new Map();
+  const results = []; // one-way delays (ms) of answered pings
+
+  function log(text) {
+    const t = new Date().toLocaleTimeString();
+    logEl.textContent = `[${t}] ${text}\n` + logEl.textContent;
+  }
+
+  function setStatus(text, ok) {
+    statusEl.textContent = text;
+    statusEl.className = ok ? 'ok' : 'bad';
+  }
+
+  // Send one small JSON object to the topic. ntfy wraps it as a string in the
+  // "message" field, which is why the receiver parses it a second time.
+  async function send(obj) {
+    try {
+      await fetch(NTFY, { method: 'POST', body: JSON.stringify(obj) });
+    } catch (err) {
+      log('send failed: ' + err);
+    }
+  }
+
+  // Listen to the topic with EventSource (Server-Sent Events). It reconnects by
+  // itself after a dropout. Keepalives and "open" are ignored; only real
+  // messages are passed on.
+  function listen(onMessage) {
+    const es = new EventSource(NTFY + '/sse');
+    es.onopen = () => setStatus(`Connected to ${TOPIC} as ${role}`, true);
+    es.onerror = () => setStatus('Connection lost, retrying…', false);
+    es.onmessage = (e) => {
+      const outer = JSON.parse(e.data);
+      if (outer.event !== 'message') return;
+      let inner;
+      try { inner = JSON.parse(outer.message); } catch { return; } // not ours
+      onMessage(inner);
+    };
+  }
+
+  // ---- Laptop: show choices, answer pings ----
+  function startLaptop() {
+    listen((msg) => {
+      if (msg.type === 'choice') {
+        const age = Date.now() - msg.sentAt; // rough: the two clocks differ
+        log(`CHOICE scenery=${msg.scenery} (clock-difference age ≈ ${age} ms)`);
+        document.body.style.background = { snow: '#334155', desert: '#5b3a1a', city: '#1e1b4b' }[msg.scenery] || '#0b1020';
+      } else if (msg.type === 'ping') {
+        send({ type: 'pong', id: msg.id });
+        log(`ping ${msg.id} → pong sent`);
+      }
+    });
+  }
+
+  // ---- Show: send choices and pings, time the pongs ----
+  function startShow() {
+    document.getElementById('show-ui').classList.remove('hidden');
+    listen((msg) => {
+      if (msg.type !== 'pong' || !pending.has(msg.id)) return;
+      // Round trip / 2 = one-way delay. Uses only the Show's own clock, so the
+      // two devices' clocks don't need to agree.
+      const oneWay = (performance.now() - pending.get(msg.id)) / 2;
+      pending.delete(msg.id);
+      results.push(oneWay);
+      log(`pong ${msg.id}: one-way ≈ ${oneWay.toFixed(0)} ms`);
+    });
+
+    document.querySelectorAll('[data-scenery]').forEach((b) =>
+      b.addEventListener('click', () => {
+        send({ type: 'choice', scenery: b.dataset.scenery, sentAt: Date.now() });
+        log('sent ' + b.dataset.scenery);
+      }));
+
+    document.getElementById('ping1').onclick = () => ping();
+    document.getElementById('ping20').onclick = burst;
+  }
+
+  function ping() {
+    const id = Math.random().toString(36).slice(2, 8);
+    pending.set(id, performance.now());
+    send({ type: 'ping', id });
+    return id;
+  }
+
+  // 20 pings in a row, then a summary: average, worst, and how many were lost.
+  async function burst() {
+    results.length = 0;
+    const ids = [];
+    for (let i = 0; i < 20; i++) {
+      ids.push(ping());
+      await new Promise((r) => setTimeout(r, BURST_GAP_MS));
+    }
+    await new Promise((r) => setTimeout(r, PING_TIMEOUT_MS));
+    const lost = ids.filter((id) => pending.has(id)).length;
+    ids.forEach((id) => pending.delete(id));
+    const avg = results.reduce((a, b) => a + b, 0) / (results.length || 1);
+    const max = Math.max(0, ...results);
+    log(`BURST: ${results.length}/20 answered, lost ${lost}, avg ${avg.toFixed(0)} ms, worst ${max.toFixed(0)} ms`);
+  }
+
+  document.querySelectorAll('[data-role]').forEach((b) =>
+    b.addEventListener('click', () => {
+      role = b.dataset.role;
+      document.getElementById('pick').classList.add('hidden');
+      setStatus('Connecting…', false);
+      role === 'show' ? startShow() : startLaptop();
+    }));
+</script>
+</body>
+</html>
