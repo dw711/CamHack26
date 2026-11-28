@@ -274,6 +274,8 @@ The sim runs on a fixed 60 Hz tick and exposes a plain state object; render and 
 - Game → Show: `{type:'drunk', d}`. d is rounded to 0.1, sent only when it changes, at most once a second (`CONFIG.echo`), and 0 when not playing.
 - The radio is a generated WebAudio loop (no files). As d rises it gets pitch wobble and drift, a harder waveshaper, a muffled and drifting low-pass, static (≈0.4·d²), drums slipping up to 120 ms behind the band, and dropouts above d = 0.7. Its constants are at the top of `radio.html`.
 - Scenery is render-only (`render/scene.ts` `LOOKS`). The sim doesn't change.
+- Obstacles look different per scenery, with the same sizes, damage and physics (`makeObstacle`, `HAZARD_NAME`). Snow: pothole → BLACK ICE, fallen tree → SNOWDRIFT, cars with snowy roofs. Mountain: tree → ROCKFALL. Desert: tree → SAND DRIFT, dusty cars. Neon city: pothole → OPEN MANHOLE, tree → BARRIER, cars with neon underglow. The HUD warning and the end screen use the scenery's names; the sim keeps recording the forest names.
+- `radio.html` looks like a retro car stereo: power knob, amber LCD that wobbles and scrambles with d, tuning needle, 5 scenery presets, ping/log behind SERVICE.
 - Unverified: ntfy.sh free-tier message cap, and how well Silk handles WebAudio and EventSource on the Show 8.
 
 ### Tuning constants

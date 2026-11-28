@@ -14,48 +14,205 @@
   Music is generated with WebAudio (spec: no audio files). Plain JS on purpose:
   Vite copies public/ as is, so this page is not bundled and does not touch the game.
 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-  body { font-family: system-ui, sans-serif; background: #0b1020; color: #e6f1ff; margin: 0; padding: 16px; }
-  h1 { font-size: 20px; margin: 0 0 8px; }
-  button { font-size: 22px; padding: 18px 26px; margin: 6px; border-radius: 12px; border: 0;
-           background: #1e3a5f; color: #e6f1ff; }
-  button:active { background: #2f5d8f; }
-  button.on { background: #0f766e; }
-  #power { font-size: 30px; padding: 24px 40px; background: #7c2d12; }
-  #power.on { background: #0f766e; }
-  #status { margin: 8px 0; font-weight: 600; }
+  :root {
+    --night: #07080b;
+    --bezel-hi: #34373d; --bezel-lo: #141519; --bezel-edge: #050506;
+    --lcd-bg: #1a0f02; --lcd-off: #3a2508; --amber: #ffb020; --amber-dim: #6b4510; --amber-glow: #ff9a0080;
+    --needle: #ff3b2f; --led-ok: #3dff7a; --led-bad: #ff3b2f;
+    --btn-hi: #2b2d33; --btn-lo: #16171b; --text: #c9ccd3; --muted: #7d828c;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: radial-gradient(ellipse at 50% 30%, #1b1d23 0%, var(--night) 70%);
+    color: var(--text); font-family: Inter, system-ui, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 16px; overflow-x: hidden;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  /* ---- Head unit ---- */
+  .unit {
+    position: relative; width: min(1180px, 100%);
+    padding: clamp(16px, 2.4vw, 30px) clamp(16px, 3vw, 40px);
+    border-radius: 22px;
+    background: linear-gradient(180deg, var(--bezel-hi) 0%, #24262b 45%, var(--bezel-lo) 100%);
+    box-shadow: 0 0 0 3px var(--bezel-edge), 0 30px 60px #000c, inset 0 1px 0 #ffffff22, inset 0 -2px 6px #0008;
+  }
+  .unit::before { /* brushed-plastic grain */
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .5;
+    background: repeating-linear-gradient(90deg, #ffffff05 0 1px, transparent 1px 3px);
+  }
+  .screw { position: absolute; width: 12px; height: 12px; border-radius: 50%;
+           background: radial-gradient(circle at 35% 35%, #6a6e76, #1c1d21 70%); box-shadow: inset 0 0 0 1px #000a; }
+  .screw::after { content: ''; position: absolute; left: 2px; right: 2px; top: 5px; height: 2px; background: #0009; transform: rotate(35deg); }
+  .s1 { top: 10px; left: 10px; } .s2 { top: 10px; right: 10px; } .s3 { bottom: 10px; left: 10px; } .s4 { bottom: 10px; right: 10px; }
+
+  .top { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .badge { font-weight: 800; letter-spacing: .32em; font-size: 13px; color: #d9dce2;
+           padding: 4px 10px; border: 1px solid #ffffff30; border-radius: 4px; background: #0003; }
+  .badge em { font-style: normal; color: var(--amber); }
+  .spacer { flex: 1; }
+  .link { display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .2em; color: var(--muted); }
+  .led { width: 10px; height: 10px; border-radius: 50%; background: var(--led-bad); box-shadow: 0 0 8px var(--led-bad); }
+  .led.ok { background: var(--led-ok); box-shadow: 0 0 10px var(--led-ok); }
+
+  .main { display: flex; align-items: stretch; gap: clamp(14px, 2.4vw, 32px); }
+
+  /* ---- Power knob ---- */
+  .knob-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  #power {
+    position: relative; width: clamp(96px, 13vw, 150px); aspect-ratio: 1; border-radius: 50%; border: 0; padding: 0;
+    background: repeating-conic-gradient(#3a3d44 0 6deg, #25272c 6deg 12deg);
+    box-shadow: 0 0 0 6px #0b0c0e, 0 0 0 8px #3a3d44, 0 10px 20px #000a, inset 0 2px 4px #fff2;
+    transition: box-shadow .3s;
+  }
+  #power::before { /* cap */
+    content: ''; position: absolute; inset: 18%; border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #4b4f57, #1b1c20 75%); box-shadow: inset 0 1px 2px #fff3, 0 2px 4px #000a;
+  }
+  #power .tick { position: absolute; left: 50%; top: 22%; width: 4px; height: 18%; margin-left: -2px; border-radius: 2px;
+                 background: var(--muted); transform-origin: 50% 155%; transition: transform .4s, background .3s; }
+  #power.on { box-shadow: 0 0 0 6px #0b0c0e, 0 0 0 8px var(--amber), 0 0 26px var(--amber-glow), 0 10px 20px #000a, inset 0 2px 4px #fff2; }
+  #power.on .tick { background: var(--amber); box-shadow: 0 0 8px var(--amber); transform: rotate(120deg); }
+  .knob-label { font-size: 11px; letter-spacing: .28em; color: var(--muted); }
+
+  /* ---- LCD ---- */
+  .lcd {
+    flex: 1; min-width: 0; position: relative; overflow: hidden;
+    border-radius: 10px; padding: clamp(10px, 1.6vw, 18px) clamp(14px, 2vw, 24px);
+    background: radial-gradient(ellipse at 50% 40%, #2a1804, var(--lcd-bg) 80%);
+    box-shadow: inset 0 0 0 2px #000, inset 0 6px 18px #000c, 0 1px 0 #ffffff1a;
+    font-family: VT323, ui-monospace, monospace; color: var(--amber); text-shadow: 0 0 6px var(--amber-glow);
+    transition: opacity .4s;
+  }
+  .lcd::after { /* scanlines */
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, #0000 0 2px, #0004 2px 3px);
+  }
+  .lcd.off { opacity: .45; }
+  .lcd-in { will-change: transform, filter; }
+  .ind { display: flex; align-items: center; gap: 16px; font-size: clamp(16px, 2vw, 24px); }
+  .ind .dim { color: var(--amber-dim); text-shadow: none; }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 18px; }
+  .bars i { width: 6px; background: var(--amber-dim); }
+  .bars i.on { background: var(--amber); box-shadow: 0 0 4px var(--amber-glow); }
+  .bars i:nth-child(1) { height: 20%; } .bars i:nth-child(2) { height: 40%; } .bars i:nth-child(3) { height: 60%; }
+  .bars i:nth-child(4) { height: 80%; } .bars i:nth-child(5) { height: 100%; }
+  .freq-row { position: relative; display: flex; align-items: baseline; gap: 14px; line-height: .9; margin: 4px 0; }
+  .band { font-size: clamp(26px, 3.4vw, 42px); }
+  .freq { position: relative; font-size: clamp(76px, 12vw, 150px); white-space: pre; }
+  .freq .ghost { position: absolute; left: 0; top: 0; color: var(--lcd-off); text-shadow: none; }
+  .freq .val { position: relative; }
+  .mhz { font-size: clamp(22px, 2.6vw, 32px); }
+  #rds { font-size: clamp(24px, 3.2vw, 40px); white-space: pre; overflow: hidden; letter-spacing: .06em; }
+  #mood { font-size: clamp(18px, 2.2vw, 26px); color: #ffcf73; opacity: .85; }
+
+  /* ---- Tuning dial ---- */
+  .dial { position: relative; height: 42px; margin: 16px 0 6px; border-radius: 6px;
+          background: linear-gradient(#0c0d10, #17181c); box-shadow: inset 0 2px 6px #000c, 0 1px 0 #ffffff14; overflow: hidden; }
+  .scale { position: absolute; inset: 0 14px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .scale span { position: relative; font-family: VT323, monospace; font-size: 14px; color: #9aa0aa; width: 0; display: flex; justify-content: center; padding-bottom: 2px; }
+  .scale span::before { content: ''; position: absolute; bottom: 18px; width: 2px; height: 14px; background: #9aa0aa; }
+  .minor { position: absolute; left: 14px; right: 14px; top: 6px; height: 8px;
+           background: repeating-linear-gradient(90deg, #6a707a 0 1px, transparent 1px 2.5%); }
+  #needle { position: absolute; top: 3px; bottom: 3px; width: 3px; margin-left: -1.5px; border-radius: 2px;
+            background: var(--needle); box-shadow: 0 0 10px var(--needle); transition: left .25s ease-out; }
+
+  /* ---- Presets ---- */
+  .presets { display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(8px, 1.2vw, 14px); margin-top: 14px; }
+  .presets button {
+    position: relative; border: 0; border-radius: 10px; padding: clamp(12px, 1.8vw, 20px) 6px clamp(10px, 1.4vw, 16px);
+    background: linear-gradient(180deg, var(--btn-hi), var(--btn-lo));
+    box-shadow: 0 4px 0 #050506, 0 6px 12px #0009, inset 0 1px 0 #ffffff1f;
+    display: flex; flex-direction: column; align-items: center; gap: 6px; transition: transform .06s, box-shadow .06s;
+  }
+  .presets button:active { transform: translateY(3px); box-shadow: 0 1px 0 #050506, 0 2px 6px #0009, inset 0 1px 0 #ffffff1f; }
+  .presets b { font-family: VT323, monospace; font-size: clamp(22px, 2.6vw, 30px); line-height: 1; color: #e4e6ea; }
+  .presets span { font-size: clamp(11px, 1.25vw, 14px); font-weight: 700; letter-spacing: .14em; color: var(--muted); white-space: nowrap; }
+  .presets i { position: absolute; top: 8px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: #2a1a05; }
+  .presets button.on { box-shadow: 0 4px 0 #050506, 0 6px 12px #0009, inset 0 1px 0 #ffffff1f, inset 0 0 0 2px var(--amber); }
+  .presets button.on span { color: var(--amber); }
+  .presets button.on i { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+  /* ---- Service panel ---- */
+  #svc-toggle { margin-top: 18px; background: none; border: 1px solid #ffffff22; border-radius: 6px; padding: 6px 14px;
+                font-size: 11px; letter-spacing: .3em; color: var(--muted); }
+  #svc { width: min(1180px, 100%); margin-top: 10px; }
+  #svc[hidden] { display: none; }
+  #svc button { font-size: 14px; padding: 8px 14px; margin: 0 6px 8px 0; border-radius: 8px; border: 0; background: #1f2937; color: #e6f1ff; }
+  #status { font-size: 13px; margin: 4px 0 8px; }
   .ok { color: #5eead4; } .bad { color: #f87171; }
-  #dial { font-family: ui-monospace, monospace; font-size: 64px; letter-spacing: 2px; margin: 8px 6px;
-          color: #fbbf24; text-shadow: 0 0 12px #f59e0b88; }
-  #mood { font-size: 22px; margin: 0 6px 8px; color: #94a3b8; }
-  .row { margin: 6px 0; }
-  .small button { font-size: 16px; padding: 10px 16px; background: #1f2937; }
-  #log { font-family: ui-monospace, monospace; font-size: 14px; white-space: pre-wrap;
-         background: #050814; padding: 10px; border-radius: 8px; max-height: 25vh; overflow-y: auto; }
+  #log { font-family: ui-monospace, monospace; font-size: 13px; white-space: pre-wrap; background: #050814;
+         padding: 10px; border-radius: 8px; max-height: 22vh; overflow-y: auto; color: #b9c3d6; }
+
+  @media (max-width: 640px) {
+    .main { flex-direction: column; }
+    .knob-wrap { flex-direction: row; }
+    .presets { grid-template-columns: repeat(3, 1fr); }
+  }
 </style>
 </head>
 <body>
-<h1>Sync FM: the car radio</h1>
-<div id="status">Not connected</div>
+<div class="unit">
+  <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i>
+  <div class="top">
+    <div class="badge">SYNC <em>FM</em></div>
+    <div class="spacer"></div>
+    <div class="link"><span class="led" id="led"></span>LINK</div>
+  </div>
 
-<div class="row"><button id="power">▶ Turn radio on</button></div>
-<div id="dial">FM 97.3</div>
-<div id="mood">Sober. Crystal clear.</div>
+  <div class="main">
+    <div class="knob-wrap">
+      <button id="power" aria-label="Radio power"><span class="tick"></span></button>
+      <div class="knob-label">PWR · PUSH</div>
+    </div>
 
-<div class="row">
-  <button data-scenery="forest" class="on">Forest</button>
-  <button data-scenery="snow">Snow</button>
-  <button data-scenery="mountain">Mountain</button>
-  <button data-scenery="desert">Desert</button>
-  <button data-scenery="city">Neon city</button>
+    <div class="lcd off" id="lcd">
+      <div class="lcd-in" id="lcd-in">
+        <div class="ind">
+          <span id="stereo">STEREO</span>
+          <span class="bars" id="bars"><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="dim">RDS</span>
+          <span class="dim" id="tp">TP</span>
+        </div>
+        <div class="freq-row">
+          <span class="band">FM</span>
+          <span class="freq"><span class="ghost">188.8</span><span class="val" id="freq"> 97.3</span></span>
+          <span class="mhz">MHz</span>
+        </div>
+        <div id="rds"> </div>
+        <div id="mood">Sober. Crystal clear.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dial">
+    <div class="minor"></div>
+    <div class="scale"><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108</span></div>
+    <div id="needle" style="left: 46.5%"></div>
+  </div>
+
+  <div class="presets">
+    <button data-scenery="forest" class="on"><i></i><b>1</b><span>FOREST</span></button>
+    <button data-scenery="snow"><i></i><b>2</b><span>SNOW</span></button>
+    <button data-scenery="mountain"><i></i><b>3</b><span>MOUNTAIN</span></button>
+    <button data-scenery="desert"><i></i><b>4</b><span>DESERT</span></button>
+    <button data-scenery="city"><i></i><b>5</b><span>NEON CITY</span></button>
+  </div>
 </div>
 
-<div class="row small">
+<button id="svc-toggle">SERVICE</button>
+<div id="svc" hidden>
+  <div id="status">Not connected</div>
   <button id="ping1">Ping once</button>
   <button id="ping20">Ping ×20</button>
+  <div id="log"></div>
 </div>
-
-<div id="log"></div>
 
 <script>
   // ---- Relay: copied from relay-test.html (Echo Show role) ----
@@ -81,6 +238,7 @@
   function setStatus(text, ok) {
     statusEl.textContent = text;
     statusEl.className = ok ? 'ok' : 'bad';
+    document.getElementById('led').classList.toggle('ok', ok);
   }
 
   async function send(obj) {
@@ -294,27 +452,54 @@
     }
   }
 
-  // ---- Screen ----
-  const dial = document.getElementById('dial');
-  const mood = document.getElementById('mood');
+  // ---- Screen: the head unit's LCD, dial and buttons ----
+  const $ = (id) => document.getElementById(id);
+  const lcd = $('lcd'), lcdIn = $('lcd-in'), freqEl = $('freq'), rds = $('rds'), mood = $('mood');
+  const stereo = $('stereo'), bars = [...$('bars').children], needle = $('needle');
+  const RDS_TEXT = '   SYNC FM ♪ NOW PLAYING: NIGHT DRIVE ♪ DON\'T DRINK AND DRIVE ♪';
+  const RDS_W = 24;
+  const JUNK = '#%&@?*$!<>/\\|';
+  let shown = 0, rdsPos = 0, radioOn = false;
+
   setInterval(() => {
-    const f = 97.3 + (Math.random() - 0.5) * 4 * dNow;
-    dial.textContent = 'FM ' + f.toFixed(1);
+    shown += (dTarget - shown) * 0.25; // the screen eases towards d whether or not the music is on
+    const d = shown;
+    const f = 97.3 + (Math.random() - 0.5) * 4 * d + Math.sin(performance.now() / 900) * 1.2 * d;
+    freqEl.textContent = f.toFixed(1).padStart(5); // right-aligned over the 188.8 ghost
+    needle.style.left = (((f - 88) / 20) * 100).toFixed(2) + '%';
+    const n = Math.max(1, 5 - Math.round(d * 4));
+    bars.forEach((b, i) => b.classList.toggle('on', i < n));
+    stereo.textContent = d > 0.5 ? 'MONO' : 'STEREO';
+
+    rdsPos = (rdsPos + 1) % RDS_TEXT.length;
+    let text = (RDS_TEXT + RDS_TEXT).slice(rdsPos, rdsPos + RDS_W);
+    if (!radioOn) text = '  PUSH PWR TO TUNE IN   ';
+    else text = [...text].map((c) => (c !== ' ' && Math.random() < d * 0.5 ? JUNK[(Math.random() * JUNK.length) | 0] : c)).join('');
+    rds.textContent = text;
     mood.textContent = dTarget < 0.25 ? 'Sober. Crystal clear.' : dTarget < 0.5 ? 'Tipsy. A bit of hiss.'
       : dTarget < 0.75 ? 'Drunk. Losing the station.' : 'Wasted. Is that even music?';
-  }, 300);
 
-  document.getElementById('power').onclick = (e) => {
+    // The whole display wobbles and smears the drunker the driver is.
+    const j = d * d;
+    lcdIn.style.transform = d > 0.05
+      ? `translate(${((Math.random() - 0.5) * 8 * j).toFixed(1)}px, ${((Math.random() - 0.5) * 4 * j).toFixed(1)}px) skewX(${((Math.random() - 0.5) * 6 * j).toFixed(1)}deg)`
+      : '';
+    lcdIn.style.filter = d > 0.05 ? `blur(${(1.4 * j).toFixed(2)}px)` : '';
+  }, 150);
+
+  $('power').onclick = (e) => {
     // Silk only allows audio after a tap.
     if (!ctx) startRadio();
     else if (ctx.state === 'running') void ctx.suspend();
     else void ctx.resume();
     setTimeout(() => {
-      const playing = ctx.state === 'running';
-      e.target.textContent = playing ? '❚❚ Radio on' : '▶ Turn radio on';
-      e.target.classList.toggle('on', playing);
+      radioOn = ctx.state === 'running';
+      $('power').classList.toggle('on', radioOn);
+      lcd.classList.toggle('off', !radioOn);
     }, 100);
   };
+
+  $('svc-toggle').onclick = () => { $('svc').hidden = !$('svc').hidden; };
 
   listen((msg) => {
     if (msg.type === 'drunk' && typeof msg.d === 'number') {

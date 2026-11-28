@@ -1,6 +1,7 @@
 // DOM overlay copying mockup A: scoreboard top right, health and clock top left,
 // four key boxes at the bottom with rating pops beside the late player. Reads state only.
 
+import { HAZARD_NAME, type Scenery } from '../render/scene';
 import { keyLabel } from '../input/keyboard';
 import { CONFIG } from '../sim/config';
 import { bac, drunkenness, inputDelayMs } from '../sim/drunk';
@@ -64,6 +65,7 @@ export class Hud {
   private speedo: Speedo;
   private cue: CueBar;
   showDebug = false;
+  scenery: Scenery = 'forest'; // set by main.ts; renames hazards (e.g. FALLEN TREE -> SNOWDRIFT)
 
   constructor(stage: HTMLElement) {
     this.root = el('div', 'hud', stage);
@@ -217,7 +219,7 @@ export class Hud {
     }
     const hazard = hazardAhead(s);
     if (hazard) {
-      const name = { pothole: 'POTHOLE', cones: 'ROADWORKS', car: 'SLOW CAR', oncoming: 'ONCOMING CAR', tree: 'FALLEN TREE' }[hazard.kind];
+      const name = HAZARD_NAME[this.scenery][hazard.kind];
       const dir = hazard.x < 0 ? 'steerRight' : 'steerLeft';
       const metres = Math.round(hazard.z - car.z);
       if (hazard.kind === 'car') return `⚠ ${name} ${metres} M: BRAKE ${k('brake')} OR PASS ${k(dir)}`;

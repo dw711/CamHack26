@@ -5,7 +5,7 @@ import { keyLabel } from '../input/keyboard';
 import { worstCauses } from '../sim/losses';
 import { sdlpVerdict } from '../sim/sdlp';
 import type { GameState, Mode, Role } from '../sim/state';
-import type { Scenery } from '../render/scene';
+import { hazardLabel, type Scenery } from '../render/scene';
 
 const MODE_NAME: Record<Mode, string> = { driveHome: 'DRIVE HOME', endless: 'ENDLESS', tutorial: 'TUTORIAL' };
 const MODE_BLURB: Record<Mode, string> = {
@@ -53,7 +53,7 @@ export class Screens {
     stage.append(this.title, this.end, this.paused);
   }
 
-  update(s: GameState, selected: Mode, scenery: Scenery): void {
+  update(s: GameState, selected: Mode, scenery: Scenery, runScenery: Scenery): void {
     this.title.style.display = s.phase === 'title' ? '' : 'none';
     for (const li of this.title.querySelectorAll<HTMLElement>('[data-mode]')) {
       const on = li.dataset.mode === selected;
@@ -72,11 +72,11 @@ export class Screens {
     if (blurb.textContent !== MODE_BLURB[selected]) blurb.textContent = MODE_BLURB[selected];
     this.paused.style.display = s.phase === 'paused' ? '' : 'none';
     const showEnd = s.phase === 'ended' && !!s.result;
-    if (showEnd && this.end.style.display !== 'flex') this.renderEnd(s);
+    if (showEnd && this.end.style.display !== 'flex') this.renderEnd(s, runScenery);
     this.end.style.display = showEnd ? 'flex' : 'none';
   }
 
-  private renderEnd(s: GameState): void {
+  private renderEnd(s: GameState, scenery: Scenery): void {
     const r = s.result!;
     const good = r.outcome === 'HOME SAFE';
     const over = r.peakBac > CONFIG.bacLimit;
@@ -96,7 +96,7 @@ export class Screens {
       </div>
       <div class="costs">
         <div class="bz-title">WHAT COST YOU</div>
-        ${costs(s)}
+        ${costs(s, scenery)}
       </div>
       <p class="psa">Don't drink and drive.</p>
       <p class="again">R to drive again · ENTER for the title</p>`;
@@ -104,13 +104,13 @@ export class Screens {
 }
 
 /** End-screen totals: the causes that lost the most, worst first, so players know what to practise. */
-function costs(s: GameState): string {
+function costs(s: GameState, scenery: Scenery): string {
   const worst = worstCauses(s);
   if (worst.length === 0) return '<div class="cost-row">Nothing. A clean drive!</div>';
   return worst
     .map((w) => {
       const parts = [w.sync > 0 ? `−${w.sync} sync` : '', w.car > 0 ? `−${w.car} car` : ''].filter(Boolean).join(' · ');
-      return `<div class="cost-row"><span>${w.cause} ×${w.count}</span><b>${parts}</b></div>`;
+      return `<div class="cost-row"><span>${hazardLabel(w.cause, scenery)} ×${w.count}</span><b>${parts}</b></div>`;
     })
     .join('');
 }

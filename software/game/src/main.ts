@@ -157,7 +157,8 @@ function frame(now: number): void {
   hud.setVisible(state.phase === 'playing' || state.phase === 'paused');
   tutorial.update(state, now);
   hud.update(state, world.fx, now, fps, state.mode === 'tutorial' ? tutorial.wanted() : []);
-  screens.update(state, selected, scenery);
+  screens.update(state, selected, scenery, world.scenery);
+  hud.scenery = world.scenery;
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

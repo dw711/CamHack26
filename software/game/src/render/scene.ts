@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../sim/config';
 import { drunkenness, effectLevels } from '../sim/drunk';
 import { makeRng } from '../sim/route';
-import type { GameState, Obstacle, Route } from '../sim/state';
+import type { GameState, Obstacle, ObstacleKind, Route } from '../sim/state';
 import { CrashScene } from './crash';
 import { Homecoming, homeTimeline, SET, signTexture } from './homecoming';
 
@@ -51,6 +51,22 @@ const LOOKS: Record<Scenery, Look> = {
   city: { fog: 0x140a22, ground: 0x0c0a14, road: 0x1a1824, tree: 0x161226, lamp: 0x22e6ff, gap: 0.25, roadside: 'building', precip: RAIN, peaks: false, fogMul: 0.6 },
 };
 const NEON = [0xff2bd6, 0x22e6ff, 0xffd02b];
+
+/** What each obstacle is called on screen, per scenery. The sim always records the forest names. */
+const FOREST_NAMES: Record<ObstacleKind, string> = { pothole: 'POTHOLE', cones: 'ROADWORKS', car: 'SLOW CAR', oncoming: 'ONCOMING CAR', tree: 'FALLEN TREE' };
+export const HAZARD_NAME: Record<Scenery, Record<ObstacleKind, string>> = {
+  forest: FOREST_NAMES,
+  snow: { ...FOREST_NAMES, pothole: 'BLACK ICE', tree: 'SNOWDRIFT' },
+  mountain: { ...FOREST_NAMES, tree: 'ROCKFALL' },
+  desert: { ...FOREST_NAMES, tree: 'SAND DRIFT' },
+  city: { ...FOREST_NAMES, pothole: 'OPEN MANHOLE', tree: 'BARRIER' },
+};
+
+/** Renames a sim cause label (forest name, e.g. "FALLEN TREE") to the scenery's name. */
+export function hazardLabel(cause: string, scenery: Scenery): string {
+  const kind = (Object.keys(FOREST_NAMES) as ObstacleKind[]).find((k) => FOREST_NAMES[k] === cause);
+  return kind ? HAZARD_NAME[scenery][kind] : cause;
+}
 
 const SAMPLE_M = 2;
 
@@ -163,6 +179,7 @@ export class World {
   // Ground that follows the car, so the world has no edge however far Endless goes.
   private ground: THREE.Mesh | null = null;
   private look: Look = LOOKS.forest;
+  scenery: Scenery = 'forest'; // what the world is built with now (a pick mid-run waits for the next run)
   // Mountain range on the horizon: unfogged silhouettes that follow the car like the ground.
   private peaks = new THREE.Group();
   // Head-on crash cinematic, and the cockpit meshes it hides while it plays.
@@ -311,6 +328,7 @@ export class World {
     const end = L.end - 2;
     const hw = CONFIG.roadHalfWidth;
     const r = makeRng(route.seed + 99);
+    this.scenery = scenery;
     const look = (this.look = LOOKS[scenery]);
     const rainM = this.rain.material as THREE.LineBasicMaterial;
     rainM.color.setHex(look.precip.color);
@@ -434,7 +452,28 @@ export class World {
     const g = new THREE.Group();
     // Reflectors and lights use unfogged-bright basic materials so hazards read through the storm.
     const reflector = basic(0xff7a1a);
-    if (o.kind === 'pothole') {
+    const sc = this.scenery;
+    if (o.kind === 'pothole' && sc === 'snow') {
+      // Black ice: a glossy pale patch wider than a pothole, with a bright glint.
+      const ice = new THREE.Mesh(new THREE.CircleGeometry(1, 9), basic(0x9fd4f0, 0.55));
+      ice.rotation.x = -Math.PI / 2;
+      ice.scale.set(1.4, 0.8, 1);
+      ice.position.y = 0.02;
+      const glint = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.06), basic(0xffffff, 0.8));
+      glint.rotation.set(-Math.PI / 2, 0, 0.5);
+      glint.position.y = 0.03;
+      g.add(ice, glint);
+    } else if (o.kind === 'pothole' && sc === 'city') {
+      // Open manhole: black hole, orange warning ring, the lifted lid beside it.
+      const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.02, 10), basic(0x020203));
+      hole.position.y = 0.015;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.52, 0.66, 10), basic(0xff7a1a));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.03;
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.06, 10), lambert(0x3a3a44));
+      lid.position.set(0.9, 0.04, 0.3);
+      g.add(hole, ring, lid);
+    } else if (o.kind === 'pothole') {
       const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.02, 7), basic(0x050706));
       hole.position.y = 0.015;
       const sheen = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.62, 7), basic(0x9fb6bd, 0.35));
@@ -464,6 +503,47 @@ export class World {
       lamp.position.set(-o.w / 2, 0.82, 0);
       lamp.name = 'blink';
       g.add(lamp);
+    } else if (o.kind === 'tree' && (sc === 'snow' || sc === 'desert')) {
+      // Snowdrift / sand drift: a low lumpy mound across the lane.
+      const colour = sc === 'snow' ? 0xe8f0f6 : 0xb08850;
+      const mound = lambert(colour);
+      for (let k = 0; k < 4; k++) {
+        const lump = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9 + (k % 2) * 0.3, 0), mound);
+        lump.scale.set(1.2, 0.45, 0.9);
+        lump.position.set(-o.w / 2 + 0.3 + (k * (o.w + 0.2)) / 3, 0.2, ((k * 7) % 3) * 0.25);
+        g.add(lump);
+      }
+      if (sc === 'desert') {
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.35, 0), lambert(0x6a5038));
+        rock.position.set(o.w / 2, 0.25, 0.6);
+        g.add(rock);
+      }
+    } else if (o.kind === 'tree' && sc === 'mountain') {
+      // Rockfall: a spill of boulders.
+      const stone = lambert(0x5a5e62);
+      for (let k = 0; k < 5; k++) {
+        const size = 0.45 + ((k * 13) % 5) * 0.12;
+        const b = new THREE.Mesh(new THREE.DodecahedronGeometry(size, 0), stone);
+        b.position.set(-o.w / 2 + (k * o.w) / 4, size * 0.7, ((k * 5) % 3) * 0.4 - 0.4);
+        b.rotation.set(k, k * 2, 0);
+        g.add(b);
+      }
+    } else if (o.kind === 'tree' && sc === 'city') {
+      // Barrier: red/white striped boards on two legs, with a flashing lamp on top.
+      for (let k = 0; k < 6; k++) {
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry((o.w + 0.6) / 6, 0.3, 0.08), basic(k % 2 ? 0xf2f2f2 : 0xe0201a));
+        stripe.position.set(-(o.w + 0.6) / 2 + ((k + 0.5) * (o.w + 0.6)) / 6, 0.75, 0);
+        g.add(stripe);
+      }
+      for (const x of [-o.w / 2, o.w / 2]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.75, 0.4), lambert(0x22222a));
+        leg.position.set(x, 0.38, 0);
+        g.add(leg);
+      }
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), basic(0xffc030));
+      lamp.position.set(o.w / 2, 1.0, 0);
+      lamp.name = 'blink';
+      g.add(lamp);
     } else if (o.kind === 'tree') {
       const trunk = new THREE.Mesh(new THREE.BoxGeometry(o.w + 0.6, 0.45, 0.45), lambert(0x4a3826));
       trunk.position.y = 0.25;
@@ -476,12 +556,22 @@ export class World {
       branch.position.set(o.w / 2 + 0.6, 0.55, 0);
       g.add(trunk, top, branch);
     } else {
-      const paint = [0x3a4a6a, 0x6a2a24, 0x5a5a52, 0x2a4a3a][o.id % 4];
+      const paint = (sc === 'desert' ? [0x8a6a44, 0x6e5a3e, 0x9a8466, 0x5a4a38] : [0x3a4a6a, 0x6a2a24, 0x5a5a52, 0x2a4a3a])[o.id % 4];
       const body = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.75, 4), lambert(paint));
       body.position.y = 0.55;
       const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.55, 2), lambert(0x15191a));
       cabin.position.set(0, 1.2, 0.2);
       g.add(body, cabin);
+      if (sc === 'snow') {
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.1, 2.02), lambert(0xeef4f8));
+        cap.position.set(0, 1.52, 0.2);
+        g.add(cap);
+      } else if (sc === 'city') {
+        const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 4.4), basic(NEON[o.id % 2], 0.45));
+        glow.rotation.x = -Math.PI / 2;
+        glow.position.y = 0.04;
+        g.add(glow);
+      }
       const lampColor = o.kind === 'car' ? C.tail : 0xfff2c8;
       for (const x of [-0.65, 0.65]) {
         // Tail lights face us (+Z local); oncoming headlights are rotated to face us too.

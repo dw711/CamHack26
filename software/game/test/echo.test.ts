@@ -18,3 +18,13 @@ describe('nextDrunkSend', () => {
     expect(nextDrunkSend(0.7, 0, 0, gap)).toBe(0);
   });
 });
+
+describe('hazardLabel', () => {
+  it('renames the sim cause for the scenery, and leaves others alone', async () => {
+    const { hazardLabel } = await import('../src/render/scene');
+    expect(hazardLabel('FALLEN TREE', 'snow')).toBe('SNOWDRIFT');
+    expect(hazardLabel('POTHOLE', 'city')).toBe('OPEN MANHOLE');
+    expect(hazardLabel('FALLEN TREE', 'forest')).toBe('FALLEN TREE');
+    expect(hazardLabel('SHIFT', 'snow')).toBe('SHIFT');
+  });
+});
