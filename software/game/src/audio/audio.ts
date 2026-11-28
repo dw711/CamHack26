@@ -54,18 +54,24 @@ export class Sound {
     rain.start();
 
     // Engine: two detuned oscillators through a low-pass.
+    // Soft hum, not a buzz: triangle + sine sub (few harmonics) through two gentle low-passes.
     this.engineA = ctx.createOscillator();
-    this.engineA.type = 'sawtooth';
+    this.engineA.type = 'triangle';
     this.engineB = ctx.createOscillator();
-    this.engineB.type = 'square';
+    this.engineB.type = 'sine';
     this.engineFilter = ctx.createBiquadFilter();
     this.engineFilter.type = 'lowpass';
-    this.engineFilter.frequency.value = 500;
+    this.engineFilter.frequency.value = 300;
+    this.engineFilter.Q.value = 0.5;
+    const soften = ctx.createBiquadFilter();
+    soften.type = 'lowpass';
+    soften.frequency.value = 900;
+    soften.Q.value = 0.5;
     this.engineGain = ctx.createGain();
     this.engineGain.gain.value = 0;
     this.engineA.connect(this.engineFilter);
     this.engineB.connect(this.engineFilter);
-    this.engineFilter.connect(this.engineGain).connect(this.master);
+    this.engineFilter.connect(soften).connect(this.engineGain).connect(this.master);
     this.engineA.start();
     this.engineB.start();
   }
@@ -95,9 +101,9 @@ export class Sound {
     const rev = driving ? Math.min(1.1, Math.max(0.1, (car.speed - lo * 0.5) / (hi - lo * 0.5))) : 0.12 + (s.raw.gas ? 0.55 : 0);
     const f = 38 + rev * 120;
     this.engineA.frequency.setTargetAtTime(f, t, 0.06);
-    this.engineB.frequency.setTargetAtTime(f * 0.5 + (car.lugging ? Math.random() * 6 : 0), t, 0.06);
-    this.engineFilter.frequency.setTargetAtTime(300 + rev * 900, t, 0.1);
-    this.engineGain.gain.setTargetAtTime(playing && car.engineOn ? 0.05 + 0.04 * rev : 0, t, car.engineOn ? 0.08 : 0.02);
+    this.engineB.frequency.setTargetAtTime(f * 0.5 + (car.lugging ? Math.random() * 3 : 0), t, 0.06);
+    this.engineFilter.frequency.setTargetAtTime(220 + rev * 480, t, 0.1);
+    this.engineGain.gain.setTargetAtTime(playing && car.engineOn ? 0.06 + 0.03 * rev : 0, t, car.engineOn ? 0.08 : 0.02);
 
     for (const r of s.ratings) {
       if (r.id <= this.lastRatingId) continue;
