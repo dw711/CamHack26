@@ -173,7 +173,7 @@ lights.draw(UNDITHERED); // lamps, tail lights and cat's eyes stay sharp</pre>
           <div class="e-crew">${r.crew.map((c) => `<div class="bg-rk${c.rank}${c.role === late ? ' late' : ''}"><span class="e-crew-rk"><b>${RANKS[c.rank].letter}</b>${RANKS[c.rank].rest}</span>${ROLE_NAME[c.role].toUpperCase()} ${c.pct}%</div>`).join('')}</div>
         </div>
         <div class="e-col">
-          <div class="e-rank rk${r.rank} e-stamp"><b>${RANKS[r.rank].letter}</b><i>${RANKS[r.rank].rest}</i></div>
+          <div class="e-rank rk${r.rank} e-stamp"><b>${RANKS[r.rank].letter}</b></div>
           <div class="e-chl">CHALLENGE:</div>
           <div class="e-box e-challenge ${r.challenge.met ? 'met' : 'failed'}">${r.challenge.met ? r.challenge.text : `<s>${r.challenge.text}</s>`}<small>${r.challenge.met ? 'COMPLETE ✓' : 'FAILED ✕'}</small></div>
           <div class="e-total"><span>TOTAL:</span>${num(r.total, 'pts', `${pts(r.total)}<em>P</em>`)}</div>

@@ -159,7 +159,7 @@ export class CueBar {
     if (this.placedFor !== role) {
       this.placedFor = role;
       const b = boxOf(role);
-      this.root.style.left = `${b.left + b.width / 2 - BAR_W / 2}px`;
+      this.root.style.left = `${Math.min(1280 - BAR_W - 8, Math.max(8, b.left + b.width / 2 - BAR_W / 2))}px`; // stays on screen over the right-most box
       this.root.style.top = `${b.top - 58}px`;
     }
     if (this.label.textContent !== label) this.label.textContent = label;
