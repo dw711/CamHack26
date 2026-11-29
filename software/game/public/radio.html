@@ -83,13 +83,13 @@
   #power.on .tick { background: var(--amber); box-shadow: 0 0 8px var(--amber); transform: rotate(120deg); }
   .knob-label { font-size: 11px; letter-spacing: .28em; color: var(--muted); }
   .seek { display: flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: .2em; color: var(--muted); }
-  .seek button, #home, #rain {
+  .seek button, #home, #rain, #fs {
     border: 0; border-radius: 8px; background: linear-gradient(180deg, var(--btn-hi), var(--btn-lo));
     box-shadow: 0 3px 0 #050506, inset 0 1px 0 #ffffff1f; color: #e4e6ea;
   }
   .seek button { width: 48px; height: 40px; font-size: 18px; }
-  .seek button:active, #home:active, #rain:active { transform: translateY(2px); box-shadow: 0 1px 0 #050506, inset 0 1px 0 #ffffff1f; }
-  #home, #rain { padding: 8px 16px; font-size: 13px; font-weight: 700; letter-spacing: .18em; }
+  .seek button:active, #home:active, #rain:active, #fs:active { transform: translateY(2px); box-shadow: 0 1px 0 #050506, inset 0 1px 0 #ffffff1f; }
+  #home, #rain, #fs { padding: 8px 16px; font-size: 13px; font-weight: 700; letter-spacing: .18em; }
   /* RAIN shows the game's real state: lit with a green dot = on, dim and crossed out = off. */
   #rain { display: inline-flex; align-items: center; gap: 8px; min-width: 132px; justify-content: center; }
   #rain i { width: 9px; height: 9px; border-radius: 50%; background: #2a2d33; }
@@ -171,7 +171,35 @@
   #log { font-family: ui-monospace, monospace; font-size: 13px; white-space: pre-wrap; background: #050814;
          padding: 10px; border-radius: 8px; max-height: 22vh; overflow-y: auto; color: #b9c3d6; }
 
+  /* ---- Full screen: the head unit fills the whole display (Echo Show 8: 1280x800) ---- */
+  html, body { height: 100%; }
+  body { display: block; padding: 0; min-height: 0; overflow: hidden; }
+  .unit { width: 100vw; height: 100vh; max-width: none; border-radius: 0; display: flex; flex-direction: column;
+          padding: clamp(14px, 2.6vh, 30px) clamp(16px, 2.8vw, 44px); box-shadow: inset 0 0 0 3px var(--bezel-edge), inset 0 1px 0 #ffffff22; }
+  .top { margin-bottom: clamp(10px, 2vh, 20px); }
+  .main { flex: 1; min-height: 0; }
+  .lcd { display: flex; flex-direction: column; justify-content: center; }
+  .ind { font-size: clamp(16px, 3.2vh, 30px); }
+  .freq { font-size: clamp(76px, min(17vw, 32vh), 280px); }
+  .band { font-size: clamp(26px, 5vh, 48px); }
+  .mhz { font-size: clamp(22px, 4vh, 38px); }
+  #rds { font-size: clamp(24px, 5vh, 46px); }
+  #mood { font-size: clamp(18px, 3.4vh, 30px); }
+  #power { width: clamp(96px, min(15vw, 26vh), 220px); }
+  .seek button { width: clamp(48px, 7vh, 72px); height: clamp(40px, 6vh, 60px); font-size: clamp(18px, 2.8vh, 26px); }
+  .dial { height: clamp(42px, 7vh, 66px); margin: clamp(12px, 2.4vh, 24px) 0 6px; }
+  .presets { margin-top: clamp(12px, 2.4vh, 24px); }
+  .presets button { padding: clamp(12px, 3vh, 30px) 6px clamp(10px, 2.4vh, 24px); }
+  .presets b { font-size: clamp(22px, 4.4vh, 42px); }
+  .presets span { font-size: clamp(11px, 2vh, 18px); }
+  #fs { padding: 8px 14px; }
+  #svc-toggle { position: fixed; right: 12px; bottom: 6px; margin: 0; padding: 2px 10px; font-size: 10px; z-index: 2; opacity: .6; }
+  #svc { position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%); width: min(900px, 92vw); max-height: 60vh; overflow: auto; margin: 0;
+         padding: 12px; background: #0d0e10f2; border: 1px solid #34373d; border-radius: 10px; z-index: 3; }
+
   @media (max-width: 640px) {
+    body { overflow: auto; }
+    .unit { height: auto; min-height: 100vh; }
     .main { flex-direction: column; }
     .knob-wrap { flex-direction: row; }
     .presets { grid-template-columns: repeat(3, 1fr); }
@@ -185,6 +213,7 @@
     <div class="badge">SYNC <em>FM</em></div>
     <div class="spacer"></div>
     <button id="rain" class="unknown" aria-label="Rain and thunder sound in the game" aria-pressed="false"><i></i><span>RAIN ?</span></button>
+    <button id="fs" aria-label="Full screen">⛶ FULL</button>
     <button id="home" aria-label="Back to the title screen">⌂ HOME</button>
     <div class="link"><span class="led" id="led"></span>LINK</div>
   </div>
@@ -724,6 +753,26 @@
   };
 
   $('svc-toggle').onclick = () => { $('svc').hidden = !$('svc').hidden; };
+
+  // Full screen hides the browser's own bars. Browsers only allow it from a tap, so the first tap
+  // of the power knob asks for it, and the FULL button toggles it. Pages without the API just
+  // stay as they are (the layout already fills the window).
+  const root = document.documentElement;
+  const canFs = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+  const inFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  function enterFs() {
+    try { const p = (root.requestFullscreen || root.webkitRequestFullscreen).call(root); if (p && p.catch) p.catch(() => {}); } catch {}
+  }
+  function exitFs() {
+    try { const p = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (p && p.catch) p.catch(() => {}); } catch {}
+  }
+  if (!canFs) $('fs').hidden = true;
+  $('fs').onclick = () => (inFs() ? exitFs() : enterFs());
+  const fsLabel = () => { $('fs').textContent = inFs() ? '⛶ EXIT' : '⛶ FULL'; };
+  document.addEventListener('fullscreenchange', fsLabel);
+  document.addEventListener('webkitfullscreenchange', fsLabel);
+  let askedFs = false;
+  $('power').addEventListener('click', () => { if (canFs && !askedFs && !inFs()) { askedFs = true; enterFs(); } });
 
   listen((msg) => {
     if (msg.type === 'drunk' && typeof msg.d === 'number') {
