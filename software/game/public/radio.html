@@ -269,6 +269,24 @@
   #power .tick { box-shadow: 3px 3px 0 #000; }
   .screw { box-shadow: inset -3px -3px 0 #1c1d21, inset 3px 3px 0 #8a8e96, 2px 2px 0 #000; }
 
+  /* ---- Knob: a stepped pixel circle. Knurled grip ring with banded light and shade, a domed cap
+     (posterised shading) raised on a dark side, and the indicator notch on the cap. ---- */
+  :root { --pix-circle: polygon(65% 0%, 65% 5%, 75% 5%, 75% 10%, 80% 10%, 80% 15%, 85% 15%, 85% 20%, 90% 20%, 90% 25%, 95% 25%, 95% 30%, 95% 35%, 95% 40%, 100% 40%, 100% 45%, 100% 50%, 100% 55%, 100% 60%, 95% 60%, 95% 65%, 95% 70%, 95% 75%, 90% 75%, 90% 80%, 85% 80%, 85% 85%, 80% 85%, 80% 90%, 75% 90%, 75% 95%, 65% 95%, 65% 100%, 35% 100%, 35% 95%, 25% 95%, 25% 90%, 20% 90%, 20% 85%, 15% 85%, 15% 80%, 10% 80%, 10% 75%, 5% 75%, 5% 70%, 5% 65%, 5% 60%, 0% 60%, 0% 55%, 0% 50%, 0% 45%, 0% 40%, 5% 40%, 5% 35%, 5% 30%, 5% 25%, 10% 25%, 10% 20%, 15% 20%, 15% 15%, 20% 15%, 20% 10%, 25% 10%, 25% 5%, 35% 5%, 35% 0%); }
+  #power { clip-path: var(--pix-circle); border-radius: 0; box-shadow: none;
+    background: radial-gradient(circle closest-side, transparent 0 88%, #0c0d10 88% 100%), linear-gradient(135deg, rgba(255, 255, 255, .2) 0 28%, transparent 28% 60%, rgba(0, 0, 0, .5) 60%),
+                repeating-conic-gradient(#43464f 0 9deg, #24262b 9deg 18deg); }
+  #power.on { box-shadow: none; background: radial-gradient(circle closest-side, transparent 0 88%, #0c0d10 88% 100%), linear-gradient(135deg, rgba(255, 255, 255, .25) 0 28%, transparent 28% 60%, rgba(0, 0, 0, .45) 60%),
+                repeating-conic-gradient(#ffb020 0 9deg, #7a4c0c 9deg 18deg); }
+  #power::before { /* the cap's side: shows below the cap, so it reads as raised */
+    content: ''; position: absolute; inset: 19% 19% 13% 19%; transform: translateY(7%); clip-path: var(--pix-circle);
+    background: #0c0d10; box-shadow: none; border-radius: 0; }
+  #power .cap { position: absolute; inset: 19%; transform: translateY(-3%); clip-path: var(--pix-circle);
+    background: radial-gradient(circle at 36% 30%, #9aa0ab 0 9%, #70747e 9% 22%, #555962 22% 38%, #41444c 38% 56%, #31333a 56% 73%, #232429 73%); }
+  #power:active .cap { transform: translateY(4%); }
+  #power:active::before { transform: translateY(4%); }
+  #power .tick { z-index: 2; top: 22%; height: 17%; width: 8px; margin-left: -4px; border-radius: 0; background: #d9dce2; box-shadow: 3px 3px 0 #000; }
+  #power.on .tick { background: var(--amber); box-shadow: 3px 3px 0 #000; }
+
   @media (max-width: 640px) {
     body { overflow: auto; }
     .unit { height: auto; min-height: 100vh; }
@@ -294,7 +312,7 @@
 
   <div class="main">
     <div class="knob-wrap">
-      <button id="power" aria-label="Radio power"><span class="tick"></span></button>
+      <button id="power" aria-label="Radio power"><span class="cap"></span><span class="tick"></span></button>
       <div class="knob-label">PWR · PUSH</div>
       <div class="seek"><button id="seek-prev" aria-label="Previous station">◀</button><span>SEEK</span><button id="seek-next" aria-label="Next station">▶</button></div>
     </div>
