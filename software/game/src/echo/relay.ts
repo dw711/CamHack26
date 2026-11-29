@@ -24,6 +24,7 @@ export interface Relay {
   publishDrunk: (d: number, now: number) => void; // call every frame; throttled
   publishScenery: (scenery: string) => void; // call when the built world changes scenery
   publishRain: (on: boolean) => void; // call when rain/thunder sound is turned on or off
+  isConnected: () => boolean; // for the title's boot lines
 }
 
 export interface RelayHandlers {
@@ -73,5 +74,6 @@ export function startRelay(topic: string, on: RelayHandlers, broker = DEFAULT_BR
     },
     publishScenery: (scenery) => void send({ type: 'scenery', scenery }),
     publishRain: (rainOn) => void send({ type: 'rain', on: rainOn }),
+    isConnected: () => client.connected,
   };
 }

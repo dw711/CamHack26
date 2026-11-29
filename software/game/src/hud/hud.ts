@@ -8,6 +8,7 @@ import { bac, drunkenness, inputDelayMs } from '../sim/drunk';
 import type { GameState, Obstacle, RatingEvent, Role } from '../sim/state';
 import { REPAIR_KEYS } from '../sim/repair';
 import { multiplier } from '../sim/sync';
+import { RANKS, syncRank, type Rank } from '../sim/rank';
 import { Speedo } from './speedo';
 import { CueBar } from './cue';
 import type { RenderFx } from '../render/scene';
@@ -46,6 +47,8 @@ export class Hud {
   private syncPct: HTMLDivElement;
   private syncFill: HTMLDivElement;
   private bacBox: HTMLDivElement;
+  private rankWord: HTMLDivElement;
+  private shownRank: Rank | null = null;
   private bacText: HTMLDivElement;
   private bacTag: HTMLDivElement;
   private score: HTMLDivElement;
@@ -85,6 +88,11 @@ export class Hud {
     this.syncPct = el('div', 'sb-pct', top, '80%');
     const bar = el('div', 'sb-bar', sb);
     this.syncFill = el('div', 'sb-fill', bar);
+    // Drunk rank: one rank per 20% of sync (sim/rank.ts), shown as a big letter and the rest of the word.
+    const rk = el('div', 'sb-rank', sb);
+    el('div', 'sb-rank-label', rk, 'RANK');
+    this.rankWord = el('div', 'sb-rank-word', rk);
+    this.rankWord.innerHTML = '<b></b><span></span>';
     this.bacBox = el('div', 'sb-bac', sb);
     this.bacText = el('div', 'sb-bac-text', this.bacBox, 'BAC 0.05%');
     this.bacTag = el('div', 'sb-bac-tag', this.bacBox, 'UNDER LIMIT');
@@ -143,6 +151,18 @@ export class Hud {
     const sync = Math.round(s.sync);
     set(this.syncPct, `${sync}%`);
     this.syncFill.style.width = `${s.sync}%`;
+    const rank = syncRank(s.sync);
+    if (rank !== this.shownRank) {
+      this.shownRank = rank;
+      this.rankWord.className = `sb-rank-word rk${rank}`;
+      this.rankWord.querySelector('b')!.textContent = RANKS[rank].letter;
+      this.rankWord.querySelector('span')!.textContent = RANKS[rank].rest;
+      // Restart the stamp so each change of rank is felt.
+      const b = this.rankWord.querySelector('b')!;
+      b.classList.remove('stamp');
+      void b.offsetWidth;
+      b.classList.add('stamp');
+    }
     const b = bac(d);
     set(this.bacText, `BAC ${b.toFixed(2)}%`);
     const over = b > CONFIG.bacLimit;

@@ -6,11 +6,12 @@ import { Hud } from './hud/hud';
 import { Keyboard, type DebugKey } from './input/keyboard';
 import { Effects } from './render/effects';
 import { drawInterpolated, snapshot, type Snapshot } from './render/interpolate';
-import { SCENERIES, World, type Scenery } from './render/scene';
+import { HAZARD_NAME, SCENERIES, World, type Scenery } from './render/scene';
 import type { Relay } from './echo/relay';
 import { drunkenness } from './sim/drunk';
 import { Calibration } from './screens/calibration';
-import { Screens, type MenuAction } from './screens/screens';
+import { Screens, type MenuAction, type TitleInfo, type TitleTag } from './screens/screens';
+import type { ObstacleKind } from './sim/state';
 import { Tutorial } from './screens/tutorial';
 import { CONFIG } from './sim/config';
 import { createState, skipCutscene, startRun, step } from './sim/sim';
@@ -22,7 +23,7 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 const world = new World(canvas);
 const effects = new Effects(stage, canvas);
 const hud = new Hud(stage);
-const screens = new Screens(stage, (action) => menu(action));
+const screens = new Screens(stage, (action) => menu(action), (pick) => titlePick(pick));
 const tutorial = new Tutorial(stage);
 let selected: Mode = 'tutorial'; // new players should start here
 let difficulty: Difficulty = 'easy'; // first-timers and judges get Easy; H on the title screen switches
@@ -55,6 +56,37 @@ function restart(toTitle: boolean, mode: Mode = state.mode): void {
   hud.reset();
   effects.reset();
   if (!toTitle) startRun(state, performance.now());
+}
+
+/** Mouse on the title: click a mode to select it, click it again to start; CONTROLS opens the popup. */
+function titlePick(pick: Mode | 'controls'): void {
+  if (state.phase !== 'title') return;
+  if (pick === 'controls') screens.showControls = true;
+  else if (pick === selected) onDebug('start');
+  else {
+    selected = pick;
+    state = newState(selected);
+  }
+}
+
+const HAZARD_ACTION: Record<ObstacleKind, string> = { pothole: 'STEER AROUND', cones: 'STEER AROUND', tree: 'STEER AROUND', car: 'BRAKE OR PASS', oncoming: 'STAY LEFT' };
+const WEATHER: Record<Scenery, string> = { forest: 'STORM', snow: 'SNOW', mountain: 'RAIN', desert: 'DUST', city: 'RAIN' };
+
+/** Boot lines and hazard tags for the title's live view (up to 3 hazards within 200 m). */
+function titleInfo(): TitleInfo {
+  const car = state.car;
+  const tags: TitleTag[] = [];
+  const ahead = state.route.obstacles.filter((o) => o.z - car.z > 0 && o.z - car.z < 200).sort((a, b) => a.z - b.z);
+  for (const o of ahead) {
+    if (tags.length === 3) break;
+    const p = world.projectObstacle(o);
+    if (!p.visible) continue;
+    tags.push({ ...p, line1: `${HAZARD_NAME[world.scenery][o.kind]} ${Math.round(o.z - car.z)} M`, line2: HAZARD_ACTION[o.kind], danger: o.kind === 'oncoming' });
+  }
+  if (!tags.length) tags.push({ x: 0.5, y: 0.4, w: 0, line1: 'ROUTE CLEAR', line2: '', danger: false });
+  const routeText = state.mode === 'endless' ? 'ROUTE: ENDLESS' : state.mode === 'tutorial' ? 'ROUTE: PRACTICE ROAD' : `ROUTE ${(state.route.length / 1000).toFixed(1)} KM LOADED`;
+  const hazards = state.mode === 'endless' ? 'LIVE' : String(state.route.obstacles.length);
+  return { routeText, hazards, radio: relay ? relay.isConnected() : null, tags, weather: WEATHER[world.scenery] };
 }
 
 function onDebug(key: DebugKey): void {
@@ -195,7 +227,13 @@ function frame(now: number): void {
   if (calibration.update(state.phase === 'calibrate', now)) restart(false);
 
   // Draw partway between the last two ticks (acc / TICK_MS of the way), so motion is smooth at any refresh rate.
+  // Title and end screens: the scene is dithered; on the title the canvas sits in the live box.
+  world.dither = state.phase === 'title' || state.phase === 'ended';
+  stage.classList.toggle('on-title', state.phase === 'title');
+  stage.classList.toggle('on-end', state.phase === 'ended');
+  stage.dataset.scenery = world.scenery;
   drawInterpolated(state, prevTick, acc / TICK_MS, () => world.render(state, now));
+  if (state.phase === 'title') screens.updateTitle(titleInfo(), world.scenery);
   sound.update(state, world.fx, now);
   relay?.publishDrunk(state.phase === 'playing' || state.phase === 'paused' ? drunkenness(state.sync) : 0, now);
   if (relay && world.scenery !== sentScenery) relay.publishScenery((sentScenery = world.scenery)); // the radio plays XMAS FM in the snow

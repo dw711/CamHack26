@@ -136,6 +136,17 @@ export const CONFIG = {
     maxPitch: 0.05, // rad (~2.9 deg)
   },
 
+  // Title and end screens (render/scene.ts dither pass): three tones per scenery, dark to light,
+  // plus the UI tint used for the frame and selection. Light sources keep their real colour.
+  duotone: {
+    forest: { tones: [0x06140d, 0x2f7a50, 0xb7f0c8], tint: 0x9fe8b8 },
+    snow: { tones: [0x0a1420, 0x4f7896, 0xe4f2fb], tint: 0xbfe3f7 },
+    mountain: { tones: [0x0b0d12, 0x4a5563, 0xd5dbe3], tint: 0xc3ccd8 },
+    desert: { tones: [0x140a04, 0x8a5a2c, 0xf4d9a8], tint: 0xf0c98a },
+    city: { tones: [0x0d0418, 0x7a2a8c, 0xffb8f2], tint: 0xff8ae6 },
+  },
+  ditherGain: 2.1, // brightens the night scene before dithering so the road and trees read
+
   // Drunk ranks (sim/rank.ts): S Sober, A Addled, B Boozy, C Cooked, D Drop-dead drunk.
   // Cut-offs are for S, A, B, C in that order; anything worse is D.
   rank: {

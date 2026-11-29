@@ -44,7 +44,7 @@ interface Look {
 }
 const LOOKS: Record<Scenery, Look> = {
   forest: { fog: C.fog, ground: C.ground, road: C.road, tree: C.tree, lamp: C.sodium, gap: 0.35, precip: RAIN, fogMul: 1 },
-  snow: { fog: 0x5d6a73, ground: 0xdde6ec, road: 0x33393d, tree: 0x2f4a42, lamp: C.sodium, gap: 0.4, precip: SNOW, fogMul: 1 },
+  snow: { fog: 0x5d6a73, ground: 0xdde6ec, road: 0x33393d, tree: 0x2f4a42, lamp: 0xffe6c0, gap: 0.4, precip: SNOW, fogMul: 1 },
   mountain: { fog: 0x262b34, ground: 0x2a2c2a, road: C.road, tree: 0x18241e, lamp: C.sodium, gap: 0.5, precip: RAIN, fogMul: 0.8 },
   desert: { fog: 0x4a3420, ground: 0x6b5232, road: 0x3a3530, tree: 0x3e4a26, lamp: C.sodium, gap: 0.8, precip: DUST, fogMul: 0.9 },
   city: { fog: 0x140a22, ground: 0x0c0a14, road: 0x1a1824, tree: 0x161226, lamp: 0x22e6ff, gap: 0.25, precip: RAIN, fogMul: 0.6 },
@@ -199,6 +199,35 @@ export class World {
   private cockpitParts: THREE.Object3D[] = [];
   private inertia = { ready: false, last: 0, yaw: 0, roll: 0, pitch: 0, prevYaw: 0, prevSpeed: 0 };
   readonly fx: RenderFx = { flashUntil: 0, flash: 0, thunderIn: null, thunderAt: null };
+  /** Title and end screens: draw the scene dithered in the scenery's three duotone tones. */
+  dither = false;
+  private ditherTarget = new THREE.WebGLRenderTarget(RENDER_W, RENDER_H, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  private ditherScene = new THREE.Scene();
+  private ditherCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private ditherMat = new THREE.ShaderMaterial({
+    uniforms: { tScene: { value: null }, tones: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, gain: { value: 2 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    // 4×4 ordered (Bayer) dither across three tones. Bright, saturated pixels (lamps, tail lights,
+    // neon) and near-white ones (headlights) keep their real colour, so lights stay sharp.
+    fragmentShader: `
+      uniform sampler2D tScene; uniform vec3 tones[3]; uniform float gain; varying vec2 vUv;
+      float bayer(vec2 p) {
+        int i = int(mod(p.x, 4.0)) + int(mod(p.y, 4.0)) * 4;
+        int m[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+        return (float(m[i]) + 0.5) / 16.0;
+      }
+      void main() {
+        vec3 c = pow(texture2D(tScene, vUv).rgb, vec3(1.0 / 2.2)); // the target holds linear colour
+        float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
+        float lum = dot(c, vec3(0.3, 0.59, 0.11));
+        if ((mx > 0.85 && mx - mn > 0.45) || lum > 0.96) { gl_FragColor = vec4(c, 1.0); return; }
+        float v = clamp(lum * gain, 0.0, 1.0) * 2.0 + bayer(gl_FragCoord.xy) - 0.5;
+        int k = int(clamp(floor(v + 0.5), 0.0, 2.0));
+        gl_FragColor = vec4(k == 0 ? tones[0] : k == 1 ? tones[1] : tones[2], 1.0);
+      }`,
+    depthTest: false,
+    depthWrite: false,
+  });
 
   constructor(canvas: HTMLCanvasElement) {
     // preserveDrawingBuffer so the HUD can copy strips for the screen-tear effect.
@@ -239,6 +268,26 @@ export class World {
     this.scene.add(this.crash.group, this.homecoming.group);
 
     this.scene.add(this.horizon);
+
+    // Full-screen triangle for the dither pass.
+    const tri = new THREE.BufferGeometry();
+    tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+    this.ditherScene.add(new THREE.Mesh(tri, this.ditherMat));
+  }
+
+  /**
+   * Where an obstacle is in the view, for the title's hazard tags: x, y and width as 0..1 of the
+   * canvas, and whether it is in front of the camera and on screen. Call after render().
+   */
+  projectObstacle(o: Obstacle): { x: number; y: number; w: number; visible: boolean } {
+    const at = (lat: number) => {
+      const p = this.line.at(o.z, lat);
+      return new THREE.Vector3(p.x, 0.6, p.z).project(this.camera);
+    };
+    const c = at(o.x);
+    const w = Math.abs(at(o.x + o.w / 2).x - at(o.x - o.w / 2).x) / 2;
+    const visible = c.z < 1 && Math.abs(c.x) <= 1 && Math.abs(c.y) <= 1;
+    return { x: (c.x + 1) / 2, y: (1 - c.y) / 2, w, visible };
   }
 
   private spawnDrop(i: number, y: number, r: () => number = Math.random, x = (r() - 0.5) * 14): void {
@@ -681,7 +730,20 @@ export class World {
     if (onSet) this.fog.density = 0.02; // the set is small: keep the storm, lose the thick fog
     this.horizon.position.set(this.rig.position.x, 0, this.rig.position.z);
     this.animateScenery?.(now, car.z);
-    this.renderer.render(this.scene, this.camera);
+    if (this.dither) {
+      const tones = CONFIG.duotone[this.scenery].tones;
+      const col = new THREE.Color();
+      tones.forEach((hex, i) => {
+        col.setHex(hex, THREE.LinearSRGBColorSpace); // written to the screen as-is, so keep the sRGB values
+        (this.ditherMat.uniforms.tones.value as THREE.Vector3[])[i].set(col.r, col.g, col.b);
+      });
+      this.ditherMat.uniforms.gain.value = CONFIG.ditherGain;
+      this.ditherMat.uniforms.tScene.value = this.ditherTarget.texture;
+      this.renderer.setRenderTarget(this.ditherTarget);
+      this.renderer.render(this.scene, this.camera);
+      this.renderer.setRenderTarget(null);
+      this.renderer.render(this.ditherScene, this.ditherCam);
+    } else this.renderer.render(this.scene, this.camera);
   }
 
   /**
