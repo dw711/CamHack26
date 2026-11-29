@@ -16,7 +16,7 @@
 
 import { CONFIG, LEFT_LANE_X, RIGHT_LANE_X } from './config';
 import { band } from './car';
-import { curvatureAt } from './route';
+import { curvatureAt, rand } from './route';
 import { windowScale } from './modes';
 import type { Action, GameState, InputEvent, Obstacle, Role } from './state';
 
@@ -26,6 +26,11 @@ export interface Bot {
   /** Stick practice: swing the target speed between these, so every gear change comes up. */
   cycle: { lo: number; hi: number; up: boolean } | null;
   avoid: boolean; // demo: change lane round obstacles and traffic
+  human: boolean; // demo: presses land a reaction time late, and some obstacles are seen late
+  queue: InputEvent[]; // human: presses waiting out their reaction time
+  sent: Partial<Record<Action, boolean>>; // human: what each key was last told to do (the queue may not have landed yet)
+  lastDue: Partial<Record<Action, number>>; // human: due time of each key's last queued press, so a key's presses never swap order
+  seenLate: Map<number, boolean>; // human: obstacle id -> only noticed late (decided once, when first looked at)
   stopEveryM: number | null; // clutch practice: come to a stop this often, so there are pull-aways
   stopHoldMs: number; // how long it waits at a stop before pulling away
   // Working state:
@@ -42,12 +47,17 @@ export interface Bot {
   intoBendUntil: number; // ms, holds the into-bend steer key so the corner cue sees it
 }
 
-export function createBot(roles: Role[], opts: Partial<Pick<Bot, 'cruiseKmh' | 'cycle' | 'avoid' | 'stopEveryM' | 'stopHoldMs'>> = {}): Bot {
+export function createBot(roles: Role[], opts: Partial<Pick<Bot, 'cruiseKmh' | 'cycle' | 'avoid' | 'human' | 'stopEveryM' | 'stopHoldMs'>> = {}): Bot {
   return {
     roles,
     cruiseKmh: opts.cruiseKmh ?? CONFIG.bot.cruiseKmh,
     cycle: opts.cycle ?? null,
     avoid: opts.avoid ?? false,
+    human: opts.human ?? false,
+    queue: [],
+    sent: {},
+    lastDue: {},
+    seenLate: new Map(),
     stopEveryM: opts.stopEveryM ?? null,
     stopHoldMs: opts.stopHoldMs ?? CONFIG.bot.stopHoldMs,
     laneX: LEFT_LANE_X,
@@ -83,9 +93,10 @@ function gearAfterPending(s: GameState): number {
 }
 
 /** Every unhit obstacle ahead in the lane at x within range metres (see blockerIn). */
-function blockersIn(s: GameState, x: number, range: number): Obstacle[] {
+function blockersIn(s: GameState, x: number, range: number, unseen?: (o: Obstacle) => boolean): Obstacle[] {
   const car = s.car;
   return s.route.obstacles.filter((o) => {
+    if (unseen?.(o)) return false;
     const dz = o.z - car.z;
     const reach = o.speed < 0 ? range * 2.5 : range;
     return !o.hit && dz >= -5 && dz <= reach && Math.abs(o.x - x) <= CONFIG.carHalfWidth + o.w / 2 + CONFIG.bot.dodgeMarginM;
@@ -94,11 +105,11 @@ function blockersIn(s: GameState, x: number, range: number): Obstacle[] {
 
 /** Nearest unhit obstacle ahead that sits in (or will reach) the lane at x, within range metres.
  *  margin: extra side clearance (the default leaves room to spare; 0 = only a real overlap). */
-function blockerIn(s: GameState, x: number, range: number, margin: number = CONFIG.bot.dodgeMarginM): Obstacle | null {
+function blockerIn(s: GameState, x: number, range: number, margin: number = CONFIG.bot.dodgeMarginM, unseen?: (o: Obstacle) => boolean): Obstacle | null {
   const car = s.car;
   let best: Obstacle | null = null;
   for (const o of s.route.obstacles) {
-    if (o.hit) continue;
+    if (o.hit || unseen?.(o)) continue;
     const dz = o.z - car.z;
     // Oncoming cars close the gap fast, so look further for them.
     const reach = o.speed < 0 ? range * 2.5 : range;
@@ -148,6 +159,37 @@ function arrivesFirst(oncoming: Obstacle, target: Obstacle, carZ: number, v: num
   return meetS < passLeftS;
 }
 
+/** Next value 0..1 from the sim's seeded RNG (keeps the demo reproducible in tests). */
+function roll(s: GameState): number {
+  const [v, n] = rand(s.rng);
+  s.rng = n;
+  return v;
+}
+
+/**
+ * Human bot: an obstacle in our lane it missed (never an oncoming car). It doesn't steer or slow
+ * for it; once it's demoNoticeM away it panic-brakes, usually too late, and hits it.
+ */
+function notSeen(s: GameState, bot: Bot, o: Obstacle): boolean {
+  if (!bot.human || o.speed < 0) return false;
+  let late = bot.seenLate.get(o.id);
+  if (late === undefined) {
+    late = roll(s) < CONFIG.bot.demoDistractChance;
+    bot.seenLate.set(o.id, late);
+  }
+  const dz = o.z - s.car.z;
+  const inPath = Math.abs(o.x - s.car.x) <= CONFIG.carHalfWidth + o.w / 2;
+  if (late && !o.hit && inPath && dz > 0 && dz < CONFIG.bot.demoNoticeM) bot.brakeUntil = Math.max(bot.brakeUntil, s.now + CONFIG.bot.demoPanicBrakeMs);
+  return late;
+}
+
+/** Human bot: how late this press lands, ms. */
+function reactionMs(s: GameState): number {
+  const b = CONFIG.bot;
+  const [lo, hi] = roll(s) < b.demoSlowChance ? b.demoSlowMs : b.demoReactMs;
+  return lo + roll(s) * (hi - lo);
+}
+
 /** One tick of bot key presses, as raw input events at time now. */
 export function botEvents(s: GameState, bot: Bot, now: number): InputEvent[] {
   const car = s.car;
@@ -184,11 +226,12 @@ export function botEvents(s: GameState, bot: Bot, now: number): InputEvent[] {
     };
     if (bot.passing === null) {
       bot.laneX = LEFT_LANE_X;
-      const mine = blockerIn(s, LEFT_LANE_X, look);
+      const unseen = (o: Obstacle) => notSeen(s, bot, o);
+      const mine = blockerIn(s, LEFT_LANE_X, look, undefined, unseen);
       if (mine && rightClearForPass(s, mine, v, soft / 3.6)) {
         bot.passing = mine.id;
         bot.laneX = RIGHT_LANE_X;
-      } else for (const o of blockersIn(s, LEFT_LANE_X, look)) hard = Math.min(hard, limitFor(o)); // all of them: slow traffic drives through fallen trees
+      } else for (const o of blockersIn(s, LEFT_LANE_X, look, unseen)) hard = Math.min(hard, limitFor(o)); // all of them: slow traffic drives through fallen trees
     }
     if (bot.passing !== null) {
       const target = s.route.obstacles.find((o) => o.id === bot.passing);
@@ -324,7 +367,20 @@ export function botEvents(s: GameState, bot: Bot, now: number): InputEvent[] {
 
   const out: InputEvent[] = [];
   for (const [action, down] of Object.entries(want) as [Action, boolean][]) {
-    if (raw[action] !== down) out.push({ action, down, t: now });
+    if (!bot.human) {
+      if (raw[action] !== down) out.push({ action, down, t: now });
+      continue;
+    }
+    // Human: queue the press to land a reaction time from now (never before this key's last one).
+    if ((bot.sent[action] ?? raw[action]) === down) continue;
+    bot.sent[action] = down;
+    const due = Math.max(now + reactionMs(s), (bot.lastDue[action] ?? -Infinity) + 1);
+    bot.lastDue[action] = due;
+    bot.queue.push({ action, down, t: due });
+  }
+  if (bot.human) {
+    bot.queue.sort((a, b) => a.t - b.t);
+    while (bot.queue.length && bot.queue[0].t <= now) out.push(bot.queue.shift()!);
   }
   return out;
 }

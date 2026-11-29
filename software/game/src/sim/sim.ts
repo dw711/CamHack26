@@ -68,7 +68,7 @@ export function createState(seed: number, now = 0, mode: Mode = 'driveHome', dif
     lastHitAt: -1e9,
     lastHitKind: null,
     lastHitSeverity: 0,
-    clock: CONFIG.clockStartS,
+    clock: mode === 'demo' ? CONFIG.bot.demoClockS : CONFIG.clockStartS,
     repair: null,
     level: 0,
     spawnedTo: CONFIG.clearStartM,
@@ -91,7 +91,7 @@ export function createState(seed: number, now = 0, mode: Mode = 'driveHome', dif
 
 /** The co-drivers each mode needs: the demo bot plays everything; Practice leaves one role to the person. */
 function makeBot(mode: Mode, practiceRole: Role): Bot | null {
-  if (mode === 'demo') return createBot(['steer', 'gas', 'stick', 'clutch'], { avoid: true });
+  if (mode === 'demo') return createBot(['steer', 'gas', 'stick', 'clutch'], { avoid: true, human: true });
   if (mode !== 'practice') return null;
   const others = (['steer', 'gas', 'stick', 'clutch'] as Role[]).filter((r) => r !== practiceRole);
   const p = CONFIG.practice;
@@ -322,7 +322,10 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
   // Easy: a warm-up with no drain at the start of the run.
   const warmUp = s.difficulty === 'easy' && s.runTime < CONFIG.easy.warmUpS;
   if (s.mode === 'practice') s.sync = CONFIG.practice.sync; // held steady: a medium delay, Misses don't move it
-  else if (s.mode === 'demo') s.sync = 100; // the demo drives sober
+  else if (s.mode === 'demo') {
+    drainSync(s, dt);
+    s.sync = Math.max(CONFIG.bot.demoMinSync, s.sync); // like a run, but with a floor the bot can still drive at
+  }
   else if (s.mode !== 'tutorial' && !warmUp) drainSync(s, dt);
   s.peakBac = Math.max(s.peakBac, bac(drunkenness(s.sync)));
   logLane(s);

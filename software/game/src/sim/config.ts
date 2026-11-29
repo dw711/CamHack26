@@ -18,6 +18,17 @@ export const CONFIG = {
     demoIdleMs: 10000, // title screen untouched this long: the demo starts
     demoStuckMs: 8000, // demo car stopped this long (it never should be): start the next lap
     demoOncomingEvery: 3, // demo keeps one oncoming car in this many, so there are gaps to overtake in
+    // Demo plays like a person, not a robot: every press lands a reaction time late (so paired
+    // actions come out GREAT or GOOD, now and then a MISS), and some obstacles are noticed late
+    // and hit. It never hits an oncoming car: a head-on ends the run.
+    demoReactMs: [40, 170], // usual reaction time range for each key press
+    demoSlowChance: 0.06, // this share of presses are a slow reaction instead
+    demoSlowMs: [260, 480], // a slow reaction
+    demoDistractChance: 0.25, // this share of obstacles in our lane are only seen late
+    demoNoticeM: 14, // a missed obstacle is noticed this close: panic brake, usually too late
+    demoPanicBrakeMs: 500, // how long that panic brake lasts
+    demoClockS: 140, // demo clock start: a human-paced lap takes 90-140 s, and the demo shouldn't sit at 00:00
+    demoMinSync: 60, // sync drains like a real run but never below this (the Practice level the bot is tuned for)
     passSpeedMs: 9, // m/s, the speed it assumes while overtaking from slow or stopped
     stopHoldMs: 700, // rest at a stop this long before pulling away
     shiftMarginKmh: 3, // change up this far below the top of a gear, down this far above the bottom

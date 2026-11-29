@@ -23,7 +23,7 @@ export function updateObstacles(s: GameState, dt: number): void {
       if (!queued) o.z += (o.speed / 3.6) * dt;
     }
     if (o.hit || s.repair) continue; // a broken-down car can't take more damage
-    if (s.mode === 'demo') continue; // the demo never crashes (the bot dodges; this is the safety net)
+    if (s.mode === 'demo' && o.kind === 'oncoming') continue; // the demo hits things like a person, but never head-on (that would end it)
     const reach = o.kind === 'car' || o.kind === 'oncoming' ? 2.2 : o.kind === 'cones' ? 1.5 : 0.7;
     if (Math.abs(o.z - car.z) > reach) continue;
     if (Math.abs(o.x - car.x) > CONFIG.carHalfWidth + o.w / 2) continue;
