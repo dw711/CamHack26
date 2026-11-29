@@ -76,7 +76,7 @@ html, body { margin: 0; height: 100%; background: var(--night); overflow: hidden
 .banner { position: absolute; left: 0; right: 0; top: 200px; text-align: center; font-size: 34px; color: var(--sodium); text-shadow: 0 0 10px rgba(240, 166, 64, 0.6); }
 .hint { position: absolute; left: 0; right: 0; top: 375px; text-align: center; font-size: 30px; color: #ffe6b0; text-shadow: 0 0 6px #000, 0 0 12px #000; }
 
-.keys { position: absolute; left: 560px; top: 560px; display: flex; gap: 8px; font-size: 26px; }
+.keys { position: absolute; right: 26px; top: 560px; display: flex; gap: 8px; font-size: 26px; }
 .key { width: 112px; padding: 6px 0 5px; text-align: center; background: #0a0f0d; border: 2px solid #4b5f55; color: #c9d6cf; transition: background 0.06s; }
 .key-name { line-height: 1; }
 .key-caps { font-size: 19px; line-height: 1; margin-top: 4px; color: var(--sodium); }
@@ -84,7 +84,7 @@ html, body { margin: 0; height: 100%; background: var(--night); overflow: hidden
 @keyframes want { 50% { border-color: var(--sodium); box-shadow: 0 0 14px rgba(240, 166, 64, 0.8); } }
 .key.held { background: #13302b; border-color: var(--sync); color: #e6fffb; }
 .key.miss { border-color: var(--miss); color: var(--miss); background: #1a0b09; }
-.gear-info { position: absolute; left: 560px; top: 628px; font-size: 22px; color: #8fa59b; }
+.gear-info { position: absolute; right: 26px; top: 628px; text-align: right; font-size: 22px; color: #8fa59b; }
 .gear-info.advice { font-size: 28px; color: var(--sodium); text-shadow: 0 0 10px rgba(240, 166, 64, 0.7); animation: blink 0.9s steps(2) infinite; }
 
 .pops { position: absolute; inset: 0; }
@@ -154,7 +154,7 @@ kbd { display: inline-block; min-width: 34px; padding: 1px 8px; margin: 0 2px; f
 .cal-cell.held .cal-state { color: var(--sync); }
 
 /* Big HUD speedometer, bottom right (hud/speedo.ts). */
-.speedo { position: absolute; right: 26px; top: 478px; width: 230px; height: 230px; background: radial-gradient(circle, rgba(4, 10, 9, 0.85) 62%, rgba(4, 10, 9, 0) 72%); border-radius: 50%; }
+.speedo { position: absolute; left: 525px; top: 478px; width: 230px; height: 230px; background: radial-gradient(circle, rgba(4, 10, 9, 0.85) 62%, rgba(4, 10, 9, 0) 72%); border-radius: 50%; }
 .speedo svg { position: absolute; inset: 5px; width: 220px; height: 220px; overflow: visible; }
 .sp-track { fill: none; stroke: #1c2a25; stroke-width: 12; stroke-linecap: round; }
 .sp-band { fill: none; stroke: var(--sync); stroke-width: 12; opacity: 0.55; }

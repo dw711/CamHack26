@@ -311,7 +311,8 @@ export class Hud {
     const rootBox = this.root.getBoundingClientRect();
     const kb = box.getBoundingClientRect();
     const scale = rootBox.width / 1280;
-    p.style.left = `${(kb.left - rootBox.left) / scale + kb.width / scale / 2 - 110}px`;
+    // Clamped inside the 1280 px stage: the key boxes sit at the right edge.
+    p.style.left = `${Math.min(1280 - 228, Math.max(8, (kb.left - rootBox.left) / scale + kb.width / scale / 2 - 110))}px`;
     p.style.top = `${(kb.top - rootBox.top) / scale - 150}px`;
     window.setTimeout(() => p.remove(), POP_MS);
   }
