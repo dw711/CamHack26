@@ -83,13 +83,13 @@
   #power.on .tick { background: var(--amber); box-shadow: 0 0 8px var(--amber); transform: rotate(120deg); }
   .knob-label { font-size: 11px; letter-spacing: .28em; color: var(--muted); }
   .seek { display: flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: .2em; color: var(--muted); }
-  .seek button, #home, #rain, #fs {
+  .seek button, #rain, #fs {
     border: 0; border-radius: 8px; background: linear-gradient(180deg, var(--btn-hi), var(--btn-lo));
     box-shadow: 0 3px 0 #050506, inset 0 1px 0 #ffffff1f; color: #e4e6ea;
   }
   .seek button { width: 48px; height: 40px; font-size: 18px; }
-  .seek button:active, #home:active, #rain:active, #fs:active { transform: translateY(2px); box-shadow: 0 1px 0 #050506, inset 0 1px 0 #ffffff1f; }
-  #home, #rain, #fs { padding: 8px 16px; font-size: 13px; font-weight: 700; letter-spacing: .18em; }
+  .seek button:active, #rain:active, #fs:active { transform: translateY(2px); box-shadow: 0 1px 0 #050506, inset 0 1px 0 #ffffff1f; }
+  #rain, #fs { padding: 8px 16px; font-size: 13px; font-weight: 700; letter-spacing: .18em; }
   /* RAIN shows the game's real state: lit with a green dot = on, dim and crossed out = off. */
   #rain { display: inline-flex; align-items: center; gap: 8px; min-width: 132px; justify-content: center; }
   #rain i { width: 9px; height: 9px; border-radius: 50%; background: #2a2d33; }
@@ -214,7 +214,6 @@
     <div class="spacer"></div>
     <button id="rain" class="unknown" aria-label="Rain and thunder sound in the game" aria-pressed="false"><i></i><span>RAIN ?</span></button>
     <button id="fs" aria-label="Full screen">⛶ FULL</button>
-    <button id="home" aria-label="Back to the title screen">⌂ HOME</button>
     <div class="link"><span class="led" id="led"></span>LINK</div>
   </div>
 
@@ -738,7 +737,6 @@
 
   $('seek-prev').onclick = () => { seek(-1); rdsPos = 0; log('station ' + STATIONS[station].name); };
   $('seek-next').onclick = () => { seek(1); rdsPos = 0; log('station ' + STATIONS[station].name); };
-  $('home').onclick = () => { send({ type: 'home' }); log('sent home'); };
   // The game decides; this button just asks it to flip and then shows what the game reports back.
   function showRain(on) {
     const b = $('rain');

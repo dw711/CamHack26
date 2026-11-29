@@ -157,7 +157,7 @@ function menu(action: MenuAction): void {
   else if (action === 'title') restart(true);
 }
 
-/** The Echo Show's HOME button, and Esc on the end and calibration screens: back to the title screen. */
+/** Esc on the end and calibration screens: back to the title screen. */
 function goToTitle(): void {
   lastInputAt = performance.now();
   if (state.phase !== 'title' || state.mode === 'demo') restart(true);
@@ -222,7 +222,6 @@ if (topicParam !== null) {
   void import('./echo/relay').then(({ startRelay, DEFAULT_TOPIC, DEFAULT_BROKER }) => {
     relay = startRelay(topicParam || DEFAULT_TOPIC, {
       scenery: applyScenery,
-      home: goToTitle,
       ambience: () => sound.toggleAmbience(),
       hello: () => { sentScenery = null; sentRainOn = null; }, // the frame loop resends both
     }, params.get('broker') || DEFAULT_BROKER);

@@ -1,5 +1,5 @@
 // Echo Show link: the game is the "laptop" role, public/radio.html the "Echo Show" role. Same message
-// shapes as relay-test.html (choice, ping -> pong), plus drunk / scenery / rain / hello / home / ambience.
+// shapes as relay-test.html (choice, ping -> pong), plus drunk / scenery / rain / hello / ambience.
 // Transport: a free public MQTT broker over secure WebSockets. It replaced ntfy.sh, whose free tier caps
 // each internet address at 250 messages per 12 h, which a demo day used up.
 
@@ -29,7 +29,6 @@ export interface Relay {
 
 export interface RelayHandlers {
   scenery: (scenery: string) => void; // Show picked a scenery
-  home: () => void; // HOME button
   ambience: () => void; // RAIN button: toggle rain/thunder sound
   hello: () => void; // the Show (re)connected: send it the current scenery and rain state again
 }
@@ -56,7 +55,6 @@ export function startRelay(topic: string, on: RelayHandlers, broker = DEFAULT_BR
     try { msg = JSON.parse(payload.toString()); } catch { return; } // not ours
     // Our own drunk/scenery/rain messages echo back too; nothing below matches them.
     if (msg.type === 'choice' && typeof msg.scenery === 'string') on.scenery(msg.scenery);
-    else if (msg.type === 'home') on.home();
     else if (msg.type === 'ambience') on.ambience();
     else if (msg.type === 'hello') on.hello();
     else if (msg.type === 'ping') send({ type: 'pong', id: msg.id });
