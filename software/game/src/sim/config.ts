@@ -136,6 +136,20 @@ export const CONFIG = {
     maxPitch: 0.05, // rad (~2.9 deg)
   },
 
+  // Drunk ranks (sim/rank.ts): S Sober, A Addled, B Boozy, C Cooked, D Drop-dead drunk.
+  // Cut-offs are for S, A, B, C in that order; anything worse is D.
+  rank: {
+    bands: [0.8, 0.6, 0.4, 0.2], // shared 20% bands: live sync, peak BAC, Endless average sync
+    timeLeft: [0.4, 0.25, 0.1, 1e-9], // Drive Home, home safe: fraction of the clock left
+    distanceNotHome: [2, 2, 0.9, 0.6], // Drive Home not finished: fraction of the route (S and A need getting home)
+    sdlpCm: [15, 25, 45, 80], // lane weaving, lower is better
+    endlessM: [3000, 2000, 1000, 500],
+    endlessLevel: [8, 6, 4, 2],
+    crewPct: [90, 80, 65, 50], // each player's timing %
+    endlessChallengeLevel: 5,
+    bonus: { noHeadOn: 500, noStalls: 500, perStreak: 100, perLevel: 100, headOn: -2000 },
+  },
+
   // Echo Show radio relay (src/echo/relay.ts). ntfy.sh limits free messages, so send little.
   echo: {
     dStep: 0.1, // drunkenness is rounded to this before sending; only changes are sent

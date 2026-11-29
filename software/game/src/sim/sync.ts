@@ -1,5 +1,6 @@
 import { CONFIG } from './config';
 import { recordLoss } from './losses';
+import { EVENT_ROLES } from './rank';
 import type { GameState, Rating, Role, SyncKind } from './state';
 
 /** How each kind of Miss is named in the loss list and the end-screen totals. */
@@ -38,6 +39,8 @@ export function applyRating(
   s.bestStreak = Math.max(s.bestStreak, s.streak);
   s.syncPoints += Math.round(CONFIG.points[rating] * multiplier(s.streak));
   s.lateCounts[late] += 1;
+  for (const r of EVENT_ROLES[kind]) s.roleTally[r].events += 1;
+  if (rating === 'MISS') s.roleTally[late].late += 1;
   s.ratings.push({ id: s.nextRatingId++, kind, rating, late, gapMs, t, note });
   if (s.ratings.length > MAX_RATINGS) s.ratings.shift();
 }

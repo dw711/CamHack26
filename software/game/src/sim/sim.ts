@@ -44,6 +44,10 @@ export function createState(seed: number, now = 0, mode: Mode = 'driveHome', dif
     ratings: [],
     nextRatingId: 1,
     lateCounts: { steer: 0, gas: 0, stick: 0, clutch: 0 },
+    roleTally: { steer: { events: 0, late: 0 }, gas: { events: 0, late: 0 }, stick: { events: 0, late: 0 }, clutch: { events: 0, late: 0 } },
+    stalls: 0,
+    syncSum: 0,
+    syncTicks: 0,
     pullAwayClutchUpAt: null,
     shiftRatedThisClutch: false,
     earlyShift: null,
@@ -101,6 +105,7 @@ function stallMiss(s: GameState, late: Role, t: number, note: string, keyDelay?:
 
 /** A stall is a Miss on Hard. On Easy it is only explained (and the engine restarts by itself). */
 function rateStall(s: GameState, late: Role, t: number, note: string): void {
+  s.stalls += 1;
   if (s.difficulty === 'easy') s.banner = { text: `${note.toUpperCase()} · NO PENALTY ON EASY`, at: t };
   else applyRating(s, 'stall', 'MISS', late, null, t, note);
 }
@@ -289,6 +294,8 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
   const warmUp = s.difficulty === 'easy' && s.runTime < CONFIG.easy.warmUpS;
   if (s.mode !== 'tutorial' && !warmUp) drainSync(s, dt);
   s.peakBac = Math.max(s.peakBac, bac(drunkenness(s.sync)));
+  s.syncSum += s.sync;
+  s.syncTicks += 1;
   logLane(s);
   if (s.mode === 'driveHome') updateDriveHome(s, dt);
   else if (s.mode === 'endless') updateEndless(s);
