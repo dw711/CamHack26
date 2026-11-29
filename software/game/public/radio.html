@@ -247,7 +247,7 @@
   const PARAMS = new URLSearchParams(location.search);
   const TOPIC = PARAMS.get('topic') || 'camhack-driving-k7q2m9x4p1';
   const BROKER = PARAMS.get('broker') || 'wss://broker.emqx.io:8084/mqtt'; // same default as src/echo/relay.ts
-  const CHANNEL = 'out-of-sync/' + TOPIC; // same as channelFor() in src/echo/relay.ts
+  const CHANNEL = 'bac-to-the-future/' + TOPIC; // same as channelFor() in src/echo/relay.ts
   const PING_TIMEOUT_MS = 5000;
   const BURST_GAP_MS = 300;
 

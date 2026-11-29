@@ -354,7 +354,7 @@ kbd { display: inline-block; min-width: 34px; padding: 1px 8px; margin: 0 2px; f
 .hud.demo .key.held { opacity: 1; box-shadow: 0 0 18px rgba(95, 224, 208, 0.6); }
 .demo-strip { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; font-family: VT323, monospace; pointer-events: none; }
 /* The wordmark as on the title (.t-logo): notched Bungee in the light ink, with a glow in the scenery tint. */
-.demo-strip b { font-family: Bungee, Impact, sans-serif; font-weight: 400; font-size: 48px; line-height: .95; letter-spacing: -.02em; color: transparent;
-  background: repeating-linear-gradient(115deg, var(--tfg) 0 32px, transparent 32px 35px); -webkit-background-clip: text; background-clip: text;
+.demo-strip b { font-family: Bungee, Impact, sans-serif; font-weight: 400; font-size: 32px; line-height: .95; letter-spacing: -.02em; color: transparent; /* 32 px: the longer name fits the strip's old width */
+  background: repeating-linear-gradient(115deg, var(--tfg) 0 21px, transparent 21px 23px); -webkit-background-clip: text; background-clip: text;
   filter: drop-shadow(0 0 10px color-mix(in srgb, var(--tint, #9fe8b8) 35%, transparent)) drop-shadow(0 2px 0 #000); }
 .demo-strip span { margin-top: 2px; padding: 0 8px; font-size: 24px; letter-spacing: .06em; background: var(--tint, #9fe8b8); color: var(--tbg, #040a07); animation: blink 1.2s steps(2) infinite; }

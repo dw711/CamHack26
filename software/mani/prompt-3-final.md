@@ -105,7 +105,7 @@ C4. HUD restyle (fonts from Google Fonts: VT323 for HUD text, Bangers for rating
 PART D: MODES AND SCREENS
 ==================================================================
 
-D1. Title and select screen (replaces the start screen): "OUT OF SYNC" in Bangers 96 px, under it "Four drivers. One car. Get home." in Inter, then a menu of three options: DRIVE HOME, ENDLESS, TUTORIAL. W / S or the arrow keys move the highlight, Enter picks. At the bottom: "Don't drink and drive." Key M during a run abandons the run and returns here.
+D1. Title and select screen (replaces the start screen): "BAC TO THE FUTURE" in Bangers 96 px, under it "Four drivers. One car. Get home." in Inter, then a menu of three options: DRIVE HOME, ENDLESS, TUTORIAL. W / S or the arrow keys move the highlight, Enter picks. At the bottom: "Don't drink and drive." Key M during a run abandons the run and returns here.
 
 D2. Calibration check (after picking Drive Home or Endless): the four key boxes large in the centre, "Each player: press your key". A box lights while its keys are held and gets a green tick once any of its keys has been pressed. When all four have ticks, show "READY!" and start the run 1 s later. Enter skips straight to the run at any time.
 

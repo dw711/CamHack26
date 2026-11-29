@@ -175,7 +175,7 @@ HTML text over the canvas, monospace font, no images.
 ========================================
 12. SCREENS
 ========================================
-- Start screen (shown when the page loads): black background, "OUT OF SYNC" in large letters, under it "Press Enter to drive home". Enter starts a run.
+- Start screen (shown when the page loads): black background, "BAC TO THE FUTURE" in large letters, under it "Press Enter to drive home". Enter starts a run.
 - End screen (when a run ends): the result in large letters (HOME SAFE in green, OUT OF TIME in orange, WRECKED in red), then the score, the best streak and the distance driven in metres, then the line "Don't drink and drive.", then "Press Enter to play again". Enter or R starts a new run with a new seed.
 ```
 

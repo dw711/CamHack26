@@ -10,7 +10,7 @@ export const DEFAULT_TOPIC = 'camhack-driving-k7q2m9x4p1';
 // shortcut: public broker, anyone who knows the topic can read or send; use a random ?topic= for the demo.
 export const DEFAULT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
 /** MQTT topic for a ?topic= value; radio.html builds the same string. */
-export const channelFor = (topic: string) => 'out-of-sync/' + topic;
+export const channelFor = (topic: string) => 'bac-to-the-future/' + topic;
 
 /** The value to send now, or null to send nothing (unchanged, or too soon after the last send). */
 export function nextDrunkSend(lastSent: number | null, lastAt: number, d: number, now: number): number | null {

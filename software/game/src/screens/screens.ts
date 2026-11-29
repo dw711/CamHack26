@@ -41,7 +41,7 @@ export class Screens {
       <pre class="t-code">render(scene, dither = BAYER_4x4, ink = scenery.dark, paper = scenery.tint);
 lights.draw(UNDITHERED); // lamps, tail lights and cat's eyes stay sharp</pre>
       <div class="t-left">
-        <div class="t-logo">OUT OF<br>SYNC</div>
+        <div class="t-logo">BAC TO THE<br>FUTURE</div>
         <pre class="t-boot"></pre>
         <div class="t-menu">
           <button data-mode="driveHome">DRIVE HOME</button><button data-mode="endless">ENDLESS</button><button data-mode="tutorial">TUTORIAL</button><button data-pick="controls">CONTROLS</button>
@@ -94,7 +94,7 @@ lights.draw(UNDITHERED); // lamps, tail lights and cat's eyes stay sharp</pre>
     // Title-screen demo: the car drives itself; this strip says how to get back.
     this.demo = document.createElement('div');
     this.demo.className = 'demo-strip';
-    this.demo.innerHTML = '<b>OUT OF SYNC</b><span>DEMO · PRESS ANY KEY TO PLAY</span>';
+    this.demo.innerHTML = '<b>BAC TO THE FUTURE</b><span>DEMO · PRESS ANY KEY TO PLAY</span>';
     stage.append(this.title, this.end, this.paused, this.controls, this.demo);
   }
 

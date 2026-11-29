@@ -1,4 +1,4 @@
-# CamHack26: Out of Sync
+# CamHack26: BAC to the Future
 
 > Four drunk university students drive one car home through a storm. The less in sync they are, the drunker the car gets.
 
