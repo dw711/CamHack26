@@ -1,11 +1,9 @@
 // Title / mode select (Drive Home, Endless, Tutorial) and end screen.
 
-import { CONFIG } from '../sim/config';
 import { keyLabel } from '../input/keyboard';
-import { worstCauses } from '../sim/losses';
-import { sdlpVerdict } from '../sim/sdlp';
 import type { GameState, Mode, Role } from '../sim/state';
-import { hazardLabel, type Scenery } from '../render/scene';
+import type { Scenery } from '../render/scene';
+import { RANKS, type Rank } from '../sim/rank';
 
 const MODE_NAME: Record<Mode, string> = { driveHome: 'DRIVE HOME', endless: 'ENDLESS', tutorial: 'TUTORIAL' };
 const MODE_BLURB: Record<Mode, string> = {
@@ -59,7 +57,7 @@ lights.draw(UNDITHERED); // lamps, tail lights and cat's eyes stay sharp</pre>
       });
     }
     this.end = document.createElement('div');
-    this.end.className = 'screen end';
+    this.end.className = 'end-e3';
     this.controls = document.createElement('div');
     this.controls.className = 'controls-pop';
     this.controls.innerHTML = `<div class="controls-box">
@@ -121,8 +119,8 @@ lights.draw(UNDITHERED); // lamps, tail lights and cat's eyes stay sharp</pre>
       set('.sound-label', `ALL SOUND: ${audio.sound ? 'ON' : 'OFF'}`);
     }
     const showEnd = s.phase === 'ended' && !!s.result;
-    if (showEnd && this.end.style.display !== 'flex') this.renderEnd(s, runScenery);
-    this.end.style.display = showEnd ? 'flex' : 'none';
+    if (showEnd && this.end.style.display !== 'block') this.renderEnd(s, runScenery);
+    this.end.style.display = showEnd ? 'block' : 'none';
   }
 
   /** Live parts of the title: boot lines and the hazard tags over the live view. */
@@ -153,41 +151,57 @@ lights.draw(UNDITHERED); // lamps, tail lights and cat's eyes stay sharp</pre>
     if (tags.innerHTML !== html) tags.innerHTML = html;
   }
 
+  /** E3 rank screen (mockups/end-screen-rank): graded criteria, crew, bonuses, rank, challenge, total. */
   private renderEnd(s: GameState, scenery: Scenery): void {
     const r = s.result!;
     const good = r.outcome === 'HOME SAFE';
-    const over = r.peakBac > CONFIG.bacLimit;
+    const rk = (rank: Rank, cls = '') => `<span class="rk rk${rank} ${cls}"><b>${RANKS[rank].letter}</b><i>${RANKS[rank].rest}</i></span>`;
+    const num = (v: number, fmt: string, text: string) => `<b class="e-num" data-to="${v}" data-fmt="${fmt}">${text}</b>`;
+    const pts = (n: number) => `${n < 0 ? '-' : '+'}${Math.abs(n).toLocaleString('en-GB')}`;
+    const late = r.mostLate;
     this.end.innerHTML = `
-      <h2 class="${good ? 'twist' : 'bad'}">${good ? 'HOME SAFE?' : r.outcome}</h2>
-      ${good ? '<p class="twist-line">You never made it home. Your car is totalled outside the pub.</p>' : ''}
-      <div class="end-grid">
-        <div><span>SCORE</span><b>${r.score.toLocaleString('en-GB')}</b></div>
-        <div><span>BEST STREAK</span><b>${r.bestStreak}</b></div>
-        <div><span>DISTANCE</span><b>${s.mode === 'endless' ? `${Math.round(r.distance).toLocaleString('en-GB')} m · LVL ${s.level + 1}` : `${Math.round(r.distance)} / ${s.route.length} m`}</b></div>
-        <div><span>MOST OFTEN LATE</span><b>${r.mostLate ? ROLE_NAME[r.mostLate] : '-'}</b></div>
+      <div class="e-card">
+        <div class="e-ttl">
+          <h3 class="${r.outcome === 'HEAD-ON CRASH' || r.outcome === 'WRECKED' ? 'bad' : ''}">${good ? 'HOME SAFE?' : r.outcome}</h3>
+          <p>-- ${MODE_NAME[s.mode]} · ${scenery === 'city' ? 'NEON CITY' : scenery.toUpperCase()} · ${s.difficulty.toUpperCase()} --</p>
+          ${good ? '<p class="e-twist">...you\'re still in the pub car park. The car is totalled.</p>' : ''}
+        </div>
+        <div class="e-col">
+          ${r.grades.map((g) => `<div class="e-stat"><div class="e-box"><span>${g.label}:</span><b>${g.value}</b></div>${rk(g.rank, 'e-stamp')}</div>`).join('')}
+          <div class="e-box e-bonus">${r.bonuses.map((b) => `<div class="${b.pts < 0 ? 'neg' : ''}">${b.pts < 0 ? '-' : '+'} ${b.label} <span class="n">(${pts(b.pts)}<em>P</em>)</span></div>`).join('')}</div>
+          <div class="e-crewlbl"><span>CREW:</span><span>${late ? `${ROLE_NAME[late].toUpperCase()} LATE ×${s.lateCounts[late]}` : 'NOBODY LATE'}</span></div>
+          <div class="e-crew">${r.crew.map((c) => `<div class="bg-rk${c.rank}${c.role === late ? ' late' : ''}"><span class="e-crew-rk"><b>${RANKS[c.rank].letter}</b>${RANKS[c.rank].rest}</span>${ROLE_NAME[c.role].toUpperCase()} ${c.pct}%</div>`).join('')}</div>
+        </div>
+        <div class="e-col">
+          <div class="e-rank rk${r.rank} e-stamp"><b>${RANKS[r.rank].letter}</b><i>${RANKS[r.rank].rest}</i></div>
+          <div class="e-chl">CHALLENGE:</div>
+          <div class="e-box e-challenge ${r.challenge.met ? 'met' : 'failed'}">${r.challenge.met ? r.challenge.text : `<s>${r.challenge.text}</s>`}<small>${r.challenge.met ? 'COMPLETE ✓' : 'FAILED ✕'}</small></div>
+          <div class="e-total"><span>TOTAL:</span>${num(r.total, 'pts', `${pts(r.total)}<em>P</em>`)}</div>
+        </div>
       </div>
-      <div class="breathalyser">
-        <div class="bz-title">BREATHALYSER</div>
-        <div class="bz-row"><span>Peak BAC (from sync)</span><b class="${over ? 'over' : ''}">${r.peakBac.toFixed(2)}%${over ? ' OVER LIMIT' : ''}</b></div>
-        <div class="bz-row"><span>Lane weaving (SDLP)</span><b>${Math.round(r.sdlpCm)} cm · ${sdlpVerdict(r.sdlpCm)}</b></div>
-      </div>
-      <div class="costs">
-        <div class="bz-title">WHAT COST YOU</div>
-        ${costs(s, scenery)}
-      </div>
-      <p class="psa">Don't drink and drive.</p>
-      <p class="again">R to drive again · ENTER for the title</p>`;
+      <div class="e-foot"><span class="e-psa">DON'T DRINK AND DRIVE.</span><span><kbd>R</kbd> DRIVE AGAIN &nbsp; <kbd>ENTER</kbd> TITLE</span></div>`;
+    this.tally();
+  }
+
+  /** Count the total up, then stamp each grade and the rank in. Keys work throughout. */
+  private tally(): void {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const nums = [...this.end.querySelectorAll<HTMLElement>('.e-num')];
+    const stamps = [...this.end.querySelectorAll<HTMLElement>('.e-stamp')];
+    this.end.classList.add('tallying');
+    const t0 = performance.now();
+    const step = (now: number) => {
+      if (!this.end.isConnected || this.end.style.display === 'none') return;
+      const f = Math.min(1, (now - t0) / 1100), e = 1 - (1 - f) ** 3;
+      for (const el of nums) {
+        const v = Math.round(+el.dataset.to! * e);
+        el.innerHTML = `${v < 0 ? '-' : '+'}${Math.abs(v).toLocaleString('en-GB')}<em>P</em>`;
+      }
+      if (f < 1) return void requestAnimationFrame(step);
+      stamps.forEach((st, i) => setTimeout(() => st.classList.add('in'), 220 * i + 120));
+      setTimeout(() => this.end.classList.remove('tallying'), 220 * stamps.length + 400);
+    };
+    requestAnimationFrame(step);
   }
 }
 
-/** End-screen totals: the causes that lost the most, worst first, so players know what to practise. */
-function costs(s: GameState, scenery: Scenery): string {
-  const worst = worstCauses(s);
-  if (worst.length === 0) return '<div class="cost-row">Nothing. A clean drive!</div>';
-  return worst
-    .map((w) => {
-      const parts = [w.sync > 0 ? `−${w.sync} sync` : '', w.car > 0 ? `−${w.car} car` : ''].filter(Boolean).join(' · ');
-      return `<div class="cost-row"><span>${hazardLabel(w.cause, scenery)} ×${w.count}</span><b>${parts}</b></div>`;
-    })
-    .join('');
-}
