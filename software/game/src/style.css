@@ -328,3 +328,13 @@ kbd { display: inline-block; min-width: 34px; padding: 1px 8px; margin: 0 2px; f
 .end-e3 .e-stamp.in { opacity: 1; animation: estamp 0.28s steps(3) both; }
 @keyframes estamp { from { transform: scale(2.2); } to { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .end-e3 .e-stamp.in { animation: none; } }
+
+/* End screen: one colour only, the scenery tint. Overrides the warn/danger/tint/rank colours inside .end-e3. */
+.end-e3 { --warn: var(--tint); --danger: var(--tint); --tfg: var(--tint); }
+.end-e3 .rk0, .end-e3 .rk1, .end-e3 .rk2, .end-e3 .rk3, .end-e3 .rk4 { color: var(--tint); }
+.end-e3 .bg-rk0, .end-e3 .bg-rk1, .end-e3 .bg-rk2, .end-e3 .bg-rk3, .end-e3 .bg-rk4 { background: var(--tint); }
+.end-e3 .e-twist { color: var(--tint); }
+.end-e3 .e-box { border-color: var(--tint); }
+.end-e3 .e-challenge.met { color: #04100a; }
+.end-e3 .e-challenge.failed { background: rgba(2, 8, 5, 0.86); color: var(--tint); }
+.end-e3 .e-foot kbd { background: var(--tint); }
