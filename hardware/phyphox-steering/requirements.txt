@@ -1,0 +1,2 @@
+# Only needed to type keys. --dry-run and probe.py use the standard library alone.
+evdev>=1.7
