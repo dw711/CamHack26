@@ -1,4 +1,4 @@
-# Art direction: Out of Sync driving game
+# Art direction: BAC to the Future driving game
 
 **A · Ominous storm**: a low-poly PS1-style night drive in a thunderstorm, seen from the driver's seat.
 
