@@ -97,12 +97,28 @@ class PhyphoxClient:
         parts += [f"{name}={g}%7Cgyr_time" for name in GYR_BUFFERS]
         data = self._get_json("/get?" + "&".join(parts))
 
-        buf = data["buffer"]
+        buf = data.get("buffer", {})
+
+        def values(name: str) -> list[float]:
+            # phyphox sometimes leaves a buffer out of a reply (seen once on an iPhone,
+            # probably while the sensors start up). Treat that as "no new samples this
+            # poll", not a crash; the next poll asks again from the same time.
+            return buf.get(name, {}).get("buffer", [])
+
+        acc_t, gyr_t = values("acc_time"), values("gyr_time")
+        acc = {n: values(n) for n in ACC_BUFFERS}
+        gyr = {n: values(n) for n in GYR_BUFFERS}
+        # Only use a sensor's samples if its values line up with its times.
+        if any(len(v) != len(acc_t) for v in acc.values()):
+            acc_t, acc = [], {n: [] for n in ACC_BUFFERS}
+        if any(len(v) != len(gyr_t) for v in gyr.values()):
+            gyr_t, gyr = [], {n: [] for n in GYR_BUFFERS}
+
         s = Samples(
-            acc_time=buf["acc_time"]["buffer"],
-            acc={n: buf[n]["buffer"] for n in ACC_BUFFERS},
-            gyr_time=buf["gyr_time"]["buffer"],
-            gyr={n: buf[n]["buffer"] for n in GYR_BUFFERS},
+            acc_time=acc_t,
+            acc=acc,
+            gyr_time=gyr_t,
+            gyr=gyr,
             measuring=bool(data.get("status", {}).get("measuring")),
         )
         if s.acc_time:
