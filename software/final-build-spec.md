@@ -32,7 +32,7 @@ Everything below is settled; a new session should treat it as fixed unless the t
 | Side of the road | UK: drive on the left, gear stick on the driver's left, oncoming traffic in the right lane |
 | Clutch | Behaves like a real clutch (see Car and gears) |
 | Leaderboard | Not for now. May come back later |
-| Menu | One select screen: Drive Home, Endless, Tutorial |
+| Menu | One select screen: Drive Home, Endless, Tutorial. After 10 s untouched, a self-driving demo plays |
 
 ## Game rules
 
@@ -169,6 +169,7 @@ Sync points = rating points × the streak multiplier (×1, +0.5 per Perfect or G
 ### Screens
 
 1. Title and select screen: **Drive Home**, **Endless**, **Tutorial**. Built as the D2 "Live Scenery" design (`mockups/title-live-scenery/`): the live 3D view sits in a framed box on the right, dithered in the scenery's duotone, with hazard tags on the next hazards (stacked, nearest first) or ROUTE CLEAR; boot lines (route, hazard count, radio link); clickable mode buttons (click again to start) and CONTROLS; scenery chips; the mode and difficulty blurbs.
+   - **Demo** (ported from the `demo-hud-ghost-inputs` branch; `sim/bot.ts`, `CONFIG.bot`): after 10 s with no key, click or Echo Show input on the title screen, the car drives itself round a Drive Home road with obstacles, at about 60 km/h, played like a person rather than a robot: each key press lands a reaction time late (40–170 ms, now and then 260–480 ms), so ratings come out PERFECT, GREAT, GOOD and the odd MISS; sync drains like a run but never below 60; about one obstacle in four in its lane is missed and hit. It never hits an oncoming car (a head-on would end it), keeps one oncoming car in three so it can overtake, and slow traffic queues behind it. It shows the full driving HUD, including the rank meter: the bot's key presses light the key boxes like a player's (stick taps stay lit 150 ms), and the clock counts down but never ends the run. A "DEMO · PRESS ANY KEY TO PLAY" strip sits at the top centre. Each lap is a new road in the next scenery. Any key or click, or a scenery pick or HOME on the Echo Show, goes back to the title screen in the picked scenery and does nothing else.
 2. Calibration check (before Drive Home and Endless; the Tutorial skips it): each player presses their key, and the game shows it light up. Starts the run by itself 1.2 s after all four have pressed. Skippable with Enter.
 3. Tutorial (picked from the select screen): a scripted pull-away and first gear change, about 20 s.
 4. Driving (mockup A), with rating pops (mockup B) and drunk effects (mockup C).

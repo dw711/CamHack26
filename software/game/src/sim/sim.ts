@@ -9,6 +9,7 @@ import { repairKey, updateRepair } from './repair';
 import { generateRoute } from './route';
 import { logLane } from './sdlp';
 import { ACTIONS, type Action, type Difficulty, type GameState, type Held, type Effect, type InputEvent, type Mode, type Role } from './state';
+import { botEvents, createBot } from './bot';
 import { applyRating, drainSync, rate } from './sync';
 
 const noKeys = (): Held => Object.fromEntries(ACTIONS.map((a) => [a, false])) as Held;
@@ -16,7 +17,12 @@ const noKeys = (): Held => Object.fromEntries(ACTIONS.map((a) => [a, false])) as
 export function createState(seed: number, now = 0, mode: Mode = 'driveHome', difficulty: Difficulty = 'hard'): GameState {
   const endless = mode === 'endless';
   const route = endless ? generateRoute(seed, CONFIG.endlessLengthM, false) : generateRoute(seed);
-  if (endless) route.checkpoints = [];
+  if (endless || mode === 'demo') route.checkpoints = [];
+  // Demo: a Drive Home road, obstacles and all, but with fewer oncoming cars so the bot finds gaps to overtake in.
+  if (mode === 'demo') {
+    let n = 0;
+    route.obstacles = route.obstacles.filter((o) => o.kind !== 'oncoming' || n++ % CONFIG.bot.demoOncomingEvery === 0);
+  }
   // Tutorial: a straight, empty road with no corner markers.
   if (mode === 'tutorial') {
     route.obstacles = [];
@@ -60,7 +66,7 @@ export function createState(seed: number, now = 0, mode: Mode = 'driveHome', dif
     lastHitAt: -1e9,
     lastHitKind: null,
     lastHitSeverity: 0,
-    clock: CONFIG.clockStartS,
+    clock: mode === 'demo' ? CONFIG.bot.demoClockS : CONFIG.clockStartS,
     repair: null,
     level: 0,
     spawnedTo: CONFIG.clearStartM,
@@ -75,6 +81,7 @@ export function createState(seed: number, now = 0, mode: Mode = 'driveHome', dif
     losses: [],
     nextLossId: 1,
     lossTally: {},
+    bot: mode === 'demo' ? createBot(['steer', 'gas', 'stick', 'clutch'], { avoid: true, human: true }) : null,
   };
 }
 
@@ -249,6 +256,7 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
     updateDriveHome(s, dt);
     return;
   }
+  if (s.bot) events = [...events, ...botEvents(s, s.bot, now)]; // demo: the bot presses keys like a player
   for (const ev of events) onRawEvent(s, ev);
 
   // A stick press whose clutch never came: the gears grind.
@@ -292,12 +300,16 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
   // Tutorial: no clock and no sync drain, so nobody is punished while learning.
   // Easy: a warm-up with no drain at the start of the run.
   const warmUp = s.difficulty === 'easy' && s.runTime < CONFIG.easy.warmUpS;
-  if (s.mode !== 'tutorial' && !warmUp) drainSync(s, dt);
+  if (s.mode === 'demo') {
+    drainSync(s, dt);
+    s.sync = Math.max(CONFIG.bot.demoMinSync, s.sync); // like a run, but with a floor the bot can still drive at
+  } else if (s.mode !== 'tutorial' && !warmUp) drainSync(s, dt);
   s.peakBac = Math.max(s.peakBac, bac(drunkenness(s.sync)));
   s.syncSum += s.sync;
   s.syncTicks += 1;
   logLane(s);
   if (s.mode === 'driveHome') updateDriveHome(s, dt);
+  else if (s.mode === 'demo') s.clock = Math.max(0, s.clock - dt); // looks like Drive Home, but never ends the run
   else if (s.mode === 'endless') updateEndless(s);
 }
 

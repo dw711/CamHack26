@@ -338,3 +338,9 @@ kbd { display: inline-block; min-width: 34px; padding: 1px 8px; margin: 0 2px; f
 .end-e3 .e-challenge.met { color: #04100a; }
 .end-e3 .e-challenge.failed { background: rgba(2, 8, 5, 0.86); color: var(--tint); }
 .end-e3 .e-foot kbd { background: var(--tint); }
+
+/* Title-screen demo (main.ts startDemo): a strip at the top centre, and the bot's ghost presses glow. */
+.hud.demo .key.held { opacity: 1; box-shadow: 0 0 18px rgba(95, 224, 208, 0.6); }
+.demo-strip { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; font-family: VT323, monospace; pointer-events: none; }
+.demo-strip b { font-family: Bungee, Impact, sans-serif; font-weight: normal; font-size: 40px; letter-spacing: 2px; color: var(--sync); text-shadow: 3px 0 0 rgba(255, 59, 47, 0.6); }
+.demo-strip span { font-size: 26px; color: #e8f4ff; animation: blink 1.2s steps(2) infinite; }

@@ -136,6 +136,49 @@ export const CONFIG = {
     maxPitch: 0.05, // rad (~2.9 deg)
   },
 
+  // Computer co-driver (sim/bot.ts): the title-screen demo. Ported from the demo-hud-ghost-inputs branch.
+  bot: {
+    cruiseKmh: 60, // demo speed ("medium")
+    demoIdleMs: 10000, // title screen untouched this long: the demo starts
+    demoStuckMs: 8000, // demo car stopped this long (it never should be): start the next lap
+    demoOncomingEvery: 3, // demo keeps one oncoming car in this many, so there are gaps to overtake in
+    // Demo plays like a person, not a robot: every press lands a reaction time late (so paired
+    // actions come out GREAT or GOOD, now and then a MISS), and some obstacles are noticed late
+    // and hit. It never hits an oncoming car: a head-on ends the run.
+    demoReactMs: [40, 170], // usual reaction time range for each key press
+    demoSlowChance: 0.06, // this share of presses are a slow reaction instead
+    demoSlowMs: [260, 480], // a slow reaction
+    demoDistractChance: 0.25, // this share of obstacles in our lane are only seen late
+    demoNoticeM: 14, // a missed obstacle is noticed this close: panic brake, usually too late
+    demoPanicBrakeMs: 500, // how long that panic brake lasts
+    demoClockS: 140, // demo clock start: a human-paced lap takes 90-140 s, and the demo shouldn't sit at 00:00
+    demoMinSync: 60, // sync drains like a real run but never below this (the drunk delay the bot is tuned for)
+    passSpeedMs: 9, // m/s, the speed it assumes while overtaking from slow or stopped
+    stopHoldMs: 700, // rest at a stop this long before pulling away
+    shiftMarginKmh: 3, // change up this far below the top of a gear, down this far above the bottom
+    shiftSettleMs: 40, // wait after the stick moves before letting the clutch up
+    shiftGiveUpMs: 150, // after the gear window (and its late stretch) the clutch comes up anyway
+    pullAwaySettleMs: 900, // after letting the clutch up, don't grab it again while the pull-away lands
+    gripShare: 0.6, // take bends at this share of the grip limit (lower = slower, safer)
+    bendBrakeMs: 300, // the brake tap into a bend
+    bendSteerMs: 120, // hold the into-bend steer key at least this long when the cue opens
+    brakeOverKmh: 4, // brake when this far over the safe speed
+    stopDecel: 3, // m/s², how hard it plans to slow for a stop or an obstacle
+    followGapM: 26, // stop this far behind an obstacle it can't get round (half that for moving traffic); far enough back to pull out round it
+    dodgeMarginM: 0.5, // extra side clearance round obstacles
+    passExtraM: 20, // a pass needs the right lane clear this far beyond the obstacle (and back)
+    mergeGapM: 10, // after a pass, back left once the left lane is clear this far ahead
+    pullOutSlack: 1.6, // a pass needs this many times the road a lane change takes at full angle (the steering ramps up)
+    passedM: 8, // an obstacle counts as passed this far behind it
+    stopWarnM: 80, // clutch practice: the "stopping ahead" warning comes this far before the stop
+    clutchForStopKmh: 30, // coming to a stop: the bot clutch goes in below this
+    steerLookS: 0.3, // read the bend this far ahead (s), to make up for the steering ramp
+    laneGain: 0.12, // rad of heading per metre off the lane centre
+    maxHeading: 0.18, // rad, the most it points across the road to change lane
+    headingTimeS: 0.5, // how quickly it brings the heading round (smaller = twitchier)
+    steerDeadband: 0.06, // steering error it lets go before pressing a key
+  },
+
   // Title and end screens (render/scene.ts dither pass): three tones per scenery, dark to light,
   // plus the UI tint used for the frame and selection. Light sources keep their real colour.
   duotone: {

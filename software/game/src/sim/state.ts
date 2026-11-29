@@ -1,3 +1,4 @@
+import type { Bot } from './bot';
 import type { Bonus, CrewGrade, Grade, Rank } from './rank';
 // GameState: the contract between sim and render/HUD. The sim writes it every tick;
 // render and HUD only read it. Change only with both software people agreeing.
@@ -120,7 +121,8 @@ export interface Result {
   challenge: { text: string; met: boolean };
 }
 
-export type Mode = 'driveHome' | 'endless' | 'tutorial';
+// demo: the title-screen attract loop, all four roles played by the computer (sim/bot.ts).
+export type Mode = 'driveHome' | 'endless' | 'tutorial' | 'demo';
 /** Easy adds a warm-up, lane assist and forgiving stalls (CONFIG.easy). Hard is the spec as written. */
 export type Difficulty = 'easy' | 'hard';
 
@@ -190,6 +192,7 @@ export interface GameState {
   losses: Loss[]; // what lost points, newest last, capped (sim/losses.ts)
   nextLossId: number;
   lossTally: Record<string, { count: number; sync: number; car: number }>; // by cause, whole run
+  bot: Bot | null; // computer co-driver playing every role (the title-screen demo)
   /** Set at a head-on crash: when, how fast we were going (km/h), and which oncoming car. */
   headOn: { at: number; speed: number; otherId: number } | null;
 }
