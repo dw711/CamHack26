@@ -747,7 +747,7 @@
   document.querySelectorAll('[data-scenery]').forEach((b) =>
     b.addEventListener('click', () => {
       send({ type: 'choice', scenery: b.dataset.scenery, sentAt: Date.now() });
-      document.querySelectorAll('[data-scenery]').forEach((x) => x.classList.toggle('on', x === b));
+      followScenery(b.dataset.scenery); // switch station right away; the game confirms with {type:'scenery'}
       log('sent ' + b.dataset.scenery);
     }));
 
