@@ -468,6 +468,33 @@
   WISH_ROOTS.forEach((r, b) => { for (let q = 0; q < 3; q++) XMAS_BASS.push([WISH_AT + b * 12 + q * 4, r + (q ? 7 : 0), 3]); });
   const XMAS_STEPS = at;
 
+  /** Phrases of [MIDI, 16ths] (MIDI 0 = rest) laid end to end -> [step, MIDI, len] notes. */
+  function lay(phrases) {
+    const out = [];
+    let pos = 0;
+    for (const [n, len] of phrases) { if (n) out.push([pos, n, len]); pos += len; }
+    return out;
+  }
+
+  // PEAK FM (mountain): original, D dorian, 84 BPM, 16 bars of 16ths. Pan flute over a drone of open fifths.
+  const PEAK = lay([
+    [69,4],[74,4],[76,4],[77,4], [76,8],[74,4],[72,4], [74,6],[71,2],[67,8], [69,16],
+    [77,4],[76,4],[74,4],[77,4], [79,8],[76,4],[72,4], [74,6],[76,2],[77,4],[76,4], [74,16],
+    [81,8],[79,4],[77,4], [76,8],[79,8], [74,4],[71,4],[74,4],[79,4], [77,8],[81,8],
+    [86,8],[84,4],[81,4], [79,8],[76,8], [76,4],[73,4],[76,4],[81,4], [74,16]]);
+  const PEAK_ROOTS = [38, 36, 43, 38, 46, 48, 38, 38, 41, 36, 43, 38, 46, 48, 45, 38]; // Dm C G Dm Bb C Dm Dm | F C G Dm Bb C A Dm
+  const PEAK_AT = byStep(PEAK, 256);
+
+  // MIRAGE 99.9 (desert): original, E Phrygian dominant, 76 BPM, 16 bars of 16ths.
+  // Twangy guitar on bars 1-4 and 9-12, a whistled answer on bars 5-8 and 13-16.
+  const MIRAGE = lay([
+    [64,2],[65,2],[68,4],[65,2],[64,6], [71,6],[69,2],[68,4],[65,4], [69,4],[68,2],[65,2],[64,4],[65,4], [64,16],
+    [0,4],[83,4],[81,2],[80,2],[81,4], [80,8],[76,8], [77,4],[76,4],[74,4],[77,4], [76,16],
+    [69,2],[72,2],[76,4],[74,2],[72,6], [71,4],[72,4],[69,8], [72,2],[71,2],[69,4],[68,4],[65,4], [64,8],[68,4],[71,4],
+    [0,4],[77,4],[76,2],[74,2],[77,4], [76,8],[72,8], [77,4],[76,4],[77,2],[76,2],[74,4], [76,12],[0,4]]);
+  const MIRAGE_ROOTS = [40, 40, 41, 40, 40, 40, 38, 40, 45, 45, 41, 40, 38, 36, 41, 40]; // E E F E E E D E | A A F E D C F E
+  const MIRAGE_AT = byStep(MIRAGE, 256);
+
   /** Notes listed as [step, MIDI, len] (or a flat list of triples) -> notes starting on each step. */
   function byStep(list, steps) {
     const out = Array.from({ length: steps }, () => []);
@@ -503,7 +530,7 @@
         if (pos === 2 || pos === 6) snare(s);
         hat(s);
       } },
-    { name: 'BEER FM', freq: 101.1, stepS: 7.5 / 120, steps: BEER_STEPS, bar: 32,
+    { name: 'BEER FM', freq: 101.1, stepS: 7.5 / 120, steps: BEER_STEPS, bar: 32, scenery: 'forest',
       rds: 'BEER FM \u266a ASGORE RUNS OVER DESS \u266a DRIVING IN MY CAR RIGHT AFTER A BEER \u266a',
       play(i, t, dur) { // 32nd-note steps, the whole song
         for (const [n, len] of BEER_LEAD_AT[i]) { note('square', n, t, len * dur * 0.9, 0.035); note('triangle', n, t, len * dur * 0.9, 0.05); }
@@ -517,7 +544,7 @@
           if (m & 4) hat(s, 0.045);
         }
       } },
-    { name: 'NEON 88', freq: 88.8, stepS: 15 / 118, steps: 64, bar: 16,
+    { name: 'NEON 88', freq: 88.8, stepS: 15 / 118, steps: 64, bar: 16, scenery: 'city',
       rds: 'NEON 88 \u266a SYNTHWAVE ALL NIGHT \u266a STAY IN YOUR LANE \u266a',
       play(i, t, dur) { // 16th-note steps, 4 bars
         const bar = Math.floor(i / 16), pos = i % 16, chord = NEON_CHORDS[bar];
@@ -529,7 +556,7 @@
         if (pos % 8 === 4) snare(s);
         if (pos % 4 === 2) hat(s, 0.1);
       } },
-    { name: 'XMAS FM', freq: 102.5, stepS: 15 / 120, steps: XMAS_STEPS, bar: 16, snowOnly: true,
+    { name: 'XMAS FM', freq: 102.5, stepS: 15 / 120, steps: XMAS_STEPS, bar: 16, scenery: 'snow',
       rds: 'XMAS FM \u266a JINGLE BELLS \u266a DRIVE HOME FOR CHRISTMAS (SOBER) \u266a',
       play(i, t, dur) { // 16th-note steps
         for (const [n, len] of XMAS_AT[i]) { note('square', n + 12, t, len * dur * 0.85, 0.03); note('triangle', n, t, len * dur * 0.9, 0.06); }
@@ -538,9 +565,44 @@
         if (i % 2 === 0) hit(s, 0.09, 0.05, 'highpass', 8000); // sleigh bells
         if (i < WISH_AT - 4 ? i % 8 === 0 : i >= WISH_AT && (i - WISH_AT) % 12 === 0) kick(s, 0.75);
       } },
+    { name: 'PEAK FM', freq: 94.1, stepS: 15 / 84, steps: 256, bar: 16, scenery: 'mountain',
+      rds: 'PEAK FM \u266a ABOVE THE CLOUDS \u266a MIND THE DROP \u266a',
+      play(i, t, dur) { // 16th-note steps
+        for (const [n, len] of PEAK_AT[i]) { // pan flute: pure sine, a breath of triangle a little sharp
+          note('sine', n, t, len * dur * 0.95, 0.07);
+          note('triangle', n, t, len * dur * 0.9, 0.022, 6);
+        }
+        const root = PEAK_ROOTS[i >> 4];
+        if (i % 16 === 0) { // drone: open fifth over the root
+          note('sawtooth', root + 12, t, 16 * dur, 0.01);
+          note('sine', root + 19, t, 16 * dur, 0.03);
+        }
+        if (i % 8 === 0) note('triangle', root, t, 8 * dur, 0.12);
+        const s = t + slipNow();
+        if (i % 8 === 0) kick(s, 0.6); // low toms on 1 and 3
+        if (i % 8 === 4) hit(s, 0.03, 0.05, 'bandpass', 3000); // rim click
+      } },
+    { name: 'MIRAGE', freq: 99.9, stepS: 15 / 76, steps: 256, bar: 16, scenery: 'desert',
+      rds: 'MIRAGE 99.9 \u266a DUST AND DIESEL \u266a STAY HYDRATED \u266a',
+      play(i, t, dur) { // 16th-note steps
+        const whistle = ((i >> 4) >> 2) % 2 === 1; // bars 5-8 and 13-16
+        for (const [n, len] of MIRAGE_AT[i]) {
+          if (whistle) note('sine', n, t, len * dur * 0.9, 0.05);
+          else { // twangy pluck: rings out and dies fast
+            note('sawtooth', n, t, Math.min(len, 6) * dur * 0.7, 0.035);
+            note('triangle', n + 12, t, dur * 1.5, 0.02);
+          }
+        }
+        const root = MIRAGE_ROOTS[i >> 4], pos = i % 16;
+        if (pos === 0 || pos === 6) note('triangle', root, t, 4 * dur, 0.12); // gallop: root, root,
+        if (pos === 8) note('triangle', root + 7, t, 4 * dur, 0.1); // fifth,
+        if (pos === 12) note('triangle', root, t, 2 * dur, 0.1); // root
+        const s = t + slipNow();
+        if (pos === 0 || pos === 8) kick(s, 0.7);
+        if (pos % 4 === 2 || pos === 15) hit(s, 0.02, 0.06, 'highpass', 5000); // castanets
+      } },
   ];
-  const XMAS_FM = STATIONS.length - 1;
-  let station = 0, snowing = false, beforeSnow = 0;
+  let station = 0;
 
   function playStep(t) {
     const st = STATIONS[station];
@@ -566,20 +628,16 @@
     staticGain.gain.setValueAtTime(0.35, ctx.currentTime);
   }
 
-  /** SEEK: step through the stations; XMAS FM is only on air while it's snowing. */
+  /** SEEK: step through every station; the next scenery change tunes back to that scenery's own. */
   function seek(dir) {
-    const on = STATIONS.map((_, k) => k).filter((k) => !STATIONS[k].snowOnly || snowing);
-    tune(on[(on.indexOf(station) + dir + on.length) % on.length]);
+    tune((station + dir + STATIONS.length) % STATIONS.length);
   }
 
-  /** The game says which scenery it is driving in: light that preset, and play Christmas songs in the snow. */
+  /** The game says which scenery it is driving in: light that preset and play that scenery's station. */
   function followScenery(sc) {
     document.querySelectorAll('[data-scenery]').forEach((x) => x.classList.toggle('on', x.dataset.scenery === sc));
-    const snow = sc === 'snow';
-    if (snow === snowing) return;
-    snowing = snow;
-    if (snow) { beforeSnow = station; tune(XMAS_FM); }
-    else if (station === XMAS_FM) tune(beforeSnow);
+    const k = STATIONS.findIndex((st) => st.scenery === sc);
+    if (k >= 0 && k !== station) tune(k);
   }
 
   let lastCurveD = -1;
