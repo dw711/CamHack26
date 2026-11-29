@@ -34,6 +34,8 @@ export class Screens {
   showControls = false; // the C popup on the title screen
   /** After a roadside crash, its own card shows before the score screen. Enter closes it (main.ts). */
   crashOpen = false;
+  /** Pause menu: which item the arrow keys have highlighted (Enter picks it). 0 = RESUME. */
+  pauseIndex = 0;
 
   constructor(stage: HTMLElement, onMenu: (action: MenuAction) => void, onPick: (pick: Mode | 'controls') => void) {
     this.title = document.createElement('div');
@@ -43,15 +45,13 @@ export class Screens {
     const k = keyLabel;
     this.title.innerHTML = `
       <div class="t-frame"></div>
-      <pre class="t-code">render(scene, dither = BAYER_4x4, ink = scenery.dark, paper = scenery.tint);
-lights.draw(UNDITHERED); // lamps, tail lights and cat's eyes stay sharp</pre>
       <div class="t-left">
         <div class="t-logo">BAC TO THE<br>FUTURE</div>
         <pre class="t-boot"></pre>
         <div class="t-menu">
           <button data-mode="driveHome">DRIVE HOME</button><button data-mode="endless">ENDLESS</button><button data-mode="tutorial">TUTORIAL</button><button data-pick="controls">CONTROLS</button>
         </div>
-        <div class="t-row"><span><kbd>H</kbd> ◀ <i class="t-diff"></i> ▶</span><span><kbd>V</kbd><kbd>◀▶</kbd> ◀ <b class="t-scen"></b> ▶</span><span><kbd>▲▼</kbd> MODE</span><span><kbd>⏎</kbd> START</span></div>
+        <div class="t-row"><span><kbd>H</kbd> ◀ <i class="t-diff"></i> ▶</span><span><kbd>V</kbd> ◀ <b class="t-scen"></b> ▶</span><span><kbd>▲▼</kbd> MODE</span><span><kbd>⏎</kbd> START</span></div>
       </div>
       <div class="t-live"><div class="t-tags"></div><div class="t-tag t-livetag"></div></div>
       <div class="t-chips">${(Object.keys(SCENERY_NAME) as Scenery[]).map((sc) => `<span data-sc="${sc}">${SCENERY_NAME[sc]}</span>`).join('')}</div>
@@ -124,6 +124,8 @@ lights.draw(UNDITHERED); // lamps, tail lights and cat's eyes stay sharp</pre>
       this.title.dataset.scenery = scenery;
     }
     this.paused.style.display = s.phase === 'paused' ? '' : 'none';
+    if (s.phase !== 'paused') this.pauseIndex = 0; // every pause opens on RESUME
+    this.paused.querySelectorAll('[data-act]').forEach((b, i) => b.classList.toggle('on', i === this.pauseIndex));
     if (s.phase === 'paused') {
       const set = (sel: string, text: string) => {
         const el = this.paused.querySelector(sel)!;
@@ -144,6 +146,18 @@ lights.draw(UNDITHERED); // lamps, tail lights and cat's eyes stay sharp</pre>
     const showEnd = ended && !this.crashOpen;
     if (showEnd && this.end.style.display !== 'block') this.renderEnd(s, runScenery);
     this.end.style.display = showEnd ? 'block' : 'none';
+  }
+
+  /** Pause menu: move the highlight up (-1) or down (1), wrapping round. */
+  movePause(dir: 1 | -1): void {
+    const n = this.paused.querySelectorAll('[data-act]').length;
+    this.pauseIndex = (this.pauseIndex + dir + n) % n;
+  }
+
+  /** Pause menu: the highlighted item's action (for Enter). */
+  pauseAction(): MenuAction {
+    const b = this.paused.querySelectorAll<HTMLElement>('[data-act]')[this.pauseIndex];
+    return b.dataset.act as MenuAction;
   }
 
   /** The crash card: what you hit, how fast, how drunk, and how far you got. */

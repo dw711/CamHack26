@@ -106,8 +106,11 @@ function onDebug(key: DebugKey): void {
     screens.showControls = false;
     return;
   }
-  // Pause menu (Esc or P in a run): Esc/P/Enter resume, R restart, C controls, T rain, N sound, M quit to title.
-  if (state.phase === 'paused' && (key === 'title' || key === 'start' || key === 'pause')) return menu('resume');
+  // Pause menu (Esc or P in a run): Esc/P resume, Up/Down + Enter pick an item, R restart, C controls, T rain, N sound, M quit to title.
+  // Arrows move the highlight; Enter picks the highlighted item (RESUME unless the arrows moved it).
+  if (state.phase === 'paused' && (key === 'modeNext' || key === 'modePrev')) return screens.movePause(key === 'modeNext' ? 1 : -1);
+  if (state.phase === 'paused' && key === 'start') return menu(screens.pauseAction());
+  if (state.phase === 'paused' && (key === 'title' || key === 'pause')) return menu('resume');
   if (state.phase === 'paused' && key === 'mode') return menu('title');
   if (state.phase === 'playing' && key === 'title') return pause();
   if (key === 'controls' && (state.phase === 'title' || state.phase === 'paused')) screens.showControls = true;
