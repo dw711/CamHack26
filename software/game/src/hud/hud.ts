@@ -214,7 +214,8 @@ export class Hud {
       box.classList.toggle('held', held[role]);
       box.classList.toggle('miss', missed);
       box.classList.toggle('want', wanted.includes(role) && !held[role]);
-      box.classList.toggle('cue', this.cue.role === role);
+      // not 'cue': that class is the cue bar's own (position: absolute) and knocked the box out of the row
+      box.classList.toggle('cueing', this.cue.role === role);
       set(this.boxNames.get(role)!, missed ? `${label} ✕` : label);
     }
 

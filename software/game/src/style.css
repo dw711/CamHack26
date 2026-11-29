@@ -231,7 +231,7 @@ kbd { display: inline-block; min-width: 34px; padding: 1px 8px; margin: 0 2px; f
 /* Key boxes: small and dim until that player is needed. */
 .key { width: 92px; font-size: 22px; opacity: 0.4; transition: opacity 0.15s, background 0.06s; }
 .key-caps { font-size: 16px; }
-.key.held, .key.want, .key.miss, .key.cue { opacity: 1; }
+.key.held, .key.want, .key.miss, .key.cueing { opacity: 1; }
 
 /* Pause menu (Esc / P). */
 .screen.paused { z-index: 4; background: color-mix(in srgb, var(--tbg, #040a07) 80%, transparent); }
