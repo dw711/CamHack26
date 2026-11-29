@@ -16,5 +16,6 @@ Wanted:
 - [ ] 4 pitch slides
 
 **Current (29 Nov):** [`title-live-scenery/`](title-live-scenery/) is the next title-screen redesign (three looks of one layout), with a full build spec in its README. It isn't built yet.
+[`end-screen-rank/`](end-screen-rank/) has three end-screen (rank screen) styles to choose from, with proposed grading rules. Not built.
 
 Done so far: [`art-direction/`](art-direction/), mockup A "Ominous storm" (a Claude Design artboard; needs the canvas runtime to open). Its README mentions Three.js, but the plan is a 2D canvas page, so treat it as a style reference only.

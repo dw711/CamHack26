@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Out of Sync End Screen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600&family=VT323&family=Space+Grotesk:wght@400;600&display=swap">
+<style>
+  /* Layout: a dark review sheet; three 16:9 end-of-run rank screens stacked, each with a note and a replay button. */
+  :root {
+    color-scheme: dark;
+    --sheet: #0d0e10;
+    --ink: #e9e9e6;
+    --muted: #8b8e94;
+    --gS: #ff3b3b; --gA: #ffa51f; --gB: #ffe14d; --gC: #7bdc65; --gD: #6aa8ff;  /* grade colours */
+    --f-pix: 'Pixelify Sans', 'VT323', ui-monospace, monospace;
+    --f-big: 'Press Start 2P', ui-monospace, monospace;
+    --f-term: 'VT323', ui-monospace, monospace;
+    --f-page: 'Space Grotesk', system-ui, sans-serif;
+  }
+  body { background: var(--sheet); color: var(--ink); font-family: var(--f-page); }
+  .wrap { max-width: 1240px; margin: 0 auto; padding-block: 40px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 56px; }
+  header.page h1 { margin: 0 0 8px; font-family: var(--f-pix); font-weight: 600; font-size: clamp(28px, 5vw, 46px); text-wrap: balance; }
+  header.page p { margin: 0; max-width: 70ch; color: var(--muted); line-height: 1.55; }
+  .concept { display: grid; gap: 14px; }
+  .concept h2 { margin: 0; font-size: 20px; font-weight: 600; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .concept h2 b { font-family: var(--f-term); font-size: 28px; font-weight: 400; color: var(--muted); }
+  .concept h2 button { margin-left: auto; font: 600 14px var(--f-page); color: var(--ink); background: #1c1e22; border: 1px solid #34373d; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  .concept h2 button:hover { background: #26292e; }
+  .concept h2 button:focus-visible { outline: 2px solid var(--gA); outline-offset: 2px; }
+  .note { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 32px; color: var(--muted); line-height: 1.5; font-size: 14px; }
+  .note p { margin: 0; min-width: 0; }
+  .note strong { color: var(--ink); font-weight: 600; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: 14px; }
+  .legend span b { font-family: var(--f-big); font-size: 12px; font-weight: 400; margin-right: 6px; }
+
+  /* ---- the end screen (1280×720 design, everything in cqw) ---- */
+  .end { position: relative; aspect-ratio: 16 / 9; max-width: 100%; container-type: inline-size; overflow: hidden; border-radius: 6px; background: #000; color: var(--fg); }
+  .end > canvas.bg { position: absolute; inset: -2cqw; width: calc(100% + 4cqw); height: calc(100% + 4cqw); image-rendering: pixelated; }
+  .end .wash { position: absolute; inset: 0; }
+  .card { position: absolute; left: 15cqw; top: 2.6cqw; width: 70cqw; display: grid; grid-template-columns: 1fr 23cqw; gap: 1.2cqw 2cqw; }
+  .ttl { grid-column: 1 / -1; text-align: center; }
+  .ttl h3 { margin: 0; font-family: var(--f-pix); font-weight: 600; font-size: 3.6cqw; letter-spacing: .12em; line-height: 1.05; }
+  .ttl p { margin: .2cqw 0 0; font-family: var(--f-pix); font-size: 1.9cqw; letter-spacing: .1em; }
+  .ttl .twist { margin-top: .5cqw; font-size: 1.45cqw; letter-spacing: .04em; opacity: .9; }
+  .col { display: grid; gap: 1cqw; align-content: start; }
+  .stat { display: grid; grid-template-columns: 1fr 4.2cqw; gap: 1cqw; align-items: center; }
+  .box { background: var(--panel); border: var(--bw, 0) solid var(--edge, transparent); border-radius: .5cqw; }
+  .stat .box { display: flex; justify-content: space-between; align-items: center; height: 5cqw; padding: 0 1.4cqw; font-family: var(--f-pix); font-size: 1.95cqw; letter-spacing: .06em; }
+  .stat .box span { color: var(--label); }
+  .stat .box b, .total b { font-family: var(--f-term); font-weight: 400; font-size: 2.7cqw; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+  .bonus .n { font-family: var(--f-term); font-size: 2.2cqw; }
+  .g { font-family: var(--f-big); font-size: 2.7cqw; text-align: center; line-height: 1; }
+  .gS { color: var(--gS); } .gA { color: var(--gA); } .gB { color: var(--gB); } .gC { color: var(--gC); } .gD { color: var(--gD); }
+  .bonus { padding: 1.2cqw 1.4cqw; font-family: var(--f-pix); font-size: 1.7cqw; line-height: 1.35; letter-spacing: .05em; min-height: 7.6cqw; }
+  .bonus .neg { color: var(--gS); }
+  .p { color: var(--gA); }
+  .crew { display: grid; grid-template-columns: repeat(4, 1fr); gap: .9cqw; }
+  .crew div { aspect-ratio: 1 / .78; border-radius: .5cqw; display: grid; place-content: center; text-align: center; font-family: var(--f-pix); font-size: 1.25cqw; line-height: 1.2; color: #0c0c0c; }
+  .crew div b { display: block; font-family: var(--f-big); font-size: 1.5cqw; font-weight: 400; }
+  .crew div.late { outline: .3cqw solid var(--gS); outline-offset: .2cqw; }
+  .crewlbl { display: flex; justify-content: space-between; font-family: var(--f-pix); font-size: 1.6cqw; letter-spacing: .06em; color: var(--label); }
+  .rank { font-family: var(--f-big); font-size: 15cqw; line-height: 1; text-align: center; margin: .6cqw 0 1cqw; }
+  .chl { font-family: var(--f-pix); font-size: 1.7cqw; letter-spacing: .06em; color: var(--label); }
+  .challenge { padding: 1.3cqw 1.4cqw; min-height: 10cqw; font-family: var(--f-pix); font-weight: 600; font-size: 1.9cqw; line-height: 1.2; letter-spacing: .04em; display: grid; align-content: space-between; gap: .8cqw; }
+  .challenge small { font-weight: 400; font-size: 1.35cqw; opacity: .85; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--f-pix); font-size: 2.1cqw; letter-spacing: .06em; padding-top: .6cqw; }
+  .total span { color: var(--label); }
+  .foot { position: absolute; left: 15cqw; right: 15cqw; bottom: 2.2cqw; display: flex; justify-content: space-between; align-items: baseline; font-family: var(--f-pix); font-size: 1.6cqw; letter-spacing: .08em; }
+  .foot .psa { font-weight: 600; }
+  .foot kbd { font: inherit; padding: 0 .5cqw; border-radius: .3cqw; background: var(--fg); color: #000; }
+  /* tally animation (Replay button): numbers count up, then grades and rank stamp in */
+  .end.tallying .g, .end.tallying .rank { opacity: 0; }
+  .end .g.in, .end .rank.in { opacity: 1; animation: stamp .28s steps(3) both; }
+  @keyframes stamp { from { transform: scale(2.2); } to { transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .end .g.in, .end .rank.in { animation: none; } }
+
+  /* E1: faithful: dark glass panels over the run's last frame, washed red */
+  #e1 { --fg: #f4f1ea; --label: #e9e3d6; --panel: rgba(10, 4, 4, .55); }
+  #e1 > canvas.bg { filter: blur(.35cqw) saturate(.7); }
+  #e1 .wash { background: linear-gradient(rgba(120, 0, 0, .55), rgba(70, 0, 0, .65)); mix-blend-mode: multiply; }
+  #e1 .rank { color: var(--gA); }
+  #e1 .challenge { background: #c9a400; color: #fff8dc; }
+  #e1 .ttl .twist { color: #ffcf8a; }
+  /* E2: the game's cyan HUD (crash run): outlined panels, double-printed rank */
+  #e2 { --fg: #e6fffb; --label: #5fe0d0; --panel: rgba(3, 18, 16, .78); --bw: .22cqw; --edge: #2c7a70; }
+  #e2 > canvas.bg { filter: blur(.5cqw) saturate(.5) brightness(.7); }
+  #e2 .wash { background: radial-gradient(ellipse at 50% 40%, rgba(4, 30, 26, .25), rgba(0, 8, 7, .85)); }
+  #e2 .stat .box, #e2 .bonus, #e2 .total { font-family: var(--f-term); font-size: 2.5cqw; }
+  #e2 .bonus { font-size: 2.2cqw; }
+  #e2 .rank { color: var(--gS); text-shadow: .7cqw 0 0 rgba(95, 224, 208, .75), -.5cqw 0 0 rgba(255, 59, 47, .45); }
+  #e2 .ttl h3 { color: var(--gS); text-shadow: .25cqw 0 0 rgba(95, 224, 208, .6); }
+  #e2 .challenge { background: rgba(40, 6, 6, .8); border: .22cqw solid var(--gS); color: #ffd6d2; }
+  #e2 .challenge s { text-decoration-thickness: .2cqw; }
+  /* E3: duotone live scenery (matches the D2 title): crisp dithered frame, black panels with mint edges */
+  #e3 { --fg: #eaf7ee; --label: #9fe8b8; --panel: rgba(2, 8, 5, .86); --bw: .2cqw; --edge: #2f7a50; }
+  #e3 .wash { background: linear-gradient(90deg, rgba(2, 8, 5, .2), rgba(2, 8, 5, .55)); }
+  #e3 .rank { color: #9fe8b8; filter: drop-shadow(0 0 1.2cqw rgba(159, 232, 184, .35)); }
+  #e3 .challenge { background: #ffb347; color: #1a0f02; }
+  #e3 .ttl h3 { color: #ffb347; }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="page">
+    <h1>Out of Sync: end screen concepts</h1>
+    <p>Three takes on the rank-screen reference for the end of a run: a title, stat rows each with a letter grade, a huge pixel rank, bonus lines, a challenge box, the four players as slots, and a points total. Each shows a different run (home safe, head-on crash, out of time) so you can see how the screen reads when things go well or badly. Press <b>Replay tally</b> to see the count-up. The build spec is README.md in this folder.</p>
+  </header>
+  <div class="legend">
+    <span><b style="color:var(--gS)">S</b>superb</span><span><b style="color:var(--gA)">A</b>great</span><span><b style="color:var(--gB)">B</b>good</span><span><b style="color:var(--gC)">C</b>shaky</span><span><b style="color:var(--gD)">D</b>failed</span>
+  </div>
+
+  <section class="concept">
+    <h2><b>E1</b> Rank Card <button data-replay="e1">▶ Replay tally</button></h2>
+    <div class="end" id="e1">
+      <canvas class="bg" width="256" height="144"></canvas><div class="wash"></div>
+      <div class="card">
+        <div class="ttl"><h3>HOME SAFE?</h3><p>-- DRIVE HOME · FOREST · EASY --</p><p class="twist">...you're still in the pub car park. The car is totalled.</p></div>
+        <div class="col">
+          <div class="stat"><div class="box"><span>TIME:</span><b data-to="72.4" data-fmt="time">1:12.4</b></div><i class="g gA">A</i></div>
+          <div class="stat"><div class="box"><span>LANE WEAVING:</span><b data-to="18" data-fmt="cm">18 CM</b></div><i class="g gS">S</i></div>
+          <div class="stat"><div class="box"><span>PEAK BAC:</span><b data-to="0.06" data-fmt="bac">0.06%</b></div><i class="g gA">A</i></div>
+          <div class="bonus box">+ NO STALLS <span class="n">(+500<span class="p">P</span>)</span><br>+ PERFECT STREAK <span class="n">×14</span> <span class="n">(+1,400<span class="p">P</span>)</span></div>
+          <div class="crewlbl"><span>CREW:</span><span>4 / 4 IN SYNC</span></div>
+          <div class="crew">
+            <div style="background:var(--gS)"><b>S</b>STEER 96%</div>
+            <div style="background:var(--gA)"><b>A</b>GAS 91%</div>
+            <div style="background:var(--gB)"><b>B</b>STICK 78%</div>
+            <div style="background:var(--gA)"><b>A</b>CLUTCH 88%</div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="rank">A</div>
+          <div class="chl">CHALLENGE:</div>
+          <div class="challenge box">STAY UNDER THE LIMIT<small>COMPLETE ✓ · PEAK 0.06%</small></div>
+          <div class="total"><span>TOTAL:</span><b data-to="12840" data-fmt="pts">+12,840</b></div>
+        </div>
+      </div>
+      <div class="foot"><span class="psa">DON'T DRINK AND DRIVE.</span><span><kbd>R</kbd> DRIVE AGAIN &nbsp; <kbd>ENTER</kbd> TITLE</span></div>
+    </div>
+    <div class="note">
+      <p><strong>Closest to the reference.</strong> Dark glass panels over the run's last frame, blurred and washed red. Grades are colour-coded S (red) to D (blue). The four squares are the players, each graded on their own timing. The homecoming twist stays as a line under the title.</p>
+      <p><strong>To build:</strong> grade thresholds per stat, a points total, the overall rank, and the new layout in <code>screens.ts</code>. The background is a blurred copy of the game canvas. About 3–4 hours.</p>
+    </div>
+  </section>
+
+  <section class="concept">
+    <h2><b>E2</b> HUD Cyan (crash run) <button data-replay="e2">▶ Replay tally</button></h2>
+    <div class="end" id="e2">
+      <canvas class="bg" width="256" height="144"></canvas><div class="wash"></div>
+      <div class="card">
+        <div class="ttl"><h3>HEAD-ON CRASH</h3><p>-- DRIVE HOME · FOREST · HARD --</p></div>
+        <div class="col">
+          <div class="stat"><div class="box"><span>DISTANCE:</span><b data-to="1050" data-fmt="m">1,050 / 1,500 M</b></div><i class="g gD">D</i></div>
+          <div class="stat"><div class="box"><span>LANE WEAVING:</span><b data-to="64" data-fmt="cm">64 CM</b></div><i class="g gC">C</i></div>
+          <div class="stat"><div class="box"><span>PEAK BAC:</span><b data-to="0.13" data-fmt="bac">0.13%</b></div><i class="g gD">D</i></div>
+          <div class="bonus box">+ DISTANCE <span class="n">(+1,050<span class="p">P</span>)</span><br><span class="neg">- HEAD-ON CRASH <span class="n">(-2,000P)</span></span></div>
+          <div class="crewlbl"><span>CREW:</span><span>CLUTCH LATE ×9</span></div>
+          <div class="crew">
+            <div style="background:var(--gB)"><b>B</b>STEER 74%</div>
+            <div style="background:var(--gC)"><b>C</b>GAS 61%</div>
+            <div style="background:var(--gC)"><b>C</b>STICK 58%</div>
+            <div class="late" style="background:var(--gD)"><b>D</b>CLUTCH 39%</div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="rank">D</div>
+          <div class="chl">CHALLENGE:</div>
+          <div class="challenge box"><s>STAY UNDER THE LIMIT</s><small>FAILED ✕ · PEAK 0.13%</small></div>
+          <div class="total"><span>TOTAL:</span><b data-to="3120" data-fmt="pts">+3,120</b></div>
+        </div>
+      </div>
+      <div class="foot"><span class="psa">DON'T DRINK AND DRIVE.</span><span><kbd>R</kbd> DRIVE AGAIN &nbsp; <kbd>ENTER</kbd> TITLE</span></div>
+    </div>
+    <div class="note">
+      <p><strong>Matches the in-game HUD.</strong> The same cyan outlines and VT323 numbers as the scoreboard you've been watching all run, so the end screen feels like part of the game. The rank is printed twice in red and cyan, out of sync. A failed challenge is struck through, and the late player's square is ringed in red.</p>
+      <p><strong>To build:</strong> as E1, styled from the existing HUD colours. About 3–4 hours.</p>
+    </div>
+  </section>
+
+  <section class="concept">
+    <h2><b>E3</b> Live Scenery Duotone (out of time) <button data-replay="e3">▶ Replay tally</button></h2>
+    <div class="end" id="e3">
+      <canvas class="bg" id="dither" width="256" height="144"></canvas><div class="wash"></div>
+      <div class="card">
+        <div class="ttl"><h3>OUT OF TIME</h3><p>-- DRIVE HOME · FOREST · EASY --</p></div>
+        <div class="col">
+          <div class="stat"><div class="box"><span>DISTANCE:</span><b data-to="1240" data-fmt="m">1,240 / 1,500 M</b></div><i class="g gD">D</i></div>
+          <div class="stat"><div class="box"><span>LANE WEAVING:</span><b data-to="33" data-fmt="cm">33 CM</b></div><i class="g gB">B</i></div>
+          <div class="stat"><div class="box"><span>PEAK BAC:</span><b data-to="0.07" data-fmt="bac">0.07%</b></div><i class="g gA">A</i></div>
+          <div class="bonus box">+ NO HEAD-ON <span class="n">(+500<span class="p">P</span>)</span><br>+ BEST STREAK <span class="n">×6</span> <span class="n">(+600<span class="p">P</span>)</span></div>
+          <div class="crewlbl"><span>CREW:</span><span>STICK LATE ×6</span></div>
+          <div class="crew">
+            <div style="background:var(--gA)"><b>A</b>STEER 86%</div>
+            <div style="background:var(--gB)"><b>B</b>GAS 77%</div>
+            <div class="late" style="background:var(--gC)"><b>C</b>STICK 59%</div>
+            <div style="background:var(--gB)"><b>B</b>CLUTCH 72%</div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="rank">C</div>
+          <div class="chl">CHALLENGE:</div>
+          <div class="challenge box">STAY UNDER THE LIMIT<small>COMPLETE ✓ · PEAK 0.07%</small></div>
+          <div class="total"><span>TOTAL:</span><b data-to="7410" data-fmt="pts">+7,410</b></div>
+        </div>
+      </div>
+      <div class="foot"><span class="psa">DON'T DRINK AND DRIVE.</span><span><kbd>R</kbd> DRIVE AGAIN &nbsp; <kbd>ENTER</kbd> TITLE</span></div>
+    </div>
+    <div class="note">
+      <p><strong>Pairs with the D2 title screen.</strong> The background is the same duotone dither of the scenery as the planned title, so title and end screen look like one family. The scenery's tint is used on the edges and labels, and amber is reserved for the challenge and the title.</p>
+      <p><strong>To build:</strong> as E1, reusing the title's dither pass for the background, so best after the title is built. About 3 hours once the title exists.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+  // ---- D2 / D3: a more detailed forest road at night, from the driver's seat ----
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  function road(w, h) {
+    const H0 = 74, cx = w / 2;
+    // distance d: 0 = at the car, 1 = the horizon
+    const y = (d) => H0 + (h - H0) * (1 - d) ** 2;
+    const half = (d) => 3 + 128 * (1 - d) ** 2;
+    const x = (d, lat) => cx + lat * half(d);
+    return { H0, cx, y, half, x };
+  }
+  function paintScene(g, w, h) {
+    const R = road(w, h);
+    const sky = g.createLinearGradient(0, 0, 0, R.H0 + 4); sky.addColorStop(0, '#0e1a22'); sky.addColorStop(1, '#3f5a58');
+    g.fillStyle = sky; g.fillRect(0, 0, w, R.H0 + 4);
+    // moon, halo and cloud bands
+    g.fillStyle = '#e8e4cc22'; g.beginPath(); g.arc(196, 22, 16, 0, 7); g.fill();
+    g.fillStyle = '#e8e4cc'; g.beginPath(); g.arc(196, 22, 7, 0, 7); g.fill();
+    g.fillStyle = '#1b2a30';
+    for (const [cx, cy, rw] of [[60, 16, 50], [150, 30, 70], [230, 12, 40], [20, 40, 40]]) { g.beginPath(); g.ellipse(cx, cy, rw, 5, 0, 0, 7); g.fill(); }
+    // lightning fork, far left
+    g.strokeStyle = '#d8ecf0'; g.lineWidth = 1; g.beginPath(); g.moveTo(34, 0); g.lineTo(30, 14); g.lineTo(36, 22); g.lineTo(28, 40); g.lineTo(33, 52); g.stroke();
+    // distant hills and a far treeline in the fog
+    g.fillStyle = '#2b4241'; g.beginPath(); g.moveTo(0, R.H0); for (let xx = 0; xx <= w; xx += 16) g.lineTo(xx, R.H0 - 10 - 7 * Math.sin(xx / 23)); g.lineTo(w, R.H0); g.fill();
+    g.fillStyle = '#1e3130'; for (let xx = 0; xx < w; xx += 5) { const hh = 6 + (xx * 7) % 9; g.beginPath(); g.moveTo(xx, R.H0 - hh); g.lineTo(xx - 3, R.H0 + 1); g.lineTo(xx + 3, R.H0 + 1); g.fill(); }
+    // ground
+    g.fillStyle = '#132019'; g.fillRect(0, R.H0, w, h - R.H0);
+    // road with verges, edge lines and centre dashes
+    g.fillStyle = '#1d2a22'; g.beginPath(); g.moveTo(R.x(1, -1.3), R.H0); g.lineTo(R.x(1, 1.3), R.H0); g.lineTo(R.x(0, 1.3), h); g.lineTo(R.x(0, -1.3), h); g.fill();
+    g.fillStyle = '#3f4744'; g.beginPath(); g.moveTo(R.x(1, -1), R.H0); g.lineTo(R.x(1, 1), R.H0); g.lineTo(R.x(0, 1), h); g.lineTo(R.x(0, -1), h); g.fill();
+    // headlight pool on the tarmac
+    const pool = g.createRadialGradient(R.cx - 10, h - 20, 6, R.cx - 10, h - 30, 90); pool.addColorStop(0, '#c9c098'); pool.addColorStop(1, '#3f474400');
+    g.fillStyle = pool; g.beginPath(); g.moveTo(R.x(.55, -1), R.y(.55)); g.lineTo(R.x(.55, 1), R.y(.55)); g.lineTo(R.x(0, 1), h); g.lineTo(R.x(0, -1), h); g.fill();
+    g.strokeStyle = '#b8bcb4';
+    for (const lat of [-.95, .95]) { g.lineWidth = 1; g.beginPath(); g.moveTo(R.x(1, lat), R.H0); g.lineTo(R.x(0, lat), h); g.stroke(); }
+    g.fillStyle = '#d6cf9a';
+    for (let d = .02; d < .95; d += .09) { const a = R.y(d), b = R.y(d + .035); const ww = Math.max(1, R.half(d) * .03); g.fillRect(R.cx - ww / 2, b, ww, Math.max(1, a - b)); }
+    // trees: three layers, nearer = bigger and darker, with trunks
+    const tree = (d, lat, s, col) => { const tx = R.x(d, lat), ty = R.y(d), hh = (8 + 70 * (1 - d) ** 2) * s; g.fillStyle = '#0b0f0c'; g.fillRect(tx - 1, ty - hh * .18, 2, hh * .18); g.fillStyle = col; g.beginPath(); g.moveTo(tx, ty - hh); g.lineTo(tx - hh * .28, ty - hh * .15); g.lineTo(tx + hh * .28, ty - hh * .15); g.fill(); g.beginPath(); g.moveTo(tx, ty - hh * .7); g.lineTo(tx - hh * .34, ty - hh * .05); g.lineTo(tx + hh * .34, ty - hh * .05); g.fill(); };
+    for (const [d, lat, s] of [[.86, -2.6, 1], [.8, -3.4, 1.1], [.84, 2.8, 1], [.78, 3.6, 1.2], [.7, -4.2, 1], [.66, 4.4, 1.1]]) tree(d, lat, s, '#22392d');
+    for (const [d, lat, s] of [[.55, -2.4, 1], [.5, 2.5, 1.1], [.42, -3.1, 1.2], [.38, 3.2, 1]]) tree(d, lat, s, '#173024');
+    for (const [d, lat, s] of [[.22, -2.2, 1], [.18, 2.4, .9], [.08, -3.4, 1.1], [.05, 3.6, 1.2]]) tree(d, lat, s, '#0e1f17');
+    // fence on the right verge
+    g.fillStyle = '#5a4a36';
+    for (let d = .15; d < .8; d += .06) { const fx = R.x(d, 1.55), fy = R.y(d), fh = 2 + 14 * (1 - d) ** 2; g.fillRect(fx, fy - fh, Math.max(1, fh * .15), fh); }
+    g.strokeStyle = '#5a4a36'; g.lineWidth = 1; g.beginPath(); g.moveTo(R.x(.15, 1.55), R.y(.15) - 9); g.lineTo(R.x(.8, 1.55), R.y(.8) - 2); g.stroke();
+    // warning sign
+    { const sx = R.x(.48, 1.35), sy = R.y(.48); g.fillStyle = '#2a2d2f'; g.fillRect(sx, sy - 16, 1.5, 16); g.fillStyle = '#e0b52c'; g.beginPath(); g.moveTo(sx + 1, sy - 26); g.lineTo(sx - 6, sy - 14); g.lineTo(sx + 8, sy - 14); g.fill(); g.fillStyle = '#111'; g.fillRect(sx, sy - 22, 2, 5); }
+    // street lamps on the left, with pools (the light itself is drawn in lights())
+    for (const d of [.62, .3]) { const lx = R.x(d, -1.25), ly = R.y(d), lh = 6 + 60 * (1 - d) ** 2; g.fillStyle = '#0b0f0c'; g.fillRect(lx, ly - lh, Math.max(1, lh * .04), lh); g.fillRect(lx, ly - lh, lh * .22, Math.max(1, lh * .03)); g.fillStyle = '#f0a64033'; g.beginPath(); g.ellipse(R.x(d, -.65), ly, lh * .5, lh * .1, 0, 0, 7); g.fill(); }
+    // slow car ahead (left lane) and an oncoming car (right lane)
+    { const d = .62, cx = R.x(d, -.45), cy = R.y(d), cw = R.half(d) * .55; g.fillStyle = '#2b3036'; g.fillRect(cx - cw / 2, cy - cw * .5, cw, cw * .5); g.fillStyle = '#15191a'; g.fillRect(cx - cw * .4, cy - cw * .8, cw * .8, cw * .32); }
+    { const d = .8, cx = R.x(d, .5), cy = R.y(d), cw = R.half(d) * .55; g.fillStyle = '#20242a'; g.fillRect(cx - cw / 2, cy - cw * .5, cw, cw * .5); }
+    // pothole with a wet sheen
+    { const d = .3, px = R.x(d, -.15), py = R.y(d); g.fillStyle = '#0a0c0b'; g.beginPath(); g.ellipse(px, py, 13, 3.5, 0, 0, 7); g.fill(); g.strokeStyle = '#8fa6ad'; g.lineWidth = 1; g.beginPath(); g.ellipse(px, py, 14, 4.2, 0, 3.6, 6); g.stroke(); }
+    // rain
+    g.strokeStyle = '#b7ccd255'; g.lineWidth = 1;
+    for (let k = 0; k < 70; k++) { const rx = (k * 53) % w, ry = (k * 37) % (h - 30); g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx - 2, ry + 7); g.stroke(); }
+    // our dashboard and the top of the wheel
+    g.fillStyle = '#050706'; g.beginPath(); g.moveTo(0, h - 22); g.quadraticCurveTo(w / 2, h - 30, w, h - 22); g.lineTo(w, h); g.lineTo(0, h); g.fill();
+    g.strokeStyle = '#050706'; g.lineWidth = 6; g.beginPath(); g.arc(R.cx - 36, h + 26, 44, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+  }
+  // Light sources, drawn sharp after dithering (D2) or included before the palette dither (D3).
+  function lights(g, w, h, col) {
+    const R = road(w, h);
+    for (const d of [.62, .3]) { const lh = 6 + 60 * (1 - d) ** 2; g.fillStyle = col.lamp; g.fillRect(R.x(d, -1.25) + lh * .14, R.y(d) - lh + 1, Math.max(2, lh * .1), Math.max(1, lh * .04)); }
+    { const d = .62, cx = R.x(d, -.45), cy = R.y(d), cw = R.half(d) * .55; g.fillStyle = col.tail; g.fillRect(cx - cw * .45, cy - cw * .32, 2, 2); g.fillRect(cx + cw * .45 - 2, cy - cw * .32, 2, 2); }
+    { const d = .8, cx = R.x(d, .5), cy = R.y(d), cw = R.half(d) * .55; g.fillStyle = col.head; g.fillRect(cx - cw * .45, cy - cw * .3, 2, 1); g.fillRect(cx + cw * .45 - 2, cy - cw * .3, 2, 1); }
+    g.fillStyle = col.eye; for (let d = .06; d < .8; d += .09) g.fillRect(R.cx - .5, R.y(d) - 1, 1, 1);
+  }
+  const hex = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+
+
+  // Backgrounds: the night road (E1, E2 in full colour, then blurred by CSS); E3 dithered to duotone.
+  document.querySelectorAll('.end > canvas.bg').forEach((cv) => {
+    const g = cv.getContext('2d');
+    paintScene(g, cv.width, cv.height);
+    lights(g, cv.width, cv.height, { lamp: '#f0a640', tail: '#ff3b2f', head: '#fff2c8', eye: '#fff2c8' });
+  });
+  (function () {
+    const cv = document.getElementById('dither'), g = cv.getContext('2d'), w = cv.width, h = cv.height;
+    const tones = ['#06140d', '#2f7a50', '#b7f0c8'].map(hex);
+    const im = g.getImageData(0, 0, w, h), px = im.data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4, r = px[i], gg = px[i + 1], b = px[i + 2];
+      const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+      if (mx > 180 && mx - mn > 90) continue; // lights keep their colour
+      const l = Math.min(1, (0.3 * r + 0.59 * gg + 0.11 * b) / 255 * 2.1);
+      const t = tones[Math.max(0, Math.min(2, Math.round(l * 2 + (BAYER[(y % 4) * 4 + (x % 4)] + .5) / 16 - .5)))];
+      px[i] = t[0]; px[i + 1] = t[1]; px[i + 2] = t[2];
+    }
+    g.putImageData(im, 0, 0);
+  })();
+
+  // Tally: count numbers up from zero, then stamp the grades and the rank in one by one.
+  const fmt = {
+    time: (v) => `${Math.floor(v / 60)}:${(v % 60).toFixed(1).padStart(4, '0')}`,
+    cm: (v) => `${Math.round(v)} CM`,
+    bac: (v) => `${v.toFixed(2)}%`,
+    m: (v) => `${Math.round(v).toLocaleString('en-GB')} / 1,500 M`,
+    pts: (v) => `+${Math.round(v).toLocaleString('en-GB')}<span class="p">P</span>`,
+  };
+  // Resting state shows final values (with the P suffix in colour).
+  document.querySelectorAll('[data-fmt="pts"]').forEach((el) => (el.innerHTML = fmt.pts(+el.dataset.to)));
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('[data-replay]').forEach((btn) => btn.addEventListener('click', () => {
+    const scr = document.getElementById(btn.dataset.replay);
+    const nums = [...scr.querySelectorAll('[data-to]')];
+    const stamps = [...scr.querySelectorAll('.g'), scr.querySelector('.rank')];
+    if (reduce) return;
+    stamps.forEach((s) => s.classList.remove('in'));
+    scr.classList.add('tallying');
+    const t0 = performance.now(), dur = 1100;
+    const step = (now) => {
+      const f = Math.min(1, (now - t0) / dur), e = 1 - (1 - f) ** 3;
+      nums.forEach((el) => (el.innerHTML = fmt[el.dataset.fmt](+el.dataset.to * e)));
+      if (f < 1) return requestAnimationFrame(step);
+      stamps.forEach((s, i) => setTimeout(() => s.classList.add('in'), 220 * i + 120));
+      setTimeout(() => scr.classList.remove('tallying'), 220 * stamps.length + 400);
+    };
+    requestAnimationFrame(step);
+  }));
+</script>
+
+</body>
+</html>
