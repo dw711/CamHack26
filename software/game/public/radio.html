@@ -242,6 +242,33 @@
   .vol span { font-size: 12px; letter-spacing: .2em; color: var(--muted); }
   #svc-toggle { border-radius: 0; }
 
+  /* ---- 3D pixel: two-step bevels, extruded button sides that sink when pressed, recessed screens ---- */
+  /* Raised frame round the whole unit. */
+  .unit { box-shadow: inset 0 0 0 4px #000, inset 8px 8px 0 4px #555a64, inset -8px -8px 0 4px #0d0e11, inset 12px 12px 0 8px #3a3d44, inset -12px -12px 0 8px #17181c; }
+  /* Raised parts: light top-left in two steps, dark bottom-right in two steps, and an 8 px darker "side" below. */
+  .seek button, #rain, #fs, .presets button, .vol button {
+    background: #2e3037; border-bottom: 8px solid #0b0c0e;
+    box-shadow: inset 4px 4px 0 #6a6f7a, inset 8px 8px 0 #464a53, inset -4px -4px 0 #15161a, inset -8px -8px 0 #24262b; }
+  .seek button:active, #rain:active, #fs:active, .presets button:active, .vol button:active {
+    border-bottom-width: 2px; transform: translateY(6px); background: #26282d;
+    box-shadow: inset 4px 4px 0 #15161a, inset 8px 8px 0 #1f2125, inset -4px -4px 0 #4a4e57; }
+  .presets button.on { box-shadow: inset 4px 4px 0 #6a6f7a, inset 8px 8px 0 #464a53, inset -4px -4px 0 #15161a, inset -8px -8px 0 #24262b, inset 0 0 0 12px var(--amber); }
+  #rain.on { box-shadow: inset 4px 4px 0 #6a6f7a, inset 8px 8px 0 #464a53, inset -4px -4px 0 #15161a, inset -8px -8px 0 #24262b, inset 0 0 0 11px var(--led-ok); }
+  .presets b, .vol button { text-shadow: 3px 3px 0 #000; }
+  .presets span { text-shadow: 2px 2px 0 #000; }
+  .badge { background: #2e3037; box-shadow: inset 3px 3px 0 #6a6f7a, inset -3px -3px 0 #15161a, inset 0 0 0 6px #24262b; text-shadow: 2px 2px 0 #000; }
+  /* Recessed parts: dark top-left (in shadow), lit bottom-right edge. */
+  .lcd { box-shadow: inset 0 0 0 4px #000, inset 8px 8px 0 4px #070401, inset 14px 14px 0 4px #0f0902, inset -4px -4px 0 4px #3a2a12; text-shadow: 3px 3px 0 #3a2508; }
+  .dial, .vol-meter { box-shadow: inset 0 0 0 4px #000, inset 6px 6px 0 4px #050507, inset -4px -4px 0 4px #3a3d44; }
+  .vol-meter i { box-shadow: inset 2px 2px 0 #4a300c, inset -2px -2px 0 #1e1305; }
+  .vol-meter i.on { box-shadow: inset 2px 2px 0 #ffd27a, inset -2px -2px 0 #b36d00; }
+  /* Knob: a raised domed cap on a striped base; the cap's thick dark lower rim gives it height. */
+  #power::before { inset: 16%; background: #383b42;
+    box-shadow: inset 6px 6px 0 #6a6f7a, inset 12px 12px 0 #4b4f57, inset -6px -6px 0 #15161a, inset -12px -16px 0 #24262b, inset 0 -22px 0 #1b1c20; }
+  #power:active::before { box-shadow: inset 6px 6px 0 #15161a, inset -6px -6px 0 #4b4f57, inset 0 -10px 0 #1b1c20; }
+  #power .tick { box-shadow: 3px 3px 0 #000; }
+  .screw { box-shadow: inset -3px -3px 0 #1c1d21, inset 3px 3px 0 #8a8e96, 2px 2px 0 #000; }
+
   @media (max-width: 640px) {
     body { overflow: auto; }
     .unit { height: auto; min-height: 100vh; }
