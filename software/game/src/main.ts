@@ -225,7 +225,7 @@ function frame(now: number): void {
   sound.update(state, world.fx, now);
   publishDrunk?.(state.phase === 'playing' || state.phase === 'paused' ? drunkenness(state.sync) : 0, now);
   effects.update(state, now);
-  hud.setVisible((state.phase === 'playing' || state.phase === 'paused') && state.mode !== 'demo');
+  hud.setVisible(state.phase === 'playing' || state.phase === 'paused'); // the demo shows the full HUD too
   tutorial.update(state, now);
   hud.update(state, world.fx, now, fps, state.mode === 'tutorial' ? tutorial.wanted() : []);
   if (state.phase === 'ended' && bestFor !== state) {

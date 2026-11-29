@@ -329,6 +329,7 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
   sampleSync(s);
   countPractice(s);
   if (s.mode === 'driveHome') updateDriveHome(s, dt);
+  else if (s.mode === 'demo') s.clock = Math.max(0, s.clock - dt); // looks like Drive Home, but never ends the run
   else if (s.mode === 'endless') updateEndless(s);
 }
 

@@ -19,6 +19,7 @@ const ROLES: { role: Role; label: string; caps: () => string }[] = [
   { role: 'clutch', label: 'CLUTCH', caps: () => keyLabel('clutch') },
 ];
 const POP_MS = 950;
+const GHOST_MIN_MS = 150; // demo: shortest time a ghost key press stays lit
 const LOSS_SHOW_MS = 8000; // how long a lost-points line stays under the clock
 const LOSS_FADE_MS = 1500; // it fades out over its last this-many ms
 const LOSS_LINES = 5; // most lines shown at once
@@ -57,6 +58,7 @@ export class Hud {
   private hint: HTMLDivElement;
   private boxes = new Map<Role, HTMLDivElement>();
   private boxNames = new Map<Role, HTMLDivElement>();
+  private heldAt = new Map<Role, number>(); // demo: when each box was last held, so one-tick bot taps stay visible
   private pops: HTMLDivElement;
   private shownPops = new Set<number>();
   private debug: HTMLPreElement;
@@ -121,6 +123,7 @@ export class Hud {
   }
 
   update(s: GameState, fx: RenderFx, now: number, fps: number, wanted: Role[] = []): void {
+    this.root.classList.toggle('demo', s.mode === 'demo'); // ghost presses glow brighter (style.css)
     const d = drunkenness(s.sync);
     const health = Math.round(s.health);
     set(this.healthLabel, `CAR ${health}%`);
@@ -180,6 +183,13 @@ export class Hud {
       stick: s.raw.shiftUp || s.raw.shiftDown,
       clutch: s.raw.clutch,
     };
+    if (s.mode === 'demo') {
+      // The bot taps the stick for a single 16 ms tick; keep each ghost press lit long enough to see.
+      for (const { role } of ROLES) {
+        if (held[role]) this.heldAt.set(role, now);
+        else if (now - (this.heldAt.get(role) ?? -Infinity) < GHOST_MIN_MS) held[role] = true;
+      }
+    }
     for (const { role, label } of ROLES) {
       const box = this.boxes.get(role)!;
       const missed = lastMiss?.late === role;
