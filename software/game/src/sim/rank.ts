@@ -54,9 +54,10 @@ export const EVENT_ROLES: Record<string, Role[]> = {
 };
 const ROLES: Role[] = ['steer', 'gas', 'stick', 'clutch'];
 
-/** Share of a player's events that weren't a Miss with them as the late one, 0..100. */
+/** Share of a player's events that weren't a Miss with them as the late one, 0..100. A player who
+ *  never took part in a sync event (a short run) gets 0, so doing nothing ranks D, not S. */
 export function timingPct(t: { events: number; late: number }): number {
-  return t.events === 0 ? 100 : Math.max(0, Math.round(100 * (1 - t.late / t.events)));
+  return t.events === 0 ? 0 : Math.max(0, Math.round(100 * (1 - t.late / t.events)));
 }
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;

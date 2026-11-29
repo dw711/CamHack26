@@ -32,7 +32,7 @@ describe('per-player timing', () => {
     expect(s.roleTally.clutch).toEqual({ events: 2, late: 0 });
     expect(s.roleTally.steer).toEqual({ events: 1, late: 0 });
     expect(timingPct(s.roleTally.stick)).toBe(50);
-    expect(timingPct({ events: 0, late: 0 })).toBe(100);
+    expect(timingPct({ events: 0, late: 0 })).toBe(0); // did nothing: D, not S
   });
 });
 

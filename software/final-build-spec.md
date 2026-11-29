@@ -181,7 +181,7 @@ Five ranks, best to worst: **S**OBER, **A**DDLED, **B**OOZY, **C**OOKED, **D**RO
 - **Live:** the IN SYNC scoreboard shows the current rank, one rank per 20% of sync (100–80 S, 80–60 A, 60–40 B, 40–20 C, under 20 D), with tick marks on the bar.
 - **Drive Home criteria:** TIME left if home (S ≥ 40% of the clock, A ≥ 25%, B ≥ 10%, C > 0), otherwise DISTANCE (B ≥ 90%, C ≥ 60%, else D); LANE WEAVING (S < 15 cm, A < 25, B < 45, C < 80); PEAK BAC (the same 20% bands as the meter). Challenge: stay under the limit (peak BAC < 0.08%).
 - **Endless criteria:** DISTANCE (S ≥ 3 km, A ≥ 2, B ≥ 1, C ≥ 500 m); LEVEL REACHED (S ≥ 8, A ≥ 6, B ≥ 4, C ≥ 2); AVERAGE SYNC (20% bands). Challenge: survive to level 5.
-- **Crew:** each player's timing % = the sync events they took part in, minus the Misses where they were late (S ≥ 90, A ≥ 80, B ≥ 65, C ≥ 50).
+- **Crew:** each player's timing % = the sync events they took part in, minus the Misses where they were late (S ≥ 90, A ≥ 80, B ≥ 65, C ≥ 50). A player who took part in no events (a short run) gets 0%, rank D.
 - **Overall:** the mean of the three criteria (S = 4 … D = 0) rounded down; a head-on crash is always D.
 - **Bonuses:** Drive Home +500 no stalls; both modes +100 per best-streak step, +500 no head-on, −2,000 head-on; Endless +100 per level reached. Total = score + bonuses.
 
