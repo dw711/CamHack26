@@ -23,10 +23,24 @@ export function updateDriveHome(s: GameState, dt: number): void {
   else if (s.health <= 0 && !s.repair) startRepair(s);
 }
 
-/** Endless difficulty level: +1 every 20 s. */
+/**
+ * How much wider (>1) or tighter (<1) every timing window is right now.
+ * Easy widens them; Endless tightens them by level. Both can apply at once.
+ */
 export function windowScale(s: GameState): number {
-  if (s.mode !== 'endless') return 1;
-  return Math.max(CONFIG.endlessWindowFloor, CONFIG.endlessWindowStep ** s.level);
+  const easy = s.difficulty === 'easy' ? CONFIG.easy.windowScale : 1;
+  if (s.mode !== 'endless') return easy;
+  return easy * Math.max(CONFIG.endlessWindowFloor, CONFIG.endlessWindowStep ** s.level);
+}
+
+/** Stick-before-clutch grace for this difficulty (ms). */
+export function earlyShiftGraceMs(s: GameState): number {
+  return s.difficulty === 'easy' ? CONFIG.easy.earlyShiftGraceMs : CONFIG.earlyShiftGraceMs;
+}
+
+/** Drive Home starting clock for this difficulty (s). */
+export function clockStartS(difficulty: GameState['difficulty']): number {
+  return difficulty === 'easy' ? CONFIG.easy.clockStartS : CONFIG.clockStartS;
 }
 
 export function topSpeedFactor(s: GameState): number {

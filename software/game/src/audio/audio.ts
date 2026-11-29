@@ -119,9 +119,10 @@ export class Sound {
       }
     }
 
-    // Head-on crash: a long crunch, then a two-tone siren in the distance.
-    if (s.headOn && s.headOn.at > this.lastHeadOnAt) {
-      this.lastHeadOnAt = s.headOn.at;
+    // Crash (head-on or roadside): a long crunch, then a two-tone siren in the distance.
+    const wreck = s.headOn ?? s.propCrash;
+    if (wreck && wreck.at > this.lastHeadOnAt) {
+      this.lastHeadOnAt = wreck.at;
       this.burst(0.7, 0.5, 'lowpass', 900);
       for (let i = 0; i < 6; i++) this.blip(i % 2 ? 900 : 700, 0.48, 0.05, 1.2 + i * 0.5, 'triangle');
     }

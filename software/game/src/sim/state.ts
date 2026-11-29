@@ -40,6 +40,8 @@ export interface RatingEvent {
 }
 
 export type ObstacleKind = 'pothole' | 'cones' | 'car' | 'oncoming' | 'tree';
+/** What last took health off the car: an obstacle, the road edge, or scraping a wall. */
+export type HitKind = ObstacleKind | 'edge' | 'wall';
 
 export interface Obstacle {
   id: number;
@@ -66,8 +68,34 @@ export interface CornerMarker {
   endZ: number; // where the bend ends (m along the route)
 }
 
+/**
+ * A solid roadside thing (tree, lamp post, cactus, building...). The renderer records these as it
+ * places the scenery (render/scenery.ts) and hands them to the sim; hitting one ends the run.
+ */
+export interface Prop {
+  z: number; // metres along the route
+  x: number; // metres from the road centre, negative = left
+  r: number; // collision radius, m
+  name: string; // for the end screen: 'A TREE', 'A LAMP POST'...
+}
+
+/**
+ * A solid thing that runs along the road (rock face, guard rail, fence, tunnel wall).
+ * x is its face nearest the road. ends = true: hitting it ends the run; false: the car scrapes
+ * along it, losing health, and can't get past.
+ */
+export interface Wall {
+  from: number;
+  to: number;
+  x: number;
+  name: string;
+  ends: boolean;
+}
+
 export interface Route {
   seed: number;
+  props: Prop[]; // sorted by z; empty until the renderer builds the scenery
+  walls: Wall[];
   length: number;
   chunks: Chunk[];
   markers: CornerMarker[];
@@ -77,6 +105,14 @@ export interface Route {
 }
 
 export type Held = Record<Action, boolean>;
+
+/** Easy gas hold: what the players really pressed, and whether the sim is holding the gas for them. */
+export interface GasHold {
+  on: boolean; // the sim is holding gas down
+  until: number; // ms: gas lets go at this time (unless W or the clutch is held)
+  wHeld: boolean; // the real gas key is down
+  clutchHeld: boolean; // the real clutch key is down
+}
 
 export interface CarState {
   z: number;
@@ -102,7 +138,7 @@ export type Effect =
   | { kind: 'stall' };
 export type Pending = Effect & { at: number };
 
-export type Outcome = 'HOME SAFE' | 'OUT OF TIME' | 'WRECKED' | 'HEAD-ON CRASH' | 'END OF THE ROAD';
+export type Outcome = 'HOME SAFE' | 'OUT OF TIME' | 'WRECKED' | 'HEAD-ON CRASH' | 'CRASHED' | 'END OF THE ROAD';
 
 export interface Result {
   outcome: Outcome;
@@ -175,7 +211,7 @@ export interface GameState {
   health: number;
   edgeMax: number; // most wheels over the edge in the current excursion
   lastHitAt: number;
-  lastHitKind: ObstacleKind | 'edge' | null;
+  lastHitKind: HitKind | null;
   lastHitSeverity: number; // 0..1, scales camera shake and the red flash
 
   clock: number;
@@ -193,6 +229,13 @@ export interface GameState {
   nextLossId: number;
   lossTally: Record<string, { count: number; sync: number; car: number }>; // by cause, whole run
   bot: Bot | null; // computer co-driver playing every role (the title-screen demo)
+  /** Easy clutch: when the clutch (after the drunk delay) last went in, so engine power can fade out (CONFIG.easy.clutchBiteMs). */
+  clutchDownAt: number | null;
+  /** Easy gas hold (sim/gashold.ts): one W press keeps the gas on for a while. */
+  gasHold: GasHold;
+  /** Set when the car hits a solid roadside prop or wall: when, how fast (km/h), and what it was. */
+  propCrash: { at: number; speed: number; name: string } | null;
+  wallContact: boolean; // scraping a wall that doesn't end the run: charged once per contact
   /** Set at a head-on crash: when, how fast we were going (km/h), and which oncoming car. */
   headOn: { at: number; speed: number; otherId: number } | null;
 }

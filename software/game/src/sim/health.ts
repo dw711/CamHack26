@@ -1,10 +1,10 @@
 import { CONFIG } from './config';
 import { recordLoss } from './losses';
-import type { GameState, Obstacle, ObstacleKind } from './state';
+import type { GameState, HitKind, Obstacle } from './state';
 
-const HIT_CAUSE: Record<ObstacleKind | 'edge', string> = { pothole: 'POTHOLE', cones: 'ROADWORKS', car: 'SLOW CAR', oncoming: 'ONCOMING CAR', tree: 'FALLEN TREE', edge: 'OFF ROAD' };
+const HIT_CAUSE: Record<HitKind, string> = { pothole: 'POTHOLE', cones: 'ROADWORKS', car: 'SLOW CAR', oncoming: 'ONCOMING CAR', tree: 'FALLEN TREE', edge: 'OFF ROAD', wall: 'SCRAPED THE BARRIER' };
 
-function damage(s: GameState, amount: number, kind: ObstacleKind | 'edge', severity: number): void {
+function damage(s: GameState, amount: number, kind: HitKind, severity: number): void {
   const before = s.health;
   s.health = Math.max(0, s.health - amount);
   recordLoss(s, 'car', Math.round(before - s.health), HIT_CAUSE[kind]);
@@ -87,4 +87,55 @@ export function updateEdge(s: GameState): void {
     car.speed *= CONFIG.edgeKeep;
     s.edgeMax = wheels;
   }
+}
+
+/**
+ * Solid roadside things (Route.props and Route.walls, recorded by the renderer).
+ * Hitting a prop, or a wall that ends the run (the rock face), crashes the car: the sim switches
+ * to 'crashing' and the crash animation plays before the end screen. Other walls (guard rail,
+ * fence, tunnel) stop the car going further sideways and cost health once per scrape.
+ * Not in the demo (it would end) or the tutorial (nobody should lose a lesson to a lamp post).
+ */
+export function updateProps(s: GameState): void {
+  if (s.mode === 'demo' || s.mode === 'tutorial' || s.repair) return;
+  const car = s.car;
+  const hw = CONFIG.carHalfWidth;
+  const hl = CONFIG.carHalfLength;
+  const props = s.route.props;
+  // Props are sorted by z: binary search for the first one that could reach the car's back end.
+  let lo = 0;
+  let hi = props.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (props[mid].z < car.z - hl - 3) lo = mid + 1;
+    else hi = mid;
+  }
+  for (let i = lo; i < props.length && props[i].z < car.z + hl + 3; i++) {
+    const p = props[i];
+    if (Math.abs(p.z - car.z) < hl + p.r && Math.abs(p.x - car.x) < hw + p.r) return propCrash(s, p.name);
+  }
+  let scraping = false;
+  for (const w of s.route.walls) {
+    if (car.z < w.from || car.z > w.to) continue;
+    // How far the car's side reaches past the wall's face (positive = into it).
+    const into = w.x > 0 ? car.x + hw - w.x : w.x - (car.x - hw);
+    if (into <= 0) continue;
+    if (w.ends) return propCrash(s, w.name);
+    car.x -= Math.sign(w.x) * into; // pushed back out: it can't get through
+    car.heading = 0;
+    scraping = true;
+  }
+  if (scraping && !s.wallContact) {
+    damage(s, CONFIG.wallScrape, 'wall', 0.4);
+    car.speed *= CONFIG.edgeKeep;
+  }
+  s.wallContact = scraping;
+}
+
+/** Hit something solid at the roadside: the run ends after the crash animation. */
+function propCrash(s: GameState, name: string): void {
+  s.propCrash = { at: s.now, speed: s.car.speed, name };
+  s.lastHitAt = s.now;
+  s.lastHitSeverity = 1;
+  s.phase = 'crashing';
 }

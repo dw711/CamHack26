@@ -84,6 +84,7 @@ export const CONFIG = {
   laneWidth: 3.5,
   roadHalfWidth: 3.5, // two lanes, centre line at x = 0, UK: drive in the left lane (x < 0)
   carHalfWidth: 0.9,
+  carHalfLength: 2, // m, front (and back) of the car from its centre, for hitting roadside props
   verge: 7,
   // Road shape: straight and curve sections alternate, in 100 m chunks.
   straightSectionChunks: [1, 2] as const, // a straight lasts 100-200 m. More = calmer road
@@ -94,6 +95,7 @@ export const CONFIG = {
   startHealth: 100,
   damage: { pothole: 10, cones: 10, car: 25, oncoming: 25, tree: 35 }, // oncoming: only used if crash() is called directly; a head-on ends the run
   edgePerWheel: 5,
+  wallScrape: 10, // health lost each time the car scrapes a guard rail, fence or tunnel wall
 
   // Crashes: keep = share of speed kept, kick = rad the car is knocked away from the obstacle.
   crash: {
@@ -116,9 +118,19 @@ export const CONFIG = {
   // Easy difficulty (title screen, H). Hard is everything above as written.
   easy: {
     warmUpS: 15, // no sync drain for this long at the start of a run
-    laneAssistGain: 0.05, // rad of heading per m off the lane centre, when nobody is steering
-    laneAssistMaxHeading: 0.06, // rad, the most the assist will point the car back towards the lane
+    // Easy is tuned for the external hardware, whose buttons are slower and less precise than a keyboard.
+    windowScale: 1.5, // every timing window (gear, pull-away, corner, corner marker) is this many times wider. 1 = as Hard
+    earlyShiftGraceMs: 120, // replaces earlyShiftGraceMs: stick this soon before the clutch still shifts
+    clockStartS: 120, // replaces clockStartS: Drive Home clock
+    laneAssistGain: 0.08, // rad of heading per m off the lane centre, when nobody is steering (was 0.05)
+    laneAssistMaxHeading: 0.08, // rad, the most the assist will point the car back towards the lane (was 0.06)
     laneAssistRate: 1.0, // per second: how quickly the assist turns the car. 0 = no assist
+    // Clutch: pressing it doesn't cut the engine's power at once; the push fades out over this long.
+    // Gives the stick player time to move after the clutch goes in. 0 = instant cut (as Hard).
+    clutchBiteMs: 150,
+    // Gas hold, for hardware that sends single W taps: one press keeps the gas on this long.
+    // Each press restarts it, S cancels it, and it never runs out while the clutch is held. 0 = off.
+    gasHoldMs: 2000,
     autoRestartMs: 800, // a stalled engine restarts by itself this long after the car stops
   },
   headOnAnimMs: 3600,

@@ -63,7 +63,7 @@ export function generateRoute(seed: number, length: number = CONFIG.routeLengthM
   const checkpoints: number[] = [];
   for (let k = 1; k <= CONFIG.checkpoints; k++) checkpoints.push((length * k) / (CONFIG.checkpoints + 1));
 
-  return { seed, length, chunks, markers, checkpoints, obstacles, nextId: id };
+  return { seed, props: [], walls: [], length, chunks, markers, checkpoints, obstacles, nextId: id };
 }
 
 /** Obstacles for one 100 m chunk starting at `start`. Returns the next free id. extra: Endless adds more. */

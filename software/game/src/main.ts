@@ -47,8 +47,15 @@ if (import.meta.env.DEV) Object.assign(window, { __state: () => state, __world: 
 
 function newState(mode: Mode = selected): GameState {
   const s = createState((Math.random() * 2 ** 31) | 0, performance.now(), mode, difficulty);
-  world.setRoute(s.route, mode === 'driveHome', scenery);
+  buildWorld(s, mode === 'driveHome', scenery);
   return s;
+}
+
+/** Builds the 3D world for this run's road, then gives the sim the solid roadside props to collide with. */
+function buildWorld(s: GameState, showHome: boolean, look: Scenery): void {
+  world.setRoute(s.route, showHome, look);
+  s.route.props = world.props;
+  s.route.walls = world.walls;
 }
 
 function restart(toTitle: boolean, mode: Mode = state.mode === 'demo' ? selected : state.mode): void {
@@ -115,6 +122,7 @@ function onDebug(key: DebugKey): void {
         state.phase = 'calibrate';
       }
     } else if (state.phase === 'calibrate') restart(false);
+    else if (state.phase === 'ended' && screens.crashOpen) screens.crashOpen = false; // crash card: on to the score
     else if (state.phase === 'ended') restart(true);
     else if (state.mode === 'tutorial' && tutorial.finished) {
       selected = 'driveHome';
@@ -130,11 +138,22 @@ function onDebug(key: DebugKey): void {
     difficulty = difficulty === 'easy' ? 'hard' : 'easy';
     state = newState(selected);
   }
-  else if (key === 'scenery') applyScenery(SCENERIES[(SCENERIES.indexOf(scenery) + 1) % SCENERIES.length]);
-  else if (key === 'mode' && state.phase === 'title') {
-    selected = MODES[(MODES.indexOf(selected) + 1) % MODES.length];
-    state = newState(selected);
-  }
+  else if (key === 'scenery') stepScenery(1);
+  else if (key === 'sceneryNext' && state.phase === 'title') stepScenery(1);
+  else if (key === 'sceneryPrev' && state.phase === 'title') stepScenery(-1);
+  else if ((key === 'mode' || key === 'modeNext') && state.phase === 'title') stepMode(1);
+  else if (key === 'modePrev' && state.phase === 'title') stepMode(-1);
+}
+
+/** Title screen: select the next (dir 1) or previous (dir -1) mode, wrapping round. */
+function stepMode(dir: 1 | -1): void {
+  selected = MODES[(MODES.indexOf(selected) + dir + MODES.length) % MODES.length];
+  state = newState(selected);
+}
+
+/** Pick the next (dir 1) or previous (dir -1) scenery, wrapping round. */
+function stepScenery(dir: 1 | -1): void {
+  applyScenery(SCENERIES[(SCENERIES.indexOf(scenery) + dir + SCENERIES.length) % SCENERIES.length]);
 }
 
 function pause(): void {
@@ -171,13 +190,13 @@ function applyScenery(next: string): void {
   // A pick on the Echo Show during the demo ends it: back to the title, in the new scenery.
   if (state.mode === 'demo') return exitDemo();
   // Only the title screen rebuilds the world; mid-run the next run picks it up (never swap scenery under a driver).
-  if (state.phase === 'title') world.setRoute(state.route, state.mode === 'driveHome', scenery);
+  if (state.phase === 'title') buildWorld(state, state.mode === 'driveHome', scenery);
 }
 
 /** Starts (or continues with the next lap of) the title-screen demo, each lap in the next scenery. */
 function startDemo(now: number): void {
   const s = createState((Math.random() * 2 ** 31) | 0, now, 'demo', 'easy');
-  world.setRoute(s.route, false, SCENERIES[(SCENERIES.indexOf(scenery) + demoLap) % SCENERIES.length]);
+  buildWorld(s, false, SCENERIES[(SCENERIES.indexOf(scenery) + demoLap) % SCENERIES.length]);
   state = s;
   sound.reset();
   hud.reset();

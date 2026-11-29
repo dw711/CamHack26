@@ -576,3 +576,132 @@ describe('easy difficulty', () => {
     expect(drift('hard')).toBeGreaterThan(0.6);
   });
 });
+
+describe('easy tuning', () => {
+  it('widens every window, lengthens the clock, and leaves Hard alone', () => {
+    const easy = createState(3, 0, 'driveHome', 'easy');
+    const hard = createState(3, 0, 'driveHome', 'hard');
+    expect(windowScale(easy)).toBe(CONFIG.easy.windowScale);
+    expect(windowScale(hard)).toBe(1);
+    expect(easy.clock).toBe(CONFIG.easy.clockStartS);
+    expect(hard.clock).toBe(CONFIG.clockStartS);
+  });
+
+  it('lets a stick press 100 ms before the clutch shift on Easy but grind on Hard', () => {
+    for (const difficulty of ['easy', 'hard'] as const) {
+      const s = createState(3, 0, 'driveHome', difficulty);
+      startRun(s, 0);
+      s.car.gear = 2;
+      s.car.speed = 50;
+      s.car.connected = true;
+      const ev = (action: Action, down: boolean, t: number): InputEvent => ({ action, down, t });
+      step(s, [ev('shiftUp', true, 5000)], DT, 5000);
+      step(s, [ev('clutch', true, 5100)], DT, 5100);
+      for (let t = 5100; t < 5800; t += TICK) step(s, [], DT, t);
+      expect(s.car.gear).toBe(difficulty === 'easy' ? 3 : 2);
+    }
+  });
+});
+
+/** Easy harness, already rolling in 2nd at 40 km/h with the driveline engaged. */
+function rolling() {
+  const h = harness(1, 'easy');
+  Object.assign(h.s.car, { gear: 2, speed: 40, connected: true });
+  return h;
+}
+
+describe('easy clutch', () => {
+  it('keeps pushing for a moment after the clutch goes in, then coasts', () => {
+    const h = rolling();
+    h.key('gas', true, 100);
+    h.until(500);
+    h.key('clutch', true, 500);
+    h.until(560); // inside the fade: still speeding up
+    const during = h.s.car.speed;
+    h.until(600);
+    expect(h.s.car.speed).toBeGreaterThan(during);
+    h.until(1200); // well past it: coasting
+    const after = h.s.car.speed;
+    h.until(1500);
+    expect(h.s.car.speed).toBeLessThan(after);
+  });
+
+  it('cuts at once on Hard', () => {
+    const h = harness(1, 'hard');
+    Object.assign(h.s.car, { gear: 2, speed: 40, connected: true });
+    h.key('gas', true, 100);
+    h.key('clutch', true, 500);
+    h.until(560);
+    const v = h.s.car.speed;
+    h.until(620);
+    expect(h.s.car.speed).toBeLessThan(v);
+  });
+});
+
+describe('easy gas hold', () => {
+  it('one W tap keeps the gas on for gasHoldMs, then lets go', () => {
+    const h = rolling();
+    h.key('gas', true, 100);
+    h.key('gas', false, 150);
+    h.until(100 + CONFIG.easy.gasHoldMs - 100);
+    expect(h.s.raw.gas).toBe(true);
+    h.until(100 + CONFIG.easy.gasHoldMs + 50);
+    expect(h.s.raw.gas).toBe(false);
+  });
+
+  it('another tap restarts the timer', () => {
+    const h = rolling();
+    h.key('gas', true, 100);
+    h.key('gas', false, 150);
+    h.key('gas', true, 1500);
+    h.key('gas', false, 1550);
+    h.until(1500 + CONFIG.easy.gasHoldMs - 100);
+    expect(h.s.raw.gas).toBe(true);
+  });
+
+  it('S cancels the hold and W must be pressed again', () => {
+    const h = rolling();
+    h.key('gas', true, 100);
+    h.key('gas', false, 150);
+    h.key('brake', true, 500);
+    h.key('brake', false, 700);
+    h.until(800);
+    expect(h.s.raw.gas).toBe(false);
+  });
+
+  it('never runs out while the clutch is held, and carries on after it', () => {
+    const h = rolling();
+    h.key('gas', true, 100);
+    h.key('gas', false, 150);
+    h.key('clutch', true, 1500);
+    h.key('shiftUp', true, 1600);
+    h.key('shiftUp', false, 1650);
+    h.key('clutch', false, 3000); // timer ran out at 2100, mid-shift
+    h.until(3500);
+    expect(h.s.raw.gas).toBe(true);
+    expect(h.s.car.gear).toBe(3);
+    h.until(3000 + CONFIG.easy.gasHoldMs + 50);
+    expect(h.s.raw.gas).toBe(false);
+  });
+
+  it('pulls away from a stop with a W tap while the clutch is down', () => {
+    const h = harness(1, 'easy');
+    h.key('clutch', true, 100);
+    h.key('gas', true, 400);
+    h.key('gas', false, 450);
+    h.key('clutch', false, 600);
+    h.until(2000);
+    expect(last(h.s).kind).toBe('pullaway');
+    expect(last(h.s).rating).not.toBe('MISS');
+    expect(h.s.car.connected).toBe(true);
+    expect(h.s.car.speed).toBeGreaterThan(CONFIG.pullAwaySpeed);
+  });
+
+  it('is off on Hard: releasing W releases the gas', () => {
+    const h = harness(1, 'hard');
+    h.key('gas', true, 100);
+    h.key('gas', false, 150);
+    h.until(300);
+    expect(h.s.raw.gas).toBe(false);
+  });
+});

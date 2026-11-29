@@ -1,8 +1,9 @@
-// Head-on crash cinematic (render only; the sim just waits CONFIG.headOnAnimMs).
+// Crash cinematic (render only; the sim just waits CONFIG.headOnAnimMs).
 //
-// Cuts from the driver's seat to a slow-motion chase camera. Our car flips over its nose
-// and tumbles; the driver, a low-poly ragdoll, is thrown through the windscreen. Then the
-// effects layer fades to black and the end screen says "Don't drink and drive."
+// Cuts from the driver's seat to a slow-motion chase camera. Head-on: our car flips over its
+// nose and tumbles. Fixed (a tree, lamp post, rock face): the car stops dead, bounces back and
+// its rear kicks up. Either way the driver, a low-poly ragdoll, is thrown through the
+// windscreen. Then the effects layer fades to black and the end screen takes over.
 //
 // Car: one rigid body (position, velocity, rotation, spin) with gravity and damped bounces.
 // Driver: a Verlet ragdoll: 13 points joined by fixed-length "bones". Each frame every point
@@ -74,6 +75,9 @@ export interface CrashStart {
   z: number;
   yaw: number; // world yaw of our car (0 = facing -z, + = turned left)
   speedKmh: number;
+  // headOn: hit an oncoming car. fixed: hit something that doesn't move (tree, post, rock face).
+  kind: 'headOn' | 'fixed';
+  roadSide: number; // fixed: -1 / 1, which way the road is from the car (the driver is flung back towards it)
 }
 
 export class CrashScene {
@@ -122,16 +126,27 @@ export class CrashScene {
     const fwd = new THREE.Vector3(-Math.sin(c.yaw), 0, -Math.cos(c.yaw));
     const right = new THREE.Vector3(Math.cos(c.yaw), 0, -Math.sin(c.yaw));
     this.pos.set(c.x, CAR_HALF_HEIGHT, c.z);
-    // The rear kicks up and the car flips forward over its nose, with a little twist.
-    this.vel.copy(fwd).multiplyScalar(v * 0.15).add(new THREE.Vector3(0, 3 + v * 0.06, 0));
-    this.spin.copy(right).multiplyScalar(-(2.5 + v * 0.05)).add(new THREE.Vector3(0, 0.6, 0));
+    if (c.kind === 'headOn') {
+      // The rear kicks up and the car flips forward over its nose, with a little twist.
+      this.vel.copy(fwd).multiplyScalar(v * 0.15).add(new THREE.Vector3(0, 3 + v * 0.06, 0));
+      this.spin.copy(right).multiplyScalar(-(2.5 + v * 0.05)).add(new THREE.Vector3(0, 0.6, 0));
+    } else {
+      // Stopped dead: a small bounce back off the object, the rear lifting, and a twist away from it.
+      this.vel.copy(fwd).multiplyScalar(-v * 0.06).add(new THREE.Vector3(0, 1.2 + v * 0.035, 0));
+      this.spin.copy(right).multiplyScalar(-(1 + v * 0.03)).add(new THREE.Vector3(0, c.roadSide * (0.4 + v * 0.01), 0));
+    }
     this.car.position.copy(this.pos);
     this.car.rotation.set(0, c.yaw, 0);
 
     // Driver: seated on the right (UK car), thrown forward through the windscreen.
     const seat = this.pos.clone().addScaledVector(right, 0.35).add(new THREE.Vector3(0, -0.1, 0.2));
     const rot = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), c.yaw);
-    const launch = fwd.clone().multiplyScalar(v * 0.7).add(new THREE.Vector3(0, 2.5 + v * 0.03, 0));
+    // Fixed objects stop the car harder, so the driver keeps more of the speed and goes higher
+    // (over the bonnet and past the tree rather than into it), angled back towards the road.
+    const launch =
+      c.kind === 'headOn'
+        ? fwd.clone().multiplyScalar(v * 0.7).add(new THREE.Vector3(0, 2.5 + v * 0.03, 0))
+        : fwd.clone().multiplyScalar(v * 0.75).addScaledVector(right, c.roadSide * v * 0.12).add(new THREE.Vector3(0, 3 + v * 0.05, 0));
     const dt0 = 1 / 60;
     let i = 0;
     for (const [name, local] of Object.entries(POINTS)) {

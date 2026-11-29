@@ -358,3 +358,12 @@ kbd { display: inline-block; min-width: 34px; padding: 1px 8px; margin: 0 2px; f
   background: repeating-linear-gradient(115deg, var(--tfg) 0 21px, transparent 21px 23px); -webkit-background-clip: text; background-clip: text;
   filter: drop-shadow(0 0 10px color-mix(in srgb, var(--tint, #9fe8b8) 35%, transparent)) drop-shadow(0 2px 0 #000); }
 .demo-strip span { margin-top: 2px; padding: 0 8px; font-size: 24px; letter-spacing: .06em; background: var(--tint, #9fe8b8); color: var(--tbg, #040a07); animation: blink 1.2s steps(2) infinite; }
+
+/* Crash card: shown after hitting a roadside prop, before the score screen (screens.ts renderCrash). */
+.crash-card { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.55); color: var(--tfg); font-family: 'Pixelify Sans', VT323, monospace; text-align: center; }
+.crash-card .c-box { max-width: 900px; padding: 0 40px; }
+.crash-card h2 { margin: 0; font-size: 64px; font-weight: 600; letter-spacing: .1em; line-height: 1.05; color: var(--danger); text-shadow: 0 3px 0 #000; }
+.crash-card .c-stats { margin: 18px 0 0; font-size: 26px; letter-spacing: .1em; text-shadow: 0 1px 0 #000; }
+.crash-card .c-psa { margin: 34px 0 0; font-size: 30px; font-weight: 600; letter-spacing: .1em; color: var(--warn); text-shadow: 0 2px 0 #000; }
+.crash-card .c-keys { margin: 40px 0 0; font-size: 20px; letter-spacing: .08em; }
+.crash-card kbd { font: inherit; padding: 0 6px; border-radius: 4px; background: var(--tfg); color: #000; }

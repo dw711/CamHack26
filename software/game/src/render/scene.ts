@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../sim/config';
 import { drunkenness, effectLevels } from '../sim/drunk';
 import { makeRng } from '../sim/route';
-import type { GameState, Obstacle, ObstacleKind, Route } from '../sim/state';
+import type { GameState, Obstacle, ObstacleKind, Prop, Route, Wall } from '../sim/state';
 import { CrashScene } from './crash';
 import { buildScenery } from './scenery';
 import { Homecoming, homeTimeline, SET, signTexture } from './homecoming';
@@ -174,6 +174,9 @@ export class World {
   private obstacleMeshes = new Map<number, THREE.Object3D>();
   private lampLights: THREE.PointLight[] = [];
   private lampPositions: THREE.Vector3[] = [];
+  /** Solid roadside things placed by the last setRoute, for the sim to collide with (Route.props / walls). */
+  props: Prop[] = [];
+  walls: Wall[] = [];
   private hemi = new THREE.HemisphereLight(0x6a8a9a, 0x0a0f0d, 1.1);
   private fog = new THREE.FogExp2(C.fog, 0.02);
   private rain: THREE.LineSegments;
@@ -393,7 +396,15 @@ export class World {
     // Roadside props and horizon for this scenery (render/scenery.ts).
     this.scene.remove(this.horizon);
     this.horizon.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
-    const built = buildScenery(scenery, { group: this.worldGroup, at: (sd, lat) => L.at(sd, lat), end, hw, seed: route.seed, tree: look.tree, gap: look.gap });
+    // Collision: only keep props the car can actually reach (it can't go past CONFIG.verge).
+    const props: Prop[] = [];
+    const reach = CONFIG.verge + CONFIG.carHalfWidth;
+    const solid = (z: number, x: number, r: number, name: string) => {
+      if (Math.abs(x) - r < reach) props.push({ z, x, r, name });
+    };
+    const walls: Wall[] = [];
+    const wall = (from: number, to: number, x: number, name: string, ends: boolean) => walls.push({ from, to, x, name, ends });
+    const built = buildScenery(scenery, { group: this.worldGroup, at: (sd, lat) => L.at(sd, lat), end, hw, seed: route.seed, tree: look.tree, gap: look.gap, solid, wall });
     this.horizon = built.horizon;
     this.animateScenery = built.animate;
     this.scene.add(this.horizon);
@@ -405,6 +416,7 @@ export class World {
     const poolM = basic(look.lamp, 0.12);
     for (let s = 40; s < end; s += 80) {
       const p = L.at(s, -hw - 1.2);
+      solid(s, -hw - 1.2, 0.2, 'A LAMP POST');
       const lamp = new THREE.Group();
       const pole = new THREE.Mesh(new THREE.BoxGeometry(0.15, 6, 0.15), poleM);
       pole.position.y = 3;
@@ -423,6 +435,9 @@ export class World {
       this.worldGroup.add(pool);
       this.lampPositions.push(new THREE.Vector3(q.x, 5.6, q.z));
     }
+
+    this.props = props.sort((a, b) => a.z - b.z);
+    this.walls = walls;
 
     // Home: a lit cottage at the end of the route (Drive Home only).
     if (showHome) this.addHome(route);
@@ -635,11 +650,13 @@ export class World {
       (fx.rollDeg * Math.PI) / 180 * Math.sin(t * 0.7) + (Math.random() - 0.5) * shake * 0.5 + lean.roll,
     );
 
-    // Head-on crash: cut to the chase camera (render/crash.ts) until the run is restarted.
-    const crashing = s.headOn !== null;
-    if (crashing && !this.crash.active) {
+    // Crash (head-on, or a tree/post/rock face): cut to the chase camera (render/crash.ts) until the run is restarted.
+    const wreck = s.headOn ?? s.propCrash;
+    const crashing = wreck !== null;
+    if (wreck && !this.crash.active) {
       const at = L.at(car.z, car.x);
-      this.crash.start({ x: at.x, z: at.z, yaw: at.h - car.heading, speedKmh: s.headOn!.speed }, now);
+      const kind = s.headOn ? 'headOn' : 'fixed';
+      this.crash.start({ x: at.x, z: at.z, yaw: at.h - car.heading, speedKmh: wreck.speed, kind, roadSide: car.x > 0 ? -1 : 1 }, now);
     } else if (!crashing && this.crash.active) this.crash.stop();
     for (const c of this.cockpitParts) c.visible = !crashing;
     if (crashing) {

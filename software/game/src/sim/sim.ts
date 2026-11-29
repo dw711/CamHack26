@@ -3,13 +3,14 @@
 import { CONFIG, LEFT_LANE_X } from './config';
 import { band, grind, shift, updateCar, type StallReason } from './car';
 import { bac, drunkenness, inputDelayMs } from './drunk';
-import { updateEdge, updateObstacles } from './health';
-import { end, topSpeedFactor, updateDriveHome, updateEndless, windowScale } from './modes';
+import { updateEdge, updateObstacles, updateProps } from './health';
+import { clockStartS, earlyShiftGraceMs, end, topSpeedFactor, updateDriveHome, updateEndless, windowScale } from './modes';
 import { repairKey, updateRepair } from './repair';
 import { generateRoute } from './route';
 import { logLane } from './sdlp';
 import { ACTIONS, type Action, type Difficulty, type GameState, type Held, type Effect, type InputEvent, type Mode, type Role } from './state';
 import { botEvents, createBot } from './bot';
+import { applyGasHold, gasHoldActive } from './gashold';
 import { applyRating, drainSync, rate } from './sync';
 
 const noKeys = (): Held => Object.fromEntries(ACTIONS.map((a) => [a, false])) as Held;
@@ -66,7 +67,7 @@ export function createState(seed: number, now = 0, mode: Mode = 'driveHome', dif
     lastHitAt: -1e9,
     lastHitKind: null,
     lastHitSeverity: 0,
-    clock: mode === 'demo' ? CONFIG.bot.demoClockS : CONFIG.clockStartS,
+    clock: mode === 'demo' ? CONFIG.bot.demoClockS : clockStartS(difficulty),
     repair: null,
     level: 0,
     spawnedTo: CONFIG.clearStartM,
@@ -77,6 +78,10 @@ export function createState(seed: number, now = 0, mode: Mode = 'driveHome', dif
     rng: seed ^ 0x9e3779b9,
     result: null,
     headOn: null,
+    propCrash: null,
+    wallContact: false,
+    clutchDownAt: null,
+    gasHold: { on: false, until: -1e9, wHeld: false, clutchHeld: false },
     arrivedAt: null,
     losses: [],
     nextLossId: 1,
@@ -88,7 +93,7 @@ export function createState(seed: number, now = 0, mode: Mode = 'driveHome', dif
 /** Enter during a cutscene: skip straight to the end screen. */
 export function skipCutscene(s: GameState): void {
   if (s.phase === 'arriving') end(s, 'HOME SAFE');
-  else if (s.phase === 'crashing') end(s, 'HEAD-ON CRASH');
+  else if (s.phase === 'crashing') end(s, s.propCrash ? 'CRASHED' : 'HEAD-ON CRASH');
 }
 
 export function startRun(s: GameState, now: number): void {
@@ -131,7 +136,7 @@ function onRawEvent(s: GameState, ev: InputEvent): void {
     s.pullAwayClutchUpAt = null;
     s.shiftRatedThisClutch = false;
     const early = s.earlyShift;
-    if (early && t - early.t <= CONFIG.earlyShiftGraceMs) {
+    if (early && t - early.t <= earlyShiftGraceMs(s)) {
       // The stick came a hair before the clutch: let it through as a GOOD shift (never a reward farm).
       s.earlyShift = null;
       const gap = t - early.t;
@@ -207,6 +212,7 @@ function applyPending(s: GameState): void {
     const car = s.car;
     if (p.kind === 'input') {
       s.delayed[p.ev.action] = p.ev.down;
+      if (p.ev.action === 'clutch' && p.ev.down) s.clutchDownAt = p.at;
       // Clutch released while rolling: the driveline re-engages (low speed in a high gear will lug and stall).
       if (p.ev.action === 'clutch' && !p.ev.down && car.engineOn && car.speed >= CONFIG.movingThreshold) car.connected = true;
     } else if (p.kind === 'shift') shift(s, p.dir);
@@ -229,6 +235,7 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
     // Head-on crash: nothing moves in the sim; wait for the animation, then end the run.
     s.now = now;
     if (s.headOn && now - s.headOn.at >= CONFIG.headOnAnimMs) end(s, 'HEAD-ON CRASH');
+    if (s.propCrash && now - s.propCrash.at >= CONFIG.headOnAnimMs) end(s, 'CRASHED');
     return;
   }
   if (s.phase === 'arriving') {
@@ -243,7 +250,12 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
 
   if (s.repair) {
     // Broken down: keys only count for the repair; the car just rolls to a stop.
+    // The gas hold lets go: after the repair the gas is whatever the real key is doing.
+    const g = s.gasHold;
+    g.on = false;
     for (const ev of events) {
+      if (ev.action === 'gas') g.wHeld = ev.down;
+      if (ev.action === 'clutch') g.clutchHeld = ev.down;
       s.raw[ev.action] = ev.down;
       s.delayed[ev.action] = ev.down;
       s.rawDownAt[ev.action] = ev.down ? ev.t : null;
@@ -256,11 +268,12 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
     updateDriveHome(s, dt);
     return;
   }
+  if (gasHoldActive(s)) events = applyGasHold(s, events, now); // Easy: one W tap holds the gas
   if (s.bot) events = [...events, ...botEvents(s, s.bot, now)]; // demo: the bot presses keys like a player
   for (const ev of events) onRawEvent(s, ev);
 
   // A stick press whose clutch never came: the gears grind.
-  if (s.earlyShift && now - s.earlyShift.t > CONFIG.earlyShiftGraceMs) {
+  if (s.earlyShift && now - s.earlyShift.t > earlyShiftGraceMs(s)) {
     const e = s.earlyShift;
     s.earlyShift = null;
     applyRating(s, 'gear', 'MISS', 'clutch', null, now, 'no clutch: grind');
@@ -281,7 +294,7 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
     s.corner = { marker: s.nextMarker, openAt: now, brakeAt: null, steerAt: null };
     s.nextMarker += 1;
   }
-  if (s.corner && now - s.corner.openAt > CONFIG.cornerMarkerMs) closeCorner(s);
+  if (s.corner && now - s.corner.openAt > CONFIG.cornerMarkerMs * windowScale(s)) closeCorner(s);
 
   const d = drunkenness(s.sync);
   const prevTarget = (s.delayed.steerRight ? 1 : 0) - (s.delayed.steerLeft ? 1 : 0);
@@ -296,6 +309,8 @@ export function step(s: GameState, events: InputEvent[], dt: number, now: number
 
   updateObstacles(s, dt);
   updateEdge(s);
+  updateProps(s);
+  if (s.phase !== 'playing') return; // hit something solid: the crash animation takes over
   watchCorner(s, now);
   // Tutorial: no clock and no sync drain, so nobody is punished while learning.
   // Easy: a warm-up with no drain at the start of the run.

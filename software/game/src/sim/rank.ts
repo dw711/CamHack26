@@ -67,6 +67,7 @@ const metres = (m: number) => Math.round(m).toLocaleString('en-GB');
 export function rankRun(s: GameState, outcome: Outcome, score: number, distance: number, peakBac: number, sdlpCm: number): RunRanks {
   const R = CONFIG.rank;
   const headOn = outcome === 'HEAD-ON CRASH';
+  const crashed = outcome === 'CRASHED'; // hit a tree, lamp post, rock face... (sim/health.ts updateProps)
   const grades: Grade[] = [];
   const bonuses: Bonus[] = [];
   let challenge: { text: string; met: boolean };
@@ -82,8 +83,10 @@ export function rankRun(s: GameState, outcome: Outcome, score: number, distance:
   } else {
     const home = outcome === 'HOME SAFE';
     if (home) {
-      const used = CONFIG.clockStartS - s.clock;
-      grades.push({ label: 'TIME', value: mmss(used), rank: atLeast(s.clock / CONFIG.clockStartS, R.timeLeft) });
+      // Same as modes.ts clockStartS(), written out here because modes.ts imports this file.
+      const start = s.difficulty === 'easy' ? CONFIG.easy.clockStartS : CONFIG.clockStartS;
+      const used = start - s.clock;
+      grades.push({ label: 'TIME', value: mmss(used), rank: atLeast(s.clock / start, R.timeLeft) });
     } else {
       grades.push({ label: 'DISTANCE', value: `${metres(distance)} / ${metres(s.route.length)} M`, rank: atLeast(distance / s.route.length, R.distanceNotHome) });
     }
@@ -95,16 +98,18 @@ export function rankRun(s: GameState, outcome: Outcome, score: number, distance:
     challenge = { text: 'STAY UNDER THE LIMIT', met: peakBac < CONFIG.bacLimit };
   }
   if (s.bestStreak > 0) bonuses.push({ label: `BEST STREAK ×${s.bestStreak}`, pts: R.bonus.perStreak * s.bestStreak });
-  bonuses.push(headOn ? { label: 'HEAD-ON CRASH', pts: R.bonus.headOn } : { label: 'NO HEAD-ON', pts: R.bonus.noHeadOn });
+  if (headOn) bonuses.push({ label: 'HEAD-ON CRASH', pts: R.bonus.headOn });
+  else if (crashed) bonuses.push({ label: `HIT ${s.propCrash?.name ?? 'SOMETHING'}`, pts: R.bonus.headOn });
+  else bonuses.push({ label: 'NO HEAD-ON', pts: R.bonus.noHeadOn });
   bonuses.sort((a, b) => b.pts - a.pts);
 
   const crew = ROLES.map((role) => {
     const pct = timingPct(s.roleTally[role]);
     return { role, pct, rank: atLeast(pct, R.crewPct) };
   });
-  // Overall: the mean of the three grades (S = 4 … D = 0), rounded down. A head-on is always D.
+  // Overall: the mean of the three grades (S = 4 … D = 0), rounded down. A crash is always D.
   const mean = grades.reduce((a, g) => a + (4 - g.rank), 0) / grades.length;
-  const rank = (headOn ? 4 : 4 - Math.floor(mean)) as Rank;
+  const rank = (headOn || crashed ? 4 : 4 - Math.floor(mean)) as Rank;
   const total = score + bonuses.reduce((a, b) => a + b.pts, 0);
   return { grades, crew, rank, bonuses, total, challenge };
 }

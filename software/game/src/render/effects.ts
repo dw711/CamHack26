@@ -57,9 +57,10 @@ export class Effects {
     this.tint.style.opacity = (0.12 + 0.5 * fx.tint).toFixed(3);
     const hitAge = now - s.lastHitAt;
     this.hitFlash.style.opacity = hitAge < 300 ? ((1 - hitAge / 300) * (0.25 + 0.45 * s.lastHitSeverity)).toFixed(3) : '0';
-    // Head-on crash: fade to black over the last 0.8 s of the animation, and stay black behind the end screen.
+    // Crash (head-on or roadside): fade to black over the last 0.8 s of the animation, and stay black behind the end screen.
     const FADE_MS = 800;
-    const crashAge = s.headOn ? now - s.headOn.at : -1;
+    const wreck = s.headOn ?? s.propCrash;
+    const crashAge = wreck ? now - wreck.at : -1;
     const fade = crashAge < 0 ? 0 : Math.min(1, Math.max(0, (crashAge - (CONFIG.headOnAnimMs - FADE_MS)) / FADE_MS));
     // Homecoming cutscene: its own fades, captions, and a skip hint.
     const home = s.arrivedAt !== null ? homeTimeline(now - s.arrivedAt) : null;

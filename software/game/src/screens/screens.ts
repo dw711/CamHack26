@@ -4,6 +4,7 @@ import { keyLabel } from '../input/keyboard';
 import type { GameState, Mode, Role } from '../sim/state';
 import type { Scenery } from '../render/scene';
 import { RANKS, type Rank } from '../sim/rank';
+import { bac, drunkenness } from '../sim/drunk';
 
 const MODE_NAME: Record<Mode, string> = { driveHome: 'DRIVE HOME', endless: 'ENDLESS', tutorial: 'TUTORIAL', demo: 'DEMO' };
 const MODE_BLURB: Record<Mode, string> = {
@@ -28,7 +29,11 @@ export class Screens {
   private paused: HTMLDivElement;
   private controls: HTMLDivElement;
   private demo: HTMLDivElement;
+  private crash: HTMLDivElement;
+  private crashFor: GameState['result'] = null; // the run the crash card was opened for
   showControls = false; // the C popup on the title screen
+  /** After a roadside crash, its own card shows before the score screen. Enter closes it (main.ts). */
+  crashOpen = false;
 
   constructor(stage: HTMLElement, onMenu: (action: MenuAction) => void, onPick: (pick: Mode | 'controls') => void) {
     this.title = document.createElement('div');
@@ -46,7 +51,7 @@ lights.draw(UNDITHERED); // lamps, tail lights and cat's eyes stay sharp</pre>
         <div class="t-menu">
           <button data-mode="driveHome">DRIVE HOME</button><button data-mode="endless">ENDLESS</button><button data-mode="tutorial">TUTORIAL</button><button data-pick="controls">CONTROLS</button>
         </div>
-        <div class="t-row"><span><kbd>H</kbd> ◀ <i class="t-diff"></i> ▶</span><span><kbd>V</kbd> ◀ <b class="t-scen"></b> ▶</span><span><kbd>M</kbd> MODE</span><span><kbd>⏎</kbd> START</span></div>
+        <div class="t-row"><span><kbd>H</kbd> ◀ <i class="t-diff"></i> ▶</span><span><kbd>V</kbd><kbd>◀▶</kbd> ◀ <b class="t-scen"></b> ▶</span><span><kbd>▲▼</kbd> MODE</span><span><kbd>⏎</kbd> START</span></div>
       </div>
       <div class="t-live"><div class="t-tags"></div><div class="t-tag t-livetag"></div></div>
       <div class="t-chips">${(Object.keys(SCENERY_NAME) as Scenery[]).map((sc) => `<span data-sc="${sc}">${SCENERY_NAME[sc]}</span>`).join('')}</div>
@@ -95,7 +100,9 @@ lights.draw(UNDITHERED); // lamps, tail lights and cat's eyes stay sharp</pre>
     this.demo = document.createElement('div');
     this.demo.className = 'demo-strip';
     this.demo.innerHTML = '<b>BAC TO THE FUTURE</b><span>DEMO · PRESS ANY KEY TO PLAY</span>';
-    stage.append(this.title, this.end, this.paused, this.controls, this.demo);
+    this.crash = document.createElement('div');
+    this.crash.className = 'crash-card';
+    stage.append(this.title, this.end, this.crash, this.paused, this.controls, this.demo);
   }
 
   update(s: GameState, selected: Mode, scenery: Scenery, runScenery: Scenery, audio: { rain: boolean; sound: boolean }): void {
@@ -125,9 +132,32 @@ lights.draw(UNDITHERED); // lamps, tail lights and cat's eyes stay sharp</pre>
       set('.rain-label', `RAIN SOUND: ${audio.rain ? 'ON' : 'OFF'}`);
       set('.sound-label', `ALL SOUND: ${audio.sound ? 'ON' : 'OFF'}`);
     }
-    const showEnd = s.phase === 'ended' && !!s.result;
+    const ended = s.phase === 'ended' && !!s.result;
+    // A new result from a roadside crash opens the crash card first.
+    if (ended && this.crashFor !== s.result) {
+      this.crashFor = s.result;
+      this.crashOpen = s.result!.outcome === 'CRASHED';
+      if (this.crashOpen) this.renderCrash(s);
+    }
+    if (!ended) this.crashOpen = false;
+    this.crash.style.display = ended && this.crashOpen ? 'flex' : 'none';
+    const showEnd = ended && !this.crashOpen;
     if (showEnd && this.end.style.display !== 'block') this.renderEnd(s, runScenery);
     this.end.style.display = showEnd ? 'block' : 'none';
+  }
+
+  /** The crash card: what you hit, how fast, how drunk, and how far you got. */
+  private renderCrash(s: GameState): void {
+    const hit = s.propCrash!;
+    const r = s.result!;
+    const where = s.mode === 'endless' ? `${Math.round(r.distance).toLocaleString('en-GB')} M DRIVEN` : `${((s.route.length - r.distance) / 1000).toFixed(1)} KM FROM HOME`;
+    this.crash.innerHTML = `
+      <div class="c-box">
+        <h2>YOU HIT ${hit.name}</h2>
+        <p class="c-stats">${Math.round(hit.speed)} KM/H · BAC ${bac(drunkenness(s.sync)).toFixed(2)}% · ${where}</p>
+        <p class="c-psa">DON'T DRINK AND DRIVE.</p>
+        <p class="c-keys"><kbd>ENTER</kbd> SEE SCORE &nbsp; <kbd>R</kbd> DRIVE AGAIN &nbsp; <kbd>ESC</kbd> TITLE</p>
+      </div>`;
   }
 
   /** Live parts of the title: boot lines and the hazard tags over the live view. */
@@ -169,7 +199,7 @@ lights.draw(UNDITHERED); // lamps, tail lights and cat's eyes stay sharp</pre>
     this.end.innerHTML = `
       <div class="e-card">
         <div class="e-ttl">
-          <h3 class="${r.outcome === 'HEAD-ON CRASH' || r.outcome === 'WRECKED' ? 'bad' : ''}">${good ? 'HOME SAFE?' : r.outcome}</h3>
+          <h3 class="${r.outcome === 'HEAD-ON CRASH' || r.outcome === 'WRECKED' || r.outcome === 'CRASHED' ? 'bad' : ''}">${good ? 'HOME SAFE?' : r.outcome}</h3>
           <p>-- ${MODE_NAME[s.mode]} · ${scenery === 'city' ? 'NEON CITY' : scenery.toUpperCase()} · ${s.difficulty.toUpperCase()} --</p>
           ${good ? '<p class="e-twist">...you\'re still in the pub car park. The car is totalled.</p>' : ''}
         </div>

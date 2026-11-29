@@ -15,6 +15,9 @@ export interface SceneryKit {
   seed: number;
   tree: number; // roadside colour from LOOKS
   gap: number; // chance a roadside slot is empty, from LOOKS
+  // Collision for the sim (Route.props / Route.walls): call these for every solid thing placed.
+  solid: (s: number, lateral: number, r: number, name: string) => void; // a post, trunk, building...
+  wall: (from: number, to: number, lateral: number, name: string, ends: boolean) => void; // runs along the road; lateral = face nearest the road
 }
 
 export interface SceneryBuild {
@@ -253,6 +256,7 @@ function signs(k: SceneryKit, every: number, lateral: number, plate: THREE.Textu
   const faces = new Batch(new THREE.PlaneGeometry(1, 1), plate ? new THREE.MeshBasicMaterial({ map: plate, side: THREE.DoubleSide }) : basic(fallback));
   for (let s = first; s < k.end; s += every) {
     const p = k.at(s, lateral);
+    k.solid(s, lateral, 0.2, 'A ROAD SIGN');
     posts.add(tf(p.x, 1.1, p.z, p.h, 0.1, 2.2));
     faces.add(tf(p.x, 2.3, p.z, p.h, 1.6, 0.6));
   }
@@ -273,9 +277,12 @@ function pines(k: SceneryKit, opts: { sides: number[]; capped?: boolean; mixed?:
   for (let s = -60; s < end; s += 4) {
     for (const side of opts.sides) {
       if (r() < k.gap) continue;
-      const p = at(s, side * (hw + 3 + r() * 22));
+      const lat = side * (hw + 3 + r() * 22);
+      const p = at(s, lat);
       const hgt = 6 + r() * 9;
       const kind = opts.mixed ? r() : 0;
+      // Collide with the trunk and the dense middle of the branches, not the wispy outer skirt.
+      k.solid(s, lat, kind > 0.8 ? 0.35 : hgt * 0.28 * 0.35, 'A TREE');
       if (kind > 0.8) {
         // Deciduous: a trunk and a lumpy round crown.
         trunks.add(tf(p.x, hgt * 0.2, p.z, 0, 0.35, hgt * 0.4));
@@ -318,6 +325,7 @@ function forest(k: SceneryKit): SceneryBuild {
   const posts = new Batch(BOX, lambert(0x3b2c1e));
   const railM = lambert(0x4a3826);
   for (let start = 200; start < end - 150; start += 480) {
+    k.wall(start, start + 120, hw + 2.6, 'THE FENCE', false);
     for (let s = start; s < start + 120; s += 3) {
       const p = at(s, hw + 2.6);
       posts.add(tf(p.x, 0.55, p.z, p.h, 0.12, 1.1));
@@ -424,6 +432,7 @@ function mountain(k: SceneryKit): SceneryBuild {
   roadDetails(k, 0x2c2d2b);
   // Cliff on the right: a near rock face and a taller one behind it.
   group.add(new THREE.Mesh(jaggedWall(at, -80, end, hw + 3.5, 5, 13, r), lambert(0x3a3c3f)));
+  k.wall(-80, end, hw + 3.5, 'THE ROCK FACE', true);
   group.add(new THREE.Mesh(jaggedWall(at, -80, end, hw + 10, 14, 32, r, 9), lambert(0x2c2e31)));
   const boulders = new Batch(ROCK, lambert(0x4a4d50));
   for (let s = 0; s < end; s += 5) {
@@ -433,7 +442,8 @@ function mountain(k: SceneryKit): SceneryBuild {
     boulders.add(tf(p.x, sz * 0.5, p.z, r() * 6, sz, sz * 0.8));
   }
   boulders.flush(group);
-  // Guard rail on the drop side.
+  // Guard rail on the drop side: it holds the car on the road, at a cost.
+  k.wall(-80, end, -hw - 0.8, 'THE GUARD RAIL', false);
   const rail = lambert(0x8a9096);
   group.add(new THREE.Mesh(strip(at, -80, end, [-hw - 0.8, 0.45], [-hw - 0.8, 0.75], 2), rail));
   const posts = new Batch(BOX, lambert(0x5a6066));
@@ -450,6 +460,7 @@ function mountain(k: SceneryKit): SceneryBuild {
     const p = at(c, 0);
     const t = new THREE.Group();
     const len = 40;
+    for (const side of [-1, 1]) k.wall(c - len / 2, c + len / 2, side * (hw + 1.2), 'THE TUNNEL WALL', false);
     for (const side of [-1, 1]) {
       const w = new THREE.Mesh(BOX, wallM);
       w.scale.set(1.2, 6, len);
@@ -503,7 +514,9 @@ function desert(k: SceneryKit): SceneryBuild {
       rocks.add(tf(p.x, sz * 0.4, p.z, r() * 6, sz * 1.3, sz * 0.7, sz));
     }
     if (r() < 0.12) {
-      const p = at(s, (r() < 0.5 ? -1 : 1) * (hw + 4 + r() * 20));
+      const lat = (r() < 0.5 ? -1 : 1) * (hw + 4 + r() * 20);
+      const p = at(s, lat);
+      k.solid(s, lat, 0.4, 'A CACTUS');
       const h = 3 + r() * 3.5;
       cactus.add(tf(p.x, h / 2, p.z, 0, 0.32, h));
       const yaw = r() * 6;
@@ -523,6 +536,7 @@ function desert(k: SceneryKit): SceneryBuild {
   let prev: THREE.Vector3[] | null = null;
   for (let s = -60; s < end; s += 40) {
     const p = at(s, hw + 4.5);
+    k.solid(s, hw + 4.5, 0.15, 'A TELEGRAPH POLE');
     poles.add(tf(p.x, 3.5, p.z, p.h, 0.2, 7));
     poles.add(tf(p.x, 6.6, p.z, p.h + Math.PI / 2, 0.12, 0.12, 1.8));
     const right = { x: Math.cos(p.h), z: -Math.sin(p.h) };
@@ -621,7 +635,9 @@ function city(k: SceneryKit): SceneryBuild {
     for (const side of [-1, 1]) {
       if (r() < k.gap) continue;
       const w = 4 + r() * 5;
-      const p = at(s, side * (hw + 4 + w / 2 + r() * 14));
+      const lat = side * (hw + 4 + w / 2 + r() * 14);
+      const p = at(s, lat);
+      k.solid(s, lat, w / 2, 'A BUILDING');
       const hgt = 8 + r() * 26;
       towers.add(tf(p.x, hgt / 2, p.z, p.h, w, hgt));
       for (let b = 0; b < 2; b++) bands.add(tf(p.x, hgt * (0.3 + 0.65 * r()), p.z, p.h, w * 1.04, 0.35), NEON[n++ % NEON.length]);
@@ -641,6 +657,7 @@ function city(k: SceneryKit): SceneryBuild {
   const green = new Batch(BOX, basic(0x2aff7a));
   for (let s = 150; s < end; s += 150) {
     const p = at(s, hw + 1.2);
+    k.solid(s, hw + 1.2, 0.2, 'A TRAFFIC LIGHT');
     const go = r() < 0.5;
     poles.add(tf(p.x, 2.2, p.z, p.h, 0.15, 4.4));
     poles.add(tf(p.x, 4.6, p.z, p.h, 0.45, 1.3, 0.3));
@@ -653,6 +670,7 @@ function city(k: SceneryKit): SceneryBuild {
   for (let s = 400; s < end; s += 500) {
     const a = at(s, -hw - 1.6);
     const b = at(s, hw + 1.6);
+    for (const side of [-1, 1]) k.solid(s, side * (hw + 1.6), 0.2, 'A SIGN GANTRY');
     const c = at(s, 0);
     poles.add(tf(a.x, 3.3, a.z, c.h, 0.25, 6.6));
     poles.add(tf(b.x, 3.3, b.z, c.h, 0.25, 6.6));

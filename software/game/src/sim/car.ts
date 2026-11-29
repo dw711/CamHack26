@@ -34,19 +34,27 @@ export function updateCar(s: GameState, dt: number, d: number, prevSteerTarget: 
   if (clutchIn && car.speed < 1) car.connected = false;
 
   const drive = car.engineOn && car.connected && !clutchIn;
+  // Easy: just after the clutch goes in, the engine still pushes, fading from full to nothing over
+  // clutchBiteMs. Only the push is delayed: stalling is still prevented the moment the clutch is in.
+  const bite = CONFIG.easy.clutchBiteMs;
+  const fade =
+    !drive && clutchIn && car.engineOn && car.connected && s.difficulty === 'easy' && bite > 0 && s.clutchDownAt !== null
+      ? Math.max(0, 1 - (s.now - s.clutchDownAt) / bite)
+      : 0;
   let a = 0;
   car.lugging = false;
-  if (drive) {
+  if (drive || fade > 0) {
     if (car.speed > hi + 0.5) a = -CONFIG.overBandDecel;
     else if (k.gas) {
       car.lugging = car.speed < lo;
       a = car.speed >= hi ? 0 : CONFIG.gearAccel[car.gear - 1] * (car.lugging ? CONFIG.lugFactor : 1);
     } else if (car.gear === 1 && car.speed < CONFIG.idleCreepKmh) a = CONFIG.idleCreepAccel; // idles forward
     else a = -CONFIG.engineBrake;
+    if (!drive) a = fade * a - (1 - fade) * CONFIG.coastDecel; // blend from engine to coasting
   } else a = -CONFIG.coastDecel;
   if (k.brake) a -= CONFIG.brakeDecel;
   car.speed = Math.max(0, car.speed + a * dt);
-  if (drive && car.speed > hi && a >= 0) car.speed = hi; // rev limiter
+  if ((drive || fade > 0) && car.speed > hi && a >= 0) car.speed = hi; // rev limiter
 
   if (drive) {
     if (car.gear > 1 && car.speed < lo / 2) stall = 'lugged';
