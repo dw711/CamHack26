@@ -18,7 +18,7 @@
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@500;700;800&family=Press+Start+2P&family=Silkscreen&display=swap" rel="stylesheet">
 <style>
   :root {
     --night: #07080b;
@@ -197,11 +197,59 @@
   #svc { position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%); width: min(900px, 92vw); max-height: 60vh; overflow: auto; margin: 0;
          padding: 12px; background: #0d0e10f2; border: 1px solid #34373d; border-radius: 10px; z-index: 3; }
 
+  /* ---- Pixel look: square chamfered corners, hard 4 px bevels, dithered bezel, dot-matrix LCD, pixel fonts ---- */
+  :root { --px: 4px; --chamfer: polygon(var(--px) 0, calc(100% - var(--px)) 0, 100% var(--px), 100% calc(100% - var(--px)), calc(100% - var(--px)) 100%, var(--px) 100%, 0 calc(100% - var(--px)), 0 var(--px)); }
+  body, .unit { -webkit-font-smoothing: none; font-smooth: never; }
+  .unit { background: repeating-conic-gradient(#25272c 0 25%, #1e2024 0 50%) 0 0 / 4px 4px; box-shadow: inset 0 0 0 4px #000, inset 0 0 0 8px #3a3d44; }
+  .unit::before { display: none; }
+  .screw { width: 12px; height: 12px; border-radius: 0; background: #4b4f57; box-shadow: inset -3px -3px 0 #1c1d21, inset 3px 3px 0 #6a6e76; }
+  .screw::after { left: 3px; right: 3px; top: 5px; height: 2px; transform: none; background: #111; }
+  .badge, .knob-label, .seek, .link, #rain, #fs, .presets span, .scale span, .vol span, #svc-toggle { font-family: Silkscreen, VT323, monospace; font-weight: 400; }
+  .badge { border-radius: 0; border: 0; box-shadow: inset 0 0 0 3px #ffffff30; padding: 6px 12px; font-size: 14px; }
+  .led { border-radius: 0; box-shadow: none; width: 12px; height: 12px; }
+  .led.ok { box-shadow: 0 0 0 3px #0b3a1a; }
+  /* Buttons: flat faces with a hard pixel bevel that flips when pressed. */
+  .seek button, #rain, #fs, .presets button, .vol button {
+    border: 0; border-radius: 0; clip-path: var(--chamfer); background: #2b2d33;
+    box-shadow: inset -4px -4px 0 #111216, inset 4px 4px 0 #4a4e57; transition: none; }
+  .seek button:active, #rain:active, #fs:active, .presets button:active, .vol button:active {
+    transform: none; box-shadow: inset 4px 4px 0 #111216, inset -4px -4px 0 #3a3d44; background: #24262b; }
+  #rain i, .presets i { border-radius: 0; }
+  #rain.on { box-shadow: inset -4px -4px 0 #111216, inset 4px 4px 0 #4a4e57, inset 0 0 0 7px var(--led-ok); }
+  #rain.on i, .presets button.on i { box-shadow: none; }
+  .presets button.on { box-shadow: inset -4px -4px 0 #111216, inset 4px 4px 0 #4a4e57, inset 0 0 0 8px var(--amber); }
+  .presets b { font-family: 'Press Start 2P', VT323, monospace; font-size: clamp(18px, 3.4vh, 32px); }
+  /* Knob: an octagon in chunky stripes; turns amber when on. */
+  #power { border-radius: 0; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+           background: repeating-conic-gradient(#3a3d44 0 15deg, #25272c 15deg 30deg); box-shadow: none; }
+  #power::before { border-radius: 0; clip-path: inherit; background: #2f3238; box-shadow: inset -6px -6px 0 #1a1b1f, inset 6px 6px 0 #4b4f57; }
+  #power .tick { border-radius: 0; width: 8px; margin-left: -4px; }
+  #power.on { box-shadow: none; background: repeating-conic-gradient(#ffb020 0 15deg, #6b4510 15deg 30deg); }
+  #power.on .tick { box-shadow: none; }
+  /* LCD: a dot-matrix grid instead of soft scanlines, and hard 2 px drop shadows instead of glow. */
+  .lcd { border-radius: 0; clip-path: var(--chamfer); background: #1a0f02; box-shadow: inset 0 0 0 4px #000, inset 4px 4px 0 4px #0a0601; text-shadow: 2px 2px 0 #3a2508; }
+  .lcd::after { background: linear-gradient(#0006 1px, transparent 1px) 0 0 / 4px 4px, linear-gradient(90deg, #0006 1px, transparent 1px) 0 0 / 4px 4px; }
+  .bars i.on { box-shadow: none; }
+  /* Tuning dial: square, hard needle. */
+  .dial { border-radius: 0; clip-path: var(--chamfer); background: #0c0d10; box-shadow: inset 0 0 0 4px #000; }
+  #needle { border-radius: 0; width: 4px; margin-left: -2px; box-shadow: none; }
+  /* Volume rocker: up and down halves round a 10-step meter, beside the LCD. */
+  .vol { display: flex; flex-direction: column; align-items: center; gap: 8px; width: clamp(64px, 7vw, 96px); }
+  .vol button { width: 100%; height: clamp(52px, 9vh, 84px); font-size: clamp(18px, 3vh, 28px); color: #e4e6ea; font-family: 'Press Start 2P', VT323, monospace; }
+  .vol-meter { flex: 1; width: 60%; min-height: 60px; display: flex; flex-direction: column; gap: 4px; padding: 6px; background: #0c0d10; box-shadow: inset 0 0 0 4px #000; clip-path: var(--chamfer); }
+  .vol-meter i { flex: 1; background: #3a2508; }
+  .vol-meter i.on { background: var(--amber); }
+  .vol span { font-size: 12px; letter-spacing: .2em; color: var(--muted); }
+  #svc-toggle { border-radius: 0; }
+
   @media (max-width: 640px) {
     body { overflow: auto; }
     .unit { height: auto; min-height: 100vh; }
     .main { flex-direction: column; }
     .knob-wrap { flex-direction: row; }
+    .vol { flex-direction: row; width: 100%; }
+    .vol button { width: 25%; }
+    .vol-meter { flex-direction: row-reverse; height: 40px; min-height: 0; }
     .presets { grid-template-columns: repeat(3, 1fr); }
   }
 </style>
@@ -240,6 +288,12 @@
         <div id="rds"> </div>
         <div id="mood">Sober. Crystal clear.</div>
       </div>
+    </div>
+    <div class="vol" aria-label="Radio volume">
+      <button id="vol-up" aria-label="Volume up">▲</button>
+      <div class="vol-meter" id="vol-meter"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <button id="vol-down" aria-label="Volume down">▼</button>
+      <span>VOL</span>
     </div>
   </div>
 
@@ -358,7 +412,10 @@
   const CHORDS = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
   const BASS = [45, 41, 48, 43];
 
-  let ctx = null, bus, shaper, lp, drop, staticGain, lfoGain, noise;
+  let volume = 7, volShownUntil = 0;
+  try { const v = parseInt(localStorage.getItem('radio-volume'), 10); if (v >= 0 && v <= 10) volume = v; } catch {}
+  const volGain = () => 0.1 * volume;
+  let ctx = null, master, bus, shaper, lp, drop, staticGain, lfoGain, noise;
   let dTarget = 0, dNow = 0, nextTime = 0, step = 0, drift = 0;
   const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
@@ -373,8 +430,8 @@
 
   function startRadio() {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const master = ctx.createGain();
-    master.gain.value = 0.7;
+    master = ctx.createGain();
+    master.gain.value = volGain();
     master.connect(ctx.destination);
 
     // Music bus: waveshaper -> low-pass (off-station muffle) -> dropout gate.
@@ -709,7 +766,8 @@
     rdsPos = (rdsPos + 1) % rdsText.length;
     let text = (rdsText + rdsText).slice(rdsPos, rdsPos + RDS_W);
     stName.textContent = st.name;
-    if (!radioOn) text = '  PUSH PWR TO TUNE IN   ';
+    if (performance.now() < volShownUntil) text = ` VOLUME ${'▮'.repeat(volume)}${'▯'.repeat(10 - volume)}`.padEnd(RDS_W);
+    else if (!radioOn) text = '  PUSH PWR TO TUNE IN   ';
     else text = [...text].map((c) => (c !== ' ' && Math.random() < d * 0.5 ? JUNK[(Math.random() * JUNK.length) | 0] : c)).join('');
     rds.textContent = text;
     mood.textContent = dTarget < 0.25 ? 'Sober. Crystal clear.' : dTarget < 0.5 ? 'Tipsy. A bit of hiss.'
@@ -751,6 +809,19 @@
   };
 
   $('svc-toggle').onclick = () => { $('svc').hidden = !$('svc').hidden; };
+
+  // Volume rocker: 0-10, remembered on this device. 7 is the old fixed level (master gain 0.7).
+  function setVolume(v) {
+    volume = Math.max(0, Math.min(10, v));
+    try { localStorage.setItem('radio-volume', String(volume)); } catch {}
+    if (master) master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.05);
+    [...$('vol-meter').children].forEach((seg, i) => seg.classList.toggle('on', 9 - i < volume)); // fills from the bottom
+    volShownUntil = performance.now() + 1500;
+  }
+  $('vol-up').onclick = () => setVolume(volume + 1);
+  $('vol-down').onclick = () => setVolume(volume - 1);
+  setVolume(volume);
+  volShownUntil = 0; // don't flash the level on load
 
   // Full screen hides the browser's own bars. Browsers only allow it from a tap, so the first tap
   // of the power knob asks for it, and the FULL button toggles it. Pages without the API just
