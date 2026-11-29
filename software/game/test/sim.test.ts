@@ -587,7 +587,7 @@ describe('easy tuning', () => {
     expect(hard.clock).toBe(CONFIG.clockStartS);
   });
 
-  it('lets a stick press 100 ms before the clutch shift on Easy but grind on Hard', () => {
+  it('lets a stick press 150 ms before the clutch shift on Easy but grind on Hard', () => {
     for (const difficulty of ['easy', 'hard'] as const) {
       const s = createState(3, 0, 'driveHome', difficulty);
       startRun(s, 0);
@@ -596,8 +596,8 @@ describe('easy tuning', () => {
       s.car.connected = true;
       const ev = (action: Action, down: boolean, t: number): InputEvent => ({ action, down, t });
       step(s, [ev('shiftUp', true, 5000)], DT, 5000);
-      step(s, [ev('clutch', true, 5100)], DT, 5100);
-      for (let t = 5100; t < 5800; t += TICK) step(s, [], DT, t);
+      step(s, [ev('clutch', true, 5150)], DT, 5150);
+      for (let t = 5150; t < 5850; t += TICK) step(s, [], DT, t);
       expect(s.car.gear).toBe(difficulty === 'easy' ? 3 : 2);
     }
   });

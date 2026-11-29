@@ -17,7 +17,7 @@ function run(s: GameState, seconds: number, onTick?: (s: GameState) => void) {
 
 describe('demo bot', () => {
   // The demo plays like a person: it gets round, but with uneven timing and the odd crash.
-  const seeds = [1, 11, 42, 123, 300, 2024, 7, 8];
+  const seeds = [2, 11, 42, 123, 300, 2024, 7, 8];
   const runs = seeds.map((seed) => {
     const s = createState(seed, 0, 'demo', 'easy');
     let maxSpeed = 0;

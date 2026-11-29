@@ -4,11 +4,11 @@ export const CONFIG = {
   tickHz: 60,
 
   // Sync windows (ms). Ratings: first third PERFECT, second GREAT, last GOOD, outside MISS.
-  gearWindowMs: 300,
+  gearWindowMs: 450, // clutch then stick (was 300; widened so clutch combos are easier to hit)
   gearRewardCooldownMs: 4000, // anti-farming: at most one rated gear change this often
   gearFitMarginKmh: 3, // a shift only counts if the speed suits the new gear (± this)
-  earlyShiftGraceMs: 50, // stick this soon BEFORE the clutch still shifts, rated GOOD (people pressing "together" are often a hair out)
-  pullAwayWindowMs: 400,
+  earlyShiftGraceMs: 100, // stick this soon BEFORE the clutch still shifts, rated GOOD (people pressing "together" are often a hair out)
+  pullAwayWindowMs: 600, // clutch up and gas (was 400; widened so clutch combos are easier to hit)
   cornerWindowMs: 500,
   cornerMarkerMs: 1500, // brake and steer must both start within this long after the marker
 
@@ -120,7 +120,7 @@ export const CONFIG = {
     warmUpS: 15, // no sync drain for this long at the start of a run
     // Easy is tuned for the external hardware, whose buttons are slower and less precise than a keyboard.
     windowScale: 1.5, // every timing window (gear, pull-away, corner, corner marker) is this many times wider. 1 = as Hard
-    earlyShiftGraceMs: 120, // replaces earlyShiftGraceMs: stick this soon before the clutch still shifts
+    earlyShiftGraceMs: 200, // replaces earlyShiftGraceMs: stick this soon before the clutch still shifts
     clockStartS: 120, // replaces clockStartS: Drive Home clock
     laneAssistGain: 0.08, // rad of heading per m off the lane centre, when nobody is steering (was 0.05)
     laneAssistMaxHeading: 0.08, // rad, the most the assist will point the car back towards the lane (was 0.06)
