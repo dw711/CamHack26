@@ -5,11 +5,12 @@ import type { GameState, Mode, Role } from '../sim/state';
 import type { Scenery } from '../render/scene';
 import { RANKS, type Rank } from '../sim/rank';
 
-const MODE_NAME: Record<Mode, string> = { driveHome: 'DRIVE HOME', endless: 'ENDLESS', tutorial: 'TUTORIAL' };
+const MODE_NAME: Record<Mode, string> = { driveHome: 'DRIVE HOME', endless: 'ENDLESS', tutorial: 'TUTORIAL', demo: 'DEMO' };
 const MODE_BLURB: Record<Mode, string> = {
   driveHome: 'Get home before the clock runs out. Break down and you repair it together.',
   endless: 'No clock. Every 20 s it gets faster, busier and tighter. Survive until the car is wrecked.',
   tutorial: 'Learn the controls on an empty road. No clock, no pressure.',
+  demo: '',
 };
 const ROLE_NAME: Record<Role, string> = { steer: 'Steer', gas: 'Gas/brake', stick: 'Stick', clutch: 'Clutch' };
 
@@ -26,6 +27,7 @@ export class Screens {
   private end: HTMLDivElement;
   private paused: HTMLDivElement;
   private controls: HTMLDivElement;
+  private demo: HTMLDivElement;
   showControls = false; // the C popup on the title screen
 
   constructor(stage: HTMLElement, onMenu: (action: MenuAction) => void, onPick: (pick: Mode | 'controls') => void) {
@@ -89,10 +91,15 @@ lights.draw(UNDITHERED); // lamps, tail lights and cat's eyes stay sharp</pre>
         onMenu(b.dataset.act as MenuAction);
       });
     }
-    stage.append(this.title, this.end, this.paused, this.controls);
+    // Title-screen demo: the car drives itself; this strip says how to get back.
+    this.demo = document.createElement('div');
+    this.demo.className = 'demo-strip';
+    this.demo.innerHTML = '<b>OUT OF SYNC</b><span>DEMO · PRESS ANY KEY TO PLAY</span>';
+    stage.append(this.title, this.end, this.paused, this.controls, this.demo);
   }
 
   update(s: GameState, selected: Mode, scenery: Scenery, runScenery: Scenery, audio: { rain: boolean; sound: boolean }): void {
+    this.demo.style.display = s.mode === 'demo' ? '' : 'none';
     this.title.style.display = s.phase === 'title' ? '' : 'none';
     if (s.phase !== 'title' && s.phase !== 'paused') this.showControls = false;
     this.controls.style.display = this.showControls ? 'flex' : 'none';

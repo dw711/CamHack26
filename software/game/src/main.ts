@@ -28,6 +28,10 @@ const tutorial = new Tutorial(stage);
 let selected: Mode = 'tutorial'; // new players should start here
 let difficulty: Difficulty = 'easy'; // first-timers and judges get Easy; H on the title screen switches
 let scenery: Scenery = 'forest'; // picked on the Echo Show (public/radio.html) or with V
+// Title-screen demo: after CONFIG.bot.demoIdleMs with no input, the car drives itself (sim/bot.ts).
+let lastInputAt = performance.now();
+let demoLap = 0;
+let demoStoppedSince: number | null = null;
 
 const sound = new Sound();
 const MODES: Mode[] = ['driveHome', 'endless', 'tutorial'];
@@ -47,7 +51,7 @@ function newState(mode: Mode = selected): GameState {
   return s;
 }
 
-function restart(toTitle: boolean, mode: Mode = state.mode): void {
+function restart(toTitle: boolean, mode: Mode = state.mode === 'demo' ? selected : state.mode): void {
   state = newState(mode);
   tutorial.reset();
   calibration.reset();
@@ -155,15 +159,55 @@ function menu(action: MenuAction): void {
 
 /** The Echo Show's HOME button, and Esc on the end and calibration screens: back to the title screen. */
 function goToTitle(): void {
-  if (state.phase !== 'title') restart(true);
+  lastInputAt = performance.now();
+  if (state.phase !== 'title' || state.mode === 'demo') restart(true);
 }
 
 /** Picks a scenery (V or the Echo Show): shown at once on the title screen, otherwise from the next run. */
 function applyScenery(next: string): void {
   if (!(SCENERIES as readonly string[]).includes(next)) return; // relay-test also sends 'city' etc.; ignore unknowns
   scenery = next as Scenery;
+  lastInputAt = performance.now();
+  // A pick on the Echo Show during the demo ends it: back to the title, in the new scenery.
+  if (state.mode === 'demo') return exitDemo();
   // Only the title screen rebuilds the world; mid-run the next run picks it up (never swap scenery under a driver).
   if (state.phase === 'title') world.setRoute(state.route, state.mode === 'driveHome', scenery);
+}
+
+/** Starts (or continues with the next lap of) the title-screen demo, each lap in the next scenery. */
+function startDemo(now: number): void {
+  const s = createState((Math.random() * 2 ** 31) | 0, now, 'demo', 'easy');
+  world.setRoute(s.route, false, SCENERIES[(SCENERIES.indexOf(scenery) + demoLap) % SCENERIES.length]);
+  state = s;
+  sound.reset();
+  hud.reset();
+  effects.reset();
+  keyboard.clear();
+  screens.showControls = false;
+  startRun(state, now);
+  demoStoppedSince = null;
+  demoLap += 1;
+}
+
+function exitDemo(): void {
+  demoLap = 0;
+  restart(true, selected); // the picked scenery comes back
+}
+
+// Any key or click during the demo goes back to the title screen and does nothing else (capture
+// phase, so the game's own handlers never see it). Every input also resets the idle timer.
+for (const type of ['keydown', 'pointerdown'] as const) {
+  window.addEventListener(
+    type,
+    (e) => {
+      lastInputAt = performance.now();
+      if (state.mode !== 'demo') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      exitDemo();
+    },
+    true,
+  );
 }
 
 // Echo Show relay, only with ?topic=… so GitHub Pages visitors never post to the shared topic.
@@ -222,6 +266,14 @@ function frame(now: number): void {
   } else {
     acc = 0;
     if (state.phase !== 'paused') keyboard.clear();
+  }
+
+  if (state.phase === 'title') {
+    if (now - lastInputAt > CONFIG.bot.demoIdleMs && !screens.showControls) startDemo(now);
+  } else if (state.mode === 'demo') {
+    // Next lap at the end of the road, or if the car is ever stuck (it shouldn't be).
+    demoStoppedSince = state.car.speed < 1 ? (demoStoppedSince ?? now) : null;
+    if (state.car.z > state.route.length - 60 || (demoStoppedSince !== null && now - demoStoppedSince > CONFIG.bot.demoStuckMs)) startDemo(now);
   }
 
   if (calibration.update(state.phase === 'calibrate', now)) restart(false);
