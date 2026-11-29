@@ -126,13 +126,12 @@ function goToTitle(): void {
   if (state.phase !== 'title') restart(true);
 }
 
-/** Picks a scenery (V or the Echo Show) and rebuilds the world with it straight away. */
+/** Picks a scenery (V or the Echo Show): shown at once on the title screen, otherwise from the next run. */
 function applyScenery(next: string): void {
   if (!(SCENERIES as readonly string[]).includes(next)) return; // relay-test also sends 'city' etc.; ignore unknowns
   scenery = next as Scenery;
-  // Rebuild the world now, mid-run too (same road, obstacles are re-made from the sim); only a
-  // cutscene waits, and the next run picks it up. The frame loop then tells the radio.
-  if (state.phase !== 'crashing' && state.phase !== 'arriving') world.setRoute(state.route, state.mode === 'driveHome', scenery);
+  // Only the title screen rebuilds the world; mid-run the next run picks it up (never swap scenery under a driver).
+  if (state.phase === 'title') world.setRoute(state.route, state.mode === 'driveHome', scenery);
 }
 
 // Echo Show relay, only with ?topic=… so GitHub Pages visitors never post to the shared topic.
