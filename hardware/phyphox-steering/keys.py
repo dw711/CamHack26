@@ -9,12 +9,13 @@ import json
 import time
 from pathlib import Path
 
-# Hysteresis thresholds, in degrees. A key is pressed once the wheel passes PRESS_DEG and
-# only released when it comes back inside RELEASE_DEG. The gap stops the key flickering
-# when the wheel sits near the threshold. Smaller PRESS_DEG makes steering more sensitive;
-# a wider gap makes it "stickier".
+# Thresholds, in degrees. A key is pressed once the wheel passes PRESS_DEG and released
+# when it comes back inside RELEASE_DEG. Both are 15°, so there is no gap: the key lets go
+# as soon as the wheel drops below 15°, but it can flicker if the wheel hovers right at 15°.
+# Smaller PRESS_DEG makes steering more sensitive; setting RELEASE_DEG lower than PRESS_DEG
+# adds a gap that stops the flicker but makes the key "stickier".
 PRESS_DEG = 15.0
-RELEASE_DEG = 8.0
+RELEASE_DEG = 15.0
 
 # The game's key map, the one place keys are defined.
 KEYMAP_PATH = Path(__file__).resolve().parents[2] / "software" / "game" / "src" / "input" / "keymap.json"

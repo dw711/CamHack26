@@ -97,7 +97,7 @@ All tuning values are named constants at the top of each file, with comments.
 
 | Constant | File | Default | Change it when |
 | --- | --- | --- | --- |
-| `PRESS_DEG` / `RELEASE_DEG` | `keys.py` | 15° / 8° | Steering feels too twitchy (raise) or too heavy (lower) |
+| `PRESS_DEG` / `RELEASE_DEG` | `keys.py` | 15° / 15° | Steering feels too twitchy (raise) or too heavy (lower). Lower `RELEASE_DEG` if the key flickers near 15° |
 | `FUSION_TAU_S` | `wheel.py` | 1.0 s | Angle creeps after turns (lower) or jitters (raise) |
 | `SHAKE_TOLERANCE` | `wheel.py` | 2.0 m/s² | Shakes still kick the angle (lower) |
 | `GYRO_SIGN` / `ACCEL_SIGN` | `wheel.py` | +1 / −1 | The acc and gyro readouts move opposite ways (flip `ACCEL_SIGN`), or left shows as right (flip both) |
