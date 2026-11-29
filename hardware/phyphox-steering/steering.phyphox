@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  CamHack steering: streams the accelerometer (with gravity) and the gyroscope together,
+  so steer_bridge.py on the laptop can fuse them into one steering angle.
+  Load on the phone (phyphox: "+" > "Add experiment from file" or QR), then enable
+  Remote access from the experiment's menu.
+-->
+<phyphox version="1.15" locale="en">
+  <title>CamHack steering</title>
+  <category>CamHack</category>
+  <description>Accelerometer and gyroscope for the phyphox steering bridge. Hold the phone landscape like a steering wheel, screen facing you.</description>
+
+  <data-containers>
+    <!-- size="0" keeps every sample. A 10 minute run at 100 Hz is about 60k floats per buffer: fine. -->
+    <container size="0">accX</container>
+    <container size="0">accY</container>
+    <container size="0">accZ</container>
+    <container size="0">acc_time</container>
+    <container size="0">gyrX</container>
+    <container size="0">gyrY</container>
+    <container size="0">gyrZ</container>
+    <container size="0">gyr_time</container>
+  </data-containers>
+
+  <input>
+    <!-- rate="100": ask for 100 Hz. Higher only costs bandwidth; lower makes the gyro integration coarser. -->
+    <sensor type="accelerometer" rate="100">
+      <output component="x">accX</output>
+      <output component="y">accY</output>
+      <output component="z">accZ</output>
+      <output component="t">acc_time</output>
+    </sensor>
+    <sensor type="gyroscope" rate="100">
+      <output component="x">gyrX</output>
+      <output component="y">gyrY</output>
+      <output component="z">gyrZ</output>
+      <output component="t">gyr_time</output>
+    </sensor>
+  </input>
+
+  <views>
+    <view label="Raw">
+      <graph label="Gyroscope z (wheel turn)" labelX="t" unitX="s" labelY="ω z" unitY="rad/s" partialUpdate="true">
+        <input axis="x">gyr_time</input>
+        <input axis="y">gyrZ</input>
+      </graph>
+      <graph label="Acceleration x" labelX="t" unitX="s" labelY="a x" unitY="m/s²" partialUpdate="true">
+        <input axis="x">acc_time</input>
+        <input axis="y">accX</input>
+      </graph>
+      <graph label="Acceleration y" labelX="t" unitX="s" labelY="a y" unitY="m/s²" partialUpdate="true">
+        <input axis="x">acc_time</input>
+        <input axis="y">accY</input>
+      </graph>
+    </view>
+  </views>
+
+  <export>
+    <set name="Accelerometer">
+      <data name="Time (s)">acc_time</data>
+      <data name="x (m/s^2)">accX</data>
+      <data name="y (m/s^2)">accY</data>
+      <data name="z (m/s^2)">accZ</data>
+    </set>
+    <set name="Gyroscope">
+      <data name="Time (s)">gyr_time</data>
+      <data name="x (rad/s)">gyrX</data>
+      <data name="y (rad/s)">gyrY</data>
+      <data name="z (rad/s)">gyrZ</data>
+    </set>
+  </export>
+</phyphox>
