@@ -1,9 +1,13 @@
-import { LEFT_LANE_X } from './config';
+import { LEFT_LANE_X, RIGHT_LANE_X } from './config';
 import type { GameState } from './state';
 
-/** Log the car's offset from the centre of the left lane (spec: every sim tick). */
+/**
+ * Log the car's offset from the centre of the lane it is in, every sim tick.
+ * (The spec measured from the left lane only, but then every overtake round an obstacle
+ * counted as metres of weaving; now only wandering within a lane counts.)
+ */
 export function logLane(s: GameState): void {
-  const off = s.car.x - LEFT_LANE_X;
+  const off = s.car.x - (s.car.x < 0 ? LEFT_LANE_X : RIGHT_LANE_X);
   s.sdlp.n += 1;
   s.sdlp.sum += off;
   s.sdlp.sumSq += off * off;

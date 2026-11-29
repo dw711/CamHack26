@@ -208,7 +208,7 @@ export const CONFIG = {
     bands: [0.8, 0.6, 0.4, 0.2], // shared 20% bands: live sync, peak BAC, Endless average sync
     timeLeft: [0.4, 0.25, 0.1, 1e-9], // Drive Home, home safe: fraction of the clock left
     distanceNotHome: [2, 2, 0.9, 0.6], // Drive Home not finished: fraction of the route (S and A need getting home)
-    sdlpCm: [15, 25, 45, 80], // lane weaving, lower is better
+    sdlpCm: [25, 40, 60, 90], // lane weaving (cm, within the lane the car is in), lower is better. Was [15, 25, 45, 80]
     endlessM: [3000, 2000, 1000, 500],
     endlessLevel: [8, 6, 4, 2],
     crewPct: [90, 80, 65, 50], // each player's timing %

@@ -5,7 +5,7 @@ import { generateRoute } from '../src/sim/route';
 import { createState, startRun, step } from '../src/sim/sim';
 import type { Action, GameState, InputEvent } from '../src/sim/state';
 import { rate } from '../src/sim/sync';
-import { sdlpCm } from '../src/sim/sdlp';
+import { logLane, sdlpCm } from '../src/sim/sdlp';
 import { crash } from '../src/sim/health';
 import { topSpeedFactor, windowScale } from '../src/sim/modes';
 
@@ -703,5 +703,16 @@ describe('easy gas hold', () => {
     h.key('gas', false, 150);
     h.until(300);
     expect(h.s.raw.gas).toBe(false);
+  });
+});
+
+describe('lane weaving', () => {
+  it('a clean move into the other lane does not count as weaving', () => {
+    const s = createState(1, 0, 'driveHome', 'hard');
+    for (let i = 0; i < 600; i++) {
+      s.car.x = i < 300 ? -CONFIG.laneWidth / 2 : CONFIG.laneWidth / 2; // half the run in each lane, dead centre
+      logLane(s);
+    }
+    expect(sdlpCm(s)).toBeLessThan(1);
   });
 });
