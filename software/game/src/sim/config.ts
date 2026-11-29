@@ -43,7 +43,7 @@ export const CONFIG = {
   repairPromptDelayMs: [700, 1500] as const, // random wait before GO so nobody can anticipate it
 
   // Drive Home.
-  clockStartS: 95, // Drive Home clock (was 75; 1.5 km needed ~50 km/h average while learning)
+  clockStartS: 60, // Drive Home clock, cut to 1 min for the demo (was 95; before that 75)
   checkpointBonusS: 10,
   routeLengthM: 1500,
   checkpoints: 3,
@@ -121,7 +121,7 @@ export const CONFIG = {
     // Easy is tuned for the external hardware, whose buttons are slower and less precise than a keyboard.
     windowScale: 1.5, // every timing window (gear, pull-away, corner, corner marker) is this many times wider. 1 = as Hard
     earlyShiftGraceMs: 200, // replaces earlyShiftGraceMs: stick this soon before the clutch still shifts
-    clockStartS: 120, // replaces clockStartS: Drive Home clock
+    clockStartS: 60, // replaces clockStartS: Drive Home clock. Cut to 1 min for the demo (was 120)
     laneAssistGain: 0.08, // rad of heading per m off the lane centre, when nobody is steering (was 0.05)
     laneAssistMaxHeading: 0.08, // rad, the most the assist will point the car back towards the lane (was 0.06)
     laneAssistRate: 1.0, // per second: how quickly the assist turns the car. 0 = no assist
