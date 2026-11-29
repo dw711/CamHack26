@@ -1,6 +1,6 @@
 # Title screen redesign: "Live Scenery" (D, D2, D3)
 
-**Status:** designed, **not built**. This folder is everything needed to build it. If you are a Claude picking this up, read this file top to bottom, then build. No other context is needed.
+**Status: built (29 Nov), the D2 duotone look only.** The `titleLook` switch and L key below were not needed once D2 was chosen. The spec's Screens section describes what shipped. The rest of this file is the original build brief.
 
 ## Read first
 1. [`../../handoff.md`](../../handoff.md): repo rules. Don't commit `.claude/`, `skills-lock.json` or `CamHack26/`. Tuning constants live only in `software/game/src/sim/config.ts`. Change the spec before the code. Commit messages end with the session's Co-Authored-By line.

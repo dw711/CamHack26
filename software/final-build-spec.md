@@ -168,13 +168,22 @@ Sync points = rating points × the streak multiplier (×1, +0.5 per Perfect or G
 
 ### Screens
 
-1. Title and select screen: **Drive Home**, **Endless**, **Tutorial**.
+1. Title and select screen: **Drive Home**, **Endless**, **Tutorial**. Built as the D2 "Live Scenery" design (`mockups/title-live-scenery/`): the live 3D view sits in a framed box on the right, dithered in the scenery's duotone, with hazard tags on the next hazards (stacked, nearest first) or ROUTE CLEAR; boot lines (route, hazard count, radio link); clickable mode buttons (click again to start) and CONTROLS; scenery chips; the mode and difficulty blurbs.
 2. Calibration check (before Drive Home and Endless; the Tutorial skips it): each player presses their key, and the game shows it light up. Starts the run by itself 1.2 s after all four have pressed. Skippable with Enter.
 3. Tutorial (picked from the select screen): a scripted pull-away and first gear change, about 20 s.
 4. Driving (mockup A), with rating pops (mockup B) and drunk effects (mockup C).
 5. Breakdown and repair (Drive Home).
 5b. Homecoming cutscene (Drive Home, on reaching home; about 11 s, Enter skips): fade to black, "You made it home." Then you're standing by the car, and the lit building is a pub, The Last Orders: "This isn't home. It's the pub." The camera turns to the car, totalled round the car-park lamp post, whatever happened on the drive: "You never left the car park. You were never fit to drive." The end screen then reads HOME SAFE? with "You never made it home. Your car is totalled outside the pub." The clock and score freeze when home is reached.
-6. End screen: result, score, best streak, the latest player most often, the breathalyser (peak BAC and SDLP verdict), **what cost you** (the causes that lost the most sync or health, worst first), and "Don't drink and drive."
+6. End screen: the E3 rank screen (`mockups/end-screen-rank/`), over the last frame dithered like the title. It shows the outcome (HOME SAFE? keeps the twist line), the mode · scenery · difficulty, three **graded criteria** per mode, up to three bonus/penalty lines, the **crew** (each player's timing % and rank, the late player ringed), the **overall rank**, the mode's **challenge**, the **total**, and "Don't drink and drive." The total counts up and the grades stamp in.
+
+### Drunk ranks
+Five ranks, best to worst: **S**OBER, **A**DDLED, **B**OOZY, **C**OOKED, **D**ROP-DEAD DRUNK, always shown as the big letter followed by the rest of the word (`sim/rank.ts`, thresholds in `CONFIG.rank`).
+- **Live:** the IN SYNC scoreboard shows the current rank, one rank per 20% of sync (100–80 S, 80–60 A, 60–40 B, 40–20 C, under 20 D), with tick marks on the bar.
+- **Drive Home criteria:** TIME left if home (S ≥ 40% of the clock, A ≥ 25%, B ≥ 10%, C > 0), otherwise DISTANCE (B ≥ 90%, C ≥ 60%, else D); LANE WEAVING (S < 15 cm, A < 25, B < 45, C < 80); PEAK BAC (the same 20% bands as the meter). Challenge: stay under the limit (peak BAC < 0.08%).
+- **Endless criteria:** DISTANCE (S ≥ 3 km, A ≥ 2, B ≥ 1, C ≥ 500 m); LEVEL REACHED (S ≥ 8, A ≥ 6, B ≥ 4, C ≥ 2); AVERAGE SYNC (20% bands). Challenge: survive to level 5.
+- **Crew:** each player's timing % = the sync events they took part in, minus the Misses where they were late (S ≥ 90, A ≥ 80, B ≥ 65, C ≥ 50).
+- **Overall:** the mean of the three criteria (S = 4 … D = 0) rounded down; a head-on crash is always D.
+- **Bonuses:** Drive Home +500 no stalls; both modes +100 per best-streak step, +500 no head-on, −2,000 head-on; Endless +100 per level reached. Total = score + bonuses.
 
 While driving, the HUD lists what just lost points under the clock (top left): each Miss with its sync cost and any streak it broke, and each hit with its health cost. Lines fade after 8 s.
 

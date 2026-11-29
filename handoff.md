@@ -11,8 +11,7 @@ For the next Claude session or teammate. Read this, then [`software/final-build-
 - **Plan changed Sat 28 Nov:** the old "Designated Drivers" plan (2D canvas, Web Serial, servo wheel, taxi button, Echo) is dropped. See the "What changed" table in the README.
 - **Built so far:** the three.js game in `software/game/` (`npm install && npm run dev`, `npm test`). All three modes, sync events, drunk model, PS1 storm look, HUD with a big speedometer, sound, breakdown/repair, head-on crash cinematic. MANI was tried and dropped.
 - **Branch `echo-radio`:** Echo Show car radio that distorts with drunkenness, and a scenery picker (forest, snow, mountain, desert, neon city) over a public MQTT broker (it replaced the relay-test ntfy link, which hit ntfy's 250 messages per 12 h limit). See the spec, "Echo Show radio and scenery". Not yet tried on the real Show.
-- **Title redesign (not built):** "Live Scenery", in three looks, specified for a fresh Claude to build in [`mockups/title-live-scenery/`](mockups/title-live-scenery/README.md).
-- **End screen redesign (not built, style not picked):** a rank screen in three styles, in [`mockups/end-screen-rank/`](mockups/end-screen-rank/README.md). The grading rules there are proposals to confirm with the team.
+- **Title, end screen and ranks (built 29 Nov):** the D2 Live Scenery title, the E3 rank end screen (Drive Home and Endless, each with its own criteria), and drunk ranks SOBER/ADDLED/BOOZY/COOKED/DROP-DEAD DRUNK, live on the scoreboard (every 20% of sync). See the spec's Screens and Drunk ranks sections. Designs in `mockups/title-live-scenery/` (D2) and `mockups/end-screen-rank/` (E3).
 - **Next:** make it easier (playtesters found it too hard), deploy, hook up the hardware keystrokes, playtest and tune `software/game/src/sim/config.ts`.
 
 ## Decisions already made (don't reopen them without the team)

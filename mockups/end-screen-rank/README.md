@@ -1,6 +1,6 @@
 # End screen redesign: rank screen (E1, E2, E3)
 
-**Status:** three mockups to choose from, **not built**, and no style picked yet. The layout is shared; only the styling differs. Sister folder: [`../title-live-scenery/`](../title-live-scenery/README.md), the title-screen redesign. E3 is designed to match its duotone look.
+**Status: built (29 Nov) in the E3 style**, for Drive Home and Endless (Endless has its own criteria). The ranks are named SOBER / ADDLED / BOOZY / COOKED / DROP-DEAD DRUNK; the final rules are in the spec's "Drunk ranks" section and `CONFIG.rank`. The rest of this file is the original brief. The layout is shared; only the styling differs. Sister folder: [`../title-live-scenery/`](../title-live-scenery/README.md), the title-screen redesign. E3 is designed to match its duotone look.
 
 If you are a Claude building this, read [`../../handoff.md`](../../handoff.md) and [`../../software/final-build-spec.md`](../../software/final-build-spec.md) (law) first. Ask the team which style to build and confirm the **proposed rules** below before writing game logic.
 
