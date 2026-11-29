@@ -91,6 +91,10 @@ export class CueBar {
   private label: HTMLDivElement;
   private marker: HTMLDivElement;
   private placedFor = '';
+  /** The player whose box the cue bar is over right now, if any. */
+  get role(): string {
+    return this.placedFor;
+  }
   // The last live cue, so its result can be shown where it was after the rating lands.
   private lastLive: (Cue & { startedAt: number }) | null = null;
   private result: { rating: Rating; at: number; pos: number; role: Role; until: number } | null = null;
@@ -155,7 +159,7 @@ export class CueBar {
     if (this.placedFor !== role) {
       this.placedFor = role;
       const b = boxOf(role);
-      this.root.style.left = `${b.left + b.width / 2 - BAR_W / 2}px`;
+      this.root.style.left = `${Math.min(1280 - BAR_W - 8, Math.max(8, b.left + b.width / 2 - BAR_W / 2))}px`; // stays on screen over the right-most box
       this.root.style.top = `${b.top - 58}px`;
     }
     if (this.label.textContent !== label) this.label.textContent = label;

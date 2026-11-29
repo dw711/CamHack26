@@ -1,5 +1,5 @@
 {
-  "name": "out-of-sync",
+  "name": "bac-to-the-future",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "mqtt": "5.16.1",
     "three": "0.170.0"
   },
   "devDependencies": {

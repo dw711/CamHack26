@@ -6,11 +6,12 @@ import { Hud } from './hud/hud';
 import { Keyboard, type DebugKey } from './input/keyboard';
 import { Effects } from './render/effects';
 import { drawInterpolated, snapshot, type Snapshot } from './render/interpolate';
-import { SCENERIES, World, type Scenery } from './render/scene';
-import { DEFAULT_TOPIC, startRelay } from './echo/relay';
+import { HAZARD_NAME, SCENERIES, World, type Scenery } from './render/scene';
+import type { Relay } from './echo/relay';
 import { drunkenness } from './sim/drunk';
 import { Calibration } from './screens/calibration';
-import { Screens } from './screens/screens';
+import { Screens, type MenuAction, type TitleInfo, type TitleTag } from './screens/screens';
+import type { ObstacleKind } from './sim/state';
 import { Tutorial } from './screens/tutorial';
 import { CONFIG } from './sim/config';
 import { createState, skipCutscene, startRun, step } from './sim/sim';
@@ -22,11 +23,15 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 const world = new World(canvas);
 const effects = new Effects(stage, canvas);
 const hud = new Hud(stage);
-const screens = new Screens(stage);
+const screens = new Screens(stage, (action) => menu(action), (pick) => titlePick(pick));
 const tutorial = new Tutorial(stage);
 let selected: Mode = 'tutorial'; // new players should start here
 let difficulty: Difficulty = 'easy'; // first-timers and judges get Easy; H on the title screen switches
 let scenery: Scenery = 'forest'; // picked on the Echo Show (public/radio.html) or with V
+// Title-screen demo: after CONFIG.bot.demoIdleMs with no input, the car drives itself (sim/bot.ts).
+let lastInputAt = performance.now();
+let demoLap = 0;
+let demoStoppedSince: number | null = null;
 
 const sound = new Sound();
 const MODES: Mode[] = ['driveHome', 'endless', 'tutorial'];
@@ -38,7 +43,7 @@ const calibration = new Calibration(stage, keyboard);
 window.addEventListener('keydown', () => sound.unlock());
 
 // Dev only: lets the console (and test scripts) inspect the live state.
-if (import.meta.env.DEV) (window as unknown as { __state: () => GameState }).__state = () => state;
+if (import.meta.env.DEV) Object.assign(window, { __state: () => state, __world: world });
 
 function newState(mode: Mode = selected): GameState {
   const s = createState((Math.random() * 2 ** 31) | 0, performance.now(), mode, difficulty);
@@ -46,7 +51,7 @@ function newState(mode: Mode = selected): GameState {
   return s;
 }
 
-function restart(toTitle: boolean, mode: Mode = state.mode): void {
+function restart(toTitle: boolean, mode: Mode = state.mode === 'demo' ? selected : state.mode): void {
   state = newState(mode);
   tutorial.reset();
   calibration.reset();
@@ -57,8 +62,50 @@ function restart(toTitle: boolean, mode: Mode = state.mode): void {
   if (!toTitle) startRun(state, performance.now());
 }
 
+/** Mouse on the title: click a mode to select it, click it again to start; CONTROLS opens the popup. */
+function titlePick(pick: Mode | 'controls'): void {
+  if (state.phase !== 'title') return;
+  if (pick === 'controls') screens.showControls = true;
+  else if (pick === selected) onDebug('start');
+  else {
+    selected = pick;
+    state = newState(selected);
+  }
+}
+
+const HAZARD_ACTION: Record<ObstacleKind, string> = { pothole: 'STEER AROUND', cones: 'STEER AROUND', tree: 'STEER AROUND', car: 'BRAKE OR PASS', oncoming: 'STAY LEFT' };
+const WEATHER: Record<Scenery, string> = { forest: 'STORM', snow: 'SNOW', mountain: 'RAIN', desert: 'DUST', city: 'RAIN' };
+
+/** Boot lines and hazard tags for the title's live view (up to 3 hazards within 200 m). */
+function titleInfo(): TitleInfo {
+  const car = state.car;
+  const tags: TitleTag[] = [];
+  const ahead = state.route.obstacles.filter((o) => o.z - car.z > 0 && o.z - car.z < 200).sort((a, b) => a.z - b.z);
+  for (const o of ahead) {
+    if (tags.length === 3) break;
+    const p = world.projectObstacle(o);
+    if (!p.visible) continue;
+    tags.push({ ...p, line1: `${HAZARD_NAME[world.scenery][o.kind]} ${Math.round(o.z - car.z)} M`, line2: HAZARD_ACTION[o.kind], danger: o.kind === 'oncoming' });
+  }
+  if (!tags.length) tags.push({ x: 0.5, y: 0.4, w: 0, line1: 'ROUTE CLEAR', line2: '', danger: false });
+  const routeText = state.mode === 'endless' ? 'ROUTE: ENDLESS' : state.mode === 'tutorial' ? 'ROUTE: PRACTICE ROAD' : `ROUTE ${(state.route.length / 1000).toFixed(1)} KM LOADED`;
+  const hazards = state.mode === 'endless' ? 'LIVE' : String(state.route.obstacles.length);
+  return { routeText, hazards, radio: relay ? relay.isConnected() : null, tags, weather: WEATHER[world.scenery] };
+}
+
 function onDebug(key: DebugKey): void {
-  if (key === 'start') {
+  // The controls popup on the title swallows Enter and Esc so they just close it.
+  if (screens.showControls && (key === 'start' || key === 'title' || key === 'controls')) {
+    screens.showControls = false;
+    return;
+  }
+  // Pause menu (Esc or P in a run): Esc/P/Enter resume, R restart, C controls, T rain, N sound, M quit to title.
+  if (state.phase === 'paused' && (key === 'title' || key === 'start' || key === 'pause')) return menu('resume');
+  if (state.phase === 'paused' && key === 'mode') return menu('title');
+  if (state.phase === 'playing' && key === 'title') return pause();
+  if (key === 'controls' && (state.phase === 'title' || state.phase === 'paused')) screens.showControls = true;
+  else if (key === 'ambience') sound.toggleAmbience();
+  else if (key === 'start') {
     if (state.phase === 'crashing' || state.phase === 'arriving') skipCutscene(state);
     else if (state.phase === 'title') {
       // Tutorial teaches the keys itself; the other modes get the key check first.
@@ -75,16 +122,8 @@ function onDebug(key: DebugKey): void {
     }
   } else if (key === 'title') goToTitle();
   else if (key === 'restart') restart(false);
-  else if (key === 'pause') {
-    if (state.phase === 'playing') state.phase = 'paused';
-    else if (state.phase === 'paused') {
-      // Keys held across the pause would be rated against stale times.
-      keyboard.releaseAll();
-      keyboard.clear();
-      state.phase = 'playing';
-      last = performance.now();
-    }
-  } else if (key === 'projector') effects.projector = !effects.projector;
+  else if (key === 'pause' && state.phase === 'playing') pause();
+  else if (key === 'projector') effects.projector = !effects.projector;
   else if (key === 'overlay') hud.showDebug = !hud.showDebug;
   else if (key === 'mute') sound.toggleMute();
   else if (key === 'difficulty' && state.phase === 'title') {
@@ -98,21 +137,96 @@ function onDebug(key: DebugKey): void {
   }
 }
 
-/** Esc or the Echo Show's HOME button: back to the title screen from anywhere. */
-function goToTitle(): void {
-  if (state.phase !== 'title') restart(true);
+function pause(): void {
+  state.phase = 'paused';
 }
 
-/** Rebuilds the world straight away on the title screen; mid-run the next run picks it up. */
+/** Pause menu actions, from its keys or a click on the item. */
+function menu(action: MenuAction): void {
+  if (state.phase !== 'paused') return;
+  if (action === 'resume') {
+    // Keys held across the pause would be rated against stale times.
+    keyboard.releaseAll();
+    keyboard.clear();
+    state.phase = 'playing';
+    last = performance.now();
+  } else if (action === 'restart') restart(false);
+  else if (action === 'controls') screens.showControls = true;
+  else if (action === 'rain') sound.toggleAmbience();
+  else if (action === 'sound') sound.toggleMute();
+  else if (action === 'title') restart(true);
+}
+
+/** Esc on the end and calibration screens: back to the title screen. */
+function goToTitle(): void {
+  lastInputAt = performance.now();
+  if (state.phase !== 'title' || state.mode === 'demo') restart(true);
+}
+
+/** Picks a scenery (V or the Echo Show): shown at once on the title screen, otherwise from the next run. */
 function applyScenery(next: string): void {
   if (!(SCENERIES as readonly string[]).includes(next)) return; // relay-test also sends 'city' etc.; ignore unknowns
   scenery = next as Scenery;
+  lastInputAt = performance.now();
+  // A pick on the Echo Show during the demo ends it: back to the title, in the new scenery.
+  if (state.mode === 'demo') return exitDemo();
+  // Only the title screen rebuilds the world; mid-run the next run picks it up (never swap scenery under a driver).
   if (state.phase === 'title') world.setRoute(state.route, state.mode === 'driveHome', scenery);
 }
 
+/** Starts (or continues with the next lap of) the title-screen demo, each lap in the next scenery. */
+function startDemo(now: number): void {
+  const s = createState((Math.random() * 2 ** 31) | 0, now, 'demo', 'easy');
+  world.setRoute(s.route, false, SCENERIES[(SCENERIES.indexOf(scenery) + demoLap) % SCENERIES.length]);
+  state = s;
+  sound.reset();
+  hud.reset();
+  effects.reset();
+  keyboard.clear();
+  screens.showControls = false;
+  startRun(state, now);
+  demoStoppedSince = null;
+  demoLap += 1;
+}
+
+function exitDemo(): void {
+  demoLap = 0;
+  restart(true, selected); // the picked scenery comes back
+}
+
+// Any key or click during the demo goes back to the title screen and does nothing else (capture
+// phase, so the game's own handlers never see it). Every input also resets the idle timer.
+for (const type of ['keydown', 'pointerdown'] as const) {
+  window.addEventListener(
+    type,
+    (e) => {
+      lastInputAt = performance.now();
+      if (state.mode !== 'demo') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      exitDemo();
+    },
+    true,
+  );
+}
+
 // Echo Show relay, only with ?topic=… so GitHub Pages visitors never post to the shared topic.
-const topicParam = new URLSearchParams(location.search).get('topic');
-const publishDrunk = topicParam !== null ? startRelay(topicParam || DEFAULT_TOPIC, applyScenery, goToTitle) : null;
+// Loaded on demand, so visitors without ?topic= don't download the MQTT library.
+const params = new URLSearchParams(location.search);
+const topicParam = params.get('topic');
+// The game owns the scenery and rain state; the Show only displays what it is told, so they can't drift apart.
+let sentScenery: Scenery | null = null; // what the Echo Show was last told the world looks like
+let sentRainOn: boolean | null = null; // and whether rain/thunder sound is on (T or the Show's RAIN button)
+let relay: Relay | null = null;
+if (topicParam !== null) {
+  void import('./echo/relay').then(({ startRelay, DEFAULT_TOPIC, DEFAULT_BROKER }) => {
+    relay = startRelay(topicParam || DEFAULT_TOPIC, {
+      scenery: applyScenery,
+      ambience: () => sound.toggleAmbience(),
+      hello: () => { sentScenery = null; sentRainOn = null; }, // the frame loop resends both
+    }, params.get('broker') || DEFAULT_BROKER);
+  });
+}
 
 // Keep the 1280x720 stage fitted to the window.
 function fit(): void {
@@ -153,17 +267,33 @@ function frame(now: number): void {
     if (state.phase !== 'paused') keyboard.clear();
   }
 
+  if (state.phase === 'title') {
+    if (now - lastInputAt > CONFIG.bot.demoIdleMs && !screens.showControls) startDemo(now);
+  } else if (state.mode === 'demo') {
+    // Next lap at the end of the road, or if the car is ever stuck (it shouldn't be).
+    demoStoppedSince = state.car.speed < 1 ? (demoStoppedSince ?? now) : null;
+    if (state.car.z > state.route.length - 60 || (demoStoppedSince !== null && now - demoStoppedSince > CONFIG.bot.demoStuckMs)) startDemo(now);
+  }
+
   if (calibration.update(state.phase === 'calibrate', now)) restart(false);
 
   // Draw partway between the last two ticks (acc / TICK_MS of the way), so motion is smooth at any refresh rate.
+  // Title and end screens: the scene is dithered; on the title the canvas sits in the live box.
+  world.dither = state.phase === 'title' || state.phase === 'ended';
+  stage.classList.toggle('on-title', state.phase === 'title');
+  stage.classList.toggle('on-end', state.phase === 'ended');
+  stage.dataset.scenery = world.scenery;
   drawInterpolated(state, prevTick, acc / TICK_MS, () => world.render(state, now));
+  if (state.phase === 'title') screens.updateTitle(titleInfo(), world.scenery);
   sound.update(state, world.fx, now);
-  publishDrunk?.(state.phase === 'playing' || state.phase === 'paused' ? drunkenness(state.sync) : 0, now);
-  effects.update(state, now);
+  relay?.publishDrunk(state.phase === 'playing' || state.phase === 'paused' ? drunkenness(state.sync) : 0, now);
+  if (relay && world.scenery !== sentScenery) relay.publishScenery((sentScenery = world.scenery)); // the radio plays XMAS FM in the snow
+  if (relay && !sound.ambienceMuted !== sentRainOn) relay.publishRain((sentRainOn = !sound.ambienceMuted));
+  effects.update(state, now, world.fx.flash);
   hud.setVisible(state.phase === 'playing' || state.phase === 'paused');
   tutorial.update(state, now);
   hud.update(state, world.fx, now, fps, state.mode === 'tutorial' ? tutorial.wanted() : []);
-  screens.update(state, selected, scenery, world.scenery);
+  screens.update(state, selected, scenery, world.scenery, { rain: !sound.ambienceMuted, sound: !sound.muted });
   hud.scenery = world.scenery;
   requestAnimationFrame(frame);
 }

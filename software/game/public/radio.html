@@ -6,17 +6,19 @@
 <title>Sync FM: Echo Show radio</title>
 <!--
   The car radio and scenery picker, run on the Echo Show 8 in its Silk browser.
-  Built on relay-test.html's "Echo Show" role: same ntfy.sh topic, same send/listen,
-  same {type:'choice', scenery} and ping/pong messages. New: the game (laptop role,
-  src/echo/relay.ts) sends {type:'drunk', d} and the music distorts as d rises.
+  The "Echo Show" role of relay-test.html, with the same message shapes ({type:'choice', scenery},
+  ping/pong), talking to the game (laptop role, src/echo/relay.ts) over a public MQTT broker
+  instead of ntfy.sh (ntfy's free tier allows only 250 messages per 12 h per internet address).
+  The game sends {type:'drunk', d} and the music distorts as d rises.
 
   Open on the Show:  …/radio.html?topic=<same topic as the game's ?topic=>
+  Optional ?broker=wss://… to use another MQTT-over-WebSocket broker (must match the game's).
   Music is generated with WebAudio (spec: no audio files). Plain JS on purpose:
   Vite copies public/ as is, so this page is not bundled and does not touch the game.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@500;700;800&family=Press+Start+2P&family=Silkscreen&display=swap" rel="stylesheet">
 <style>
   :root {
     --night: #07080b;
@@ -81,13 +83,23 @@
   #power.on .tick { background: var(--amber); box-shadow: 0 0 8px var(--amber); transform: rotate(120deg); }
   .knob-label { font-size: 11px; letter-spacing: .28em; color: var(--muted); }
   .seek { display: flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: .2em; color: var(--muted); }
-  .seek button, #home {
+  .seek button, #rain, #fs {
     border: 0; border-radius: 8px; background: linear-gradient(180deg, var(--btn-hi), var(--btn-lo));
     box-shadow: 0 3px 0 #050506, inset 0 1px 0 #ffffff1f; color: #e4e6ea;
   }
   .seek button { width: 48px; height: 40px; font-size: 18px; }
-  .seek button:active, #home:active { transform: translateY(2px); box-shadow: 0 1px 0 #050506, inset 0 1px 0 #ffffff1f; }
-  #home { padding: 8px 16px; font-size: 13px; font-weight: 700; letter-spacing: .18em; }
+  .seek button:active, #rain:active, #fs:active { transform: translateY(2px); box-shadow: 0 1px 0 #050506, inset 0 1px 0 #ffffff1f; }
+  #rain, #fs { padding: 8px 16px; font-size: 13px; font-weight: 700; letter-spacing: .18em; }
+  /* RAIN shows the game's real state: lit with a green dot = on, dim and crossed out = off. */
+  #rain { display: inline-flex; align-items: center; gap: 8px; min-width: 132px; justify-content: center; }
+  #rain i { width: 9px; height: 9px; border-radius: 50%; background: #2a2d33; }
+  #rain.on { box-shadow: 0 3px 0 #050506, inset 0 0 0 2px var(--led-ok); }
+  #rain.on i { background: var(--led-ok); box-shadow: 0 0 8px var(--led-ok); }
+  #rain.off { color: var(--muted); }
+  #rain.off span { text-decoration: line-through; }
+  #rain.unknown, #rain.pending { color: var(--muted); }
+  #rain.pending i { animation: rainwait .5s steps(2) infinite; background: var(--amber); }
+  @keyframes rainwait { 50% { opacity: .2; } }
   #st-name { color: #fff3d6; }
 
   /* ---- LCD ---- */
@@ -159,9 +171,135 @@
   #log { font-family: ui-monospace, monospace; font-size: 13px; white-space: pre-wrap; background: #050814;
          padding: 10px; border-radius: 8px; max-height: 22vh; overflow-y: auto; color: #b9c3d6; }
 
+  /* ---- Full screen: the head unit fills the whole display (Echo Show 8: 1280x800) ---- */
+  html, body { height: 100%; }
+  body { display: block; padding: 0; min-height: 0; overflow: hidden; }
+  .unit { width: 100vw; height: 100vh; max-width: none; border-radius: 0; display: flex; flex-direction: column;
+          padding: clamp(14px, 2.6vh, 30px) clamp(16px, 2.8vw, 44px); box-shadow: inset 0 0 0 3px var(--bezel-edge), inset 0 1px 0 #ffffff22; }
+  .top { margin-bottom: clamp(10px, 2vh, 20px); }
+  .main { flex: 1; min-height: 0; }
+  .lcd { display: flex; flex-direction: column; justify-content: center; }
+  .ind { font-size: clamp(16px, 3.2vh, 30px); }
+  .freq { font-size: clamp(76px, min(17vw, 32vh), 280px); }
+  .band { font-size: clamp(26px, 5vh, 48px); }
+  .mhz { font-size: clamp(22px, 4vh, 38px); }
+  #rds { font-size: clamp(24px, 5vh, 46px); }
+  #mood { font-size: clamp(18px, 3.4vh, 30px); }
+  #power { width: clamp(96px, min(15vw, 26vh), 220px); }
+  .seek button { width: clamp(48px, 7vh, 72px); height: clamp(40px, 6vh, 60px); font-size: clamp(18px, 2.8vh, 26px); }
+  .dial { height: clamp(42px, 7vh, 66px); margin: clamp(12px, 2.4vh, 24px) 0 6px; }
+  .presets { margin-top: clamp(12px, 2.4vh, 24px); }
+  .presets button { padding: clamp(12px, 3vh, 30px) 6px clamp(10px, 2.4vh, 24px); }
+  .presets b { font-size: clamp(22px, 4.4vh, 42px); }
+  .presets span { font-size: clamp(11px, 2vh, 18px); }
+  #fs { padding: 8px 14px; }
+  #svc-toggle { position: fixed; right: 12px; bottom: 6px; margin: 0; padding: 2px 10px; font-size: 10px; z-index: 2; opacity: .6; }
+  #svc { position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%); width: min(900px, 92vw); max-height: 60vh; overflow: auto; margin: 0;
+         padding: 12px; background: #0d0e10f2; border: 1px solid #34373d; border-radius: 10px; z-index: 3; }
+
+  /* ---- Pixel look: square chamfered corners, hard 4 px bevels, dithered bezel, dot-matrix LCD, pixel fonts ---- */
+  :root { --px: 4px; --chamfer: polygon(var(--px) 0, calc(100% - var(--px)) 0, 100% var(--px), 100% calc(100% - var(--px)), calc(100% - var(--px)) 100%, var(--px) 100%, 0 calc(100% - var(--px)), 0 var(--px)); }
+  body, .unit { -webkit-font-smoothing: none; font-smooth: never; }
+  .unit { background: repeating-conic-gradient(#25272c 0 25%, #1e2024 0 50%) 0 0 / 4px 4px; box-shadow: inset 0 0 0 4px #000, inset 0 0 0 8px #3a3d44; }
+  .unit::before { display: none; }
+  .screw { width: 12px; height: 12px; border-radius: 0; background: #4b4f57; box-shadow: inset -3px -3px 0 #1c1d21, inset 3px 3px 0 #6a6e76; }
+  .screw::after { left: 3px; right: 3px; top: 5px; height: 2px; transform: none; background: #111; }
+  .badge, .knob-label, .seek, .link, #rain, #fs, .presets span, .scale span, .vol span, #svc-toggle { font-family: Silkscreen, VT323, monospace; font-weight: 400; }
+  .badge { border-radius: 0; border: 0; box-shadow: inset 0 0 0 3px #ffffff30; padding: 6px 12px; font-size: 14px; }
+  .led { border-radius: 0; box-shadow: none; width: 12px; height: 12px; }
+  .led.ok { box-shadow: 0 0 0 3px #0b3a1a; }
+  /* Buttons: flat faces with a hard pixel bevel that flips when pressed. */
+  .seek button, #rain, #fs, .presets button, .vol button {
+    border: 0; border-radius: 0; clip-path: var(--chamfer); background: #2b2d33;
+    box-shadow: inset -4px -4px 0 #111216, inset 4px 4px 0 #4a4e57; transition: none; }
+  .seek button:active, #rain:active, #fs:active, .presets button:active, .vol button:active {
+    transform: none; box-shadow: inset 4px 4px 0 #111216, inset -4px -4px 0 #3a3d44; background: #24262b; }
+  #rain i, .presets i { border-radius: 0; }
+  #rain.on { box-shadow: inset -4px -4px 0 #111216, inset 4px 4px 0 #4a4e57, inset 0 0 0 7px var(--led-ok); }
+  #rain.on i, .presets button.on i { box-shadow: none; }
+  .presets button.on { box-shadow: inset -4px -4px 0 #111216, inset 4px 4px 0 #4a4e57, inset 0 0 0 8px var(--amber); }
+  .presets b { font-family: 'Press Start 2P', VT323, monospace; font-size: clamp(18px, 3.4vh, 32px); }
+  /* Knob: an octagon in chunky stripes; turns amber when on. */
+  #power { border-radius: 0; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+           background: repeating-conic-gradient(#3a3d44 0 15deg, #25272c 15deg 30deg); box-shadow: none; }
+  #power::before { border-radius: 0; clip-path: inherit; background: #2f3238; box-shadow: inset -6px -6px 0 #1a1b1f, inset 6px 6px 0 #4b4f57; }
+  #power .tick { border-radius: 0; width: 8px; margin-left: -4px; }
+  #power.on { box-shadow: none; background: repeating-conic-gradient(#ffb020 0 15deg, #6b4510 15deg 30deg); }
+  #power.on .tick { box-shadow: none; }
+  /* LCD: a dot-matrix grid instead of soft scanlines, and hard 2 px drop shadows instead of glow. */
+  .lcd { border-radius: 0; clip-path: var(--chamfer); background: #1a0f02; box-shadow: inset 0 0 0 4px #000, inset 4px 4px 0 4px #0a0601; text-shadow: 2px 2px 0 #3a2508; }
+  .lcd::after { background: linear-gradient(#0006 1px, transparent 1px) 0 0 / 4px 4px, linear-gradient(90deg, #0006 1px, transparent 1px) 0 0 / 4px 4px; }
+  .bars i.on { box-shadow: none; }
+  /* Tuning dial: square, hard needle. */
+  .dial { border-radius: 0; clip-path: var(--chamfer); background: #0c0d10; box-shadow: inset 0 0 0 4px #000; }
+  #needle { border-radius: 0; width: 4px; margin-left: -2px; box-shadow: none; }
+  /* Volume rocker: up and down halves round a 10-step meter, beside the LCD. */
+  .vol { display: flex; flex-direction: column; align-items: center; gap: 8px; width: clamp(64px, 7vw, 96px); }
+  .vol button { width: 100%; height: clamp(52px, 9vh, 84px); font-size: clamp(18px, 3vh, 28px); color: #e4e6ea; font-family: 'Press Start 2P', VT323, monospace; }
+  .vol-meter { flex: 1; width: 60%; min-height: 60px; display: flex; flex-direction: column; gap: 4px; padding: 6px; background: #0c0d10; box-shadow: inset 0 0 0 4px #000; clip-path: var(--chamfer); }
+  .vol-meter i { flex: 1; background: #3a2508; }
+  .vol-meter i.on { background: var(--amber); }
+  .vol span { font-size: 12px; letter-spacing: .2em; color: var(--muted); }
+  #svc-toggle { border-radius: 0; }
+
+  /* ---- 3D pixel: two-step bevels, extruded button sides that sink when pressed, recessed screens ---- */
+  /* Raised frame round the whole unit. */
+  .unit { box-shadow: inset 0 0 0 4px #000, inset 8px 8px 0 4px #555a64, inset -8px -8px 0 4px #0d0e11, inset 12px 12px 0 8px #3a3d44, inset -12px -12px 0 8px #17181c; }
+  /* Raised parts: light top-left in two steps, dark bottom-right in two steps, and an 8 px darker "side" below. */
+  .seek button, #rain, #fs, .presets button, .vol button {
+    background: #2e3037; border-bottom: 8px solid #0b0c0e;
+    box-shadow: inset 4px 4px 0 #6a6f7a, inset 8px 8px 0 #464a53, inset -4px -4px 0 #15161a, inset -8px -8px 0 #24262b; }
+  .seek button:active, #rain:active, #fs:active, .presets button:active, .vol button:active {
+    border-bottom-width: 2px; transform: translateY(6px); background: #26282d;
+    box-shadow: inset 4px 4px 0 #15161a, inset 8px 8px 0 #1f2125, inset -4px -4px 0 #4a4e57; }
+  .presets button.on { box-shadow: inset 4px 4px 0 #6a6f7a, inset 8px 8px 0 #464a53, inset -4px -4px 0 #15161a, inset -8px -8px 0 #24262b, inset 0 0 0 12px var(--amber); }
+  #rain.on { box-shadow: inset 4px 4px 0 #6a6f7a, inset 8px 8px 0 #464a53, inset -4px -4px 0 #15161a, inset -8px -8px 0 #24262b, inset 0 0 0 11px var(--led-ok); }
+  .presets b, .vol button { text-shadow: 3px 3px 0 #000; }
+  .presets span { text-shadow: 2px 2px 0 #000; }
+  .badge { background: #2e3037; box-shadow: inset 3px 3px 0 #6a6f7a, inset -3px -3px 0 #15161a, inset 0 0 0 6px #24262b; text-shadow: 2px 2px 0 #000; }
+  /* Recessed parts: dark top-left (in shadow), lit bottom-right edge. */
+  .lcd { box-shadow: inset 0 0 0 4px #000, inset 8px 8px 0 4px #070401, inset 14px 14px 0 4px #0f0902, inset -4px -4px 0 4px #3a2a12; text-shadow: 3px 3px 0 #3a2508; }
+  .dial, .vol-meter { box-shadow: inset 0 0 0 4px #000, inset 6px 6px 0 4px #050507, inset -4px -4px 0 4px #3a3d44; }
+  .vol-meter i { box-shadow: inset 2px 2px 0 #4a300c, inset -2px -2px 0 #1e1305; }
+  .vol-meter i.on { box-shadow: inset 2px 2px 0 #ffd27a, inset -2px -2px 0 #b36d00; }
+  /* Knob: a raised domed cap on a striped base; the cap's thick dark lower rim gives it height. */
+  #power::before { inset: 16%; background: #383b42;
+    box-shadow: inset 6px 6px 0 #6a6f7a, inset 12px 12px 0 #4b4f57, inset -6px -6px 0 #15161a, inset -12px -16px 0 #24262b, inset 0 -22px 0 #1b1c20; }
+  #power:active::before { box-shadow: inset 6px 6px 0 #15161a, inset -6px -6px 0 #4b4f57, inset 0 -10px 0 #1b1c20; }
+  #power .tick { box-shadow: 3px 3px 0 #000; }
+  .screw { box-shadow: inset -3px -3px 0 #1c1d21, inset 3px 3px 0 #8a8e96, 2px 2px 0 #000; }
+
+  /* ---- Knob: a stepped pixel circle. Knurled grip ring with banded light and shade, a domed cap
+     (posterised shading) raised on a dark side, and the indicator notch on the cap. ---- */
+  :root { --pix-circle: polygon(65% 0%, 65% 5%, 75% 5%, 75% 10%, 80% 10%, 80% 15%, 85% 15%, 85% 20%, 90% 20%, 90% 25%, 95% 25%, 95% 30%, 95% 35%, 95% 40%, 100% 40%, 100% 45%, 100% 50%, 100% 55%, 100% 60%, 95% 60%, 95% 65%, 95% 70%, 95% 75%, 90% 75%, 90% 80%, 85% 80%, 85% 85%, 80% 85%, 80% 90%, 75% 90%, 75% 95%, 65% 95%, 65% 100%, 35% 100%, 35% 95%, 25% 95%, 25% 90%, 20% 90%, 20% 85%, 15% 85%, 15% 80%, 10% 80%, 10% 75%, 5% 75%, 5% 70%, 5% 65%, 5% 60%, 0% 60%, 0% 55%, 0% 50%, 0% 45%, 0% 40%, 5% 40%, 5% 35%, 5% 30%, 5% 25%, 10% 25%, 10% 20%, 15% 20%, 15% 15%, 20% 15%, 20% 10%, 25% 10%, 25% 5%, 35% 5%, 35% 0%); }
+  #power { clip-path: var(--pix-circle); border-radius: 0; box-shadow: none;
+    background: radial-gradient(circle closest-side, transparent 0 88%, #0c0d10 88% 100%),
+                linear-gradient(135deg, #4a4d55 0 30%, #34363c 30% 62%, #1d1e22 62%); }
+  #power.on { box-shadow: none;
+    background: radial-gradient(circle closest-side, transparent 0 88%, #0c0d10 88% 100%),
+                linear-gradient(135deg, #ffd27a 0 30%, #ffb020 30% 62%, #a86a08 62%); }
+  /* The cylinder's side wall: the same circle as the top face, dropped down so a band of it shows below. Vertical
+     knurling, darker at both ends so it curves away. */
+  #power::before { content: ''; position: absolute; inset: 17%; transform: translateY(13%); clip-path: var(--pix-circle); border-radius: 0; box-shadow: none;
+    background: linear-gradient(90deg, rgba(0, 0, 0, .7) 0 12%, rgba(0, 0, 0, .25) 12% 30%, transparent 30% 70%, rgba(0, 0, 0, .25) 70% 88%, rgba(0, 0, 0, .7) 88%),
+                repeating-linear-gradient(90deg, #3a3d44 0 6px, #1b1c20 6px 12px); }
+  /* Flat top face: faint machined rings and one angled band of light, not a dome. */
+  #power .cap { position: absolute; inset: 17%; transform: translateY(-4%); clip-path: var(--pix-circle);
+    background: repeating-radial-gradient(circle, rgba(255, 255, 255, .05) 0 2px, transparent 2px 7px),
+                linear-gradient(160deg, #6a6e78 0 22%, #555962 22% 48%, #484b53 48% 76%, #3c3f46 76%); }
+  #power:active .cap { transform: translateY(5%); }
+  #power:active::before { transform: translateY(5%); }
+  #power .tick { z-index: 2; top: 22%; height: 17%; width: 8px; margin-left: -4px; border-radius: 0; background: #d9dce2; box-shadow: 3px 3px 0 #000; }
+  #power.on .tick { background: var(--amber); box-shadow: 3px 3px 0 #000; }
+
   @media (max-width: 640px) {
+    body { overflow: auto; }
+    .unit { height: auto; min-height: 100vh; }
     .main { flex-direction: column; }
     .knob-wrap { flex-direction: row; }
+    .vol { flex-direction: row; width: 100%; }
+    .vol button { width: 25%; }
+    .vol-meter { flex-direction: row-reverse; height: 40px; min-height: 0; }
     .presets { grid-template-columns: repeat(3, 1fr); }
   }
 </style>
@@ -172,13 +310,14 @@
   <div class="top">
     <div class="badge">SYNC <em>FM</em></div>
     <div class="spacer"></div>
-    <button id="home" aria-label="Back to the title screen">⌂ HOME</button>
+    <button id="rain" class="unknown" aria-label="Rain and thunder sound in the game" aria-pressed="false"><i></i><span>RAIN ?</span></button>
+    <button id="fs" aria-label="Full screen">⛶ FULL</button>
     <div class="link"><span class="led" id="led"></span>LINK</div>
   </div>
 
   <div class="main">
     <div class="knob-wrap">
-      <button id="power" aria-label="Radio power"><span class="tick"></span></button>
+      <button id="power" aria-label="Radio power"><span class="cap"></span><span class="tick"></span></button>
       <div class="knob-label">PWR · PUSH</div>
       <div class="seek"><button id="seek-prev" aria-label="Previous station">◀</button><span>SEEK</span><button id="seek-next" aria-label="Next station">▶</button></div>
     </div>
@@ -199,6 +338,12 @@
         <div id="rds"> </div>
         <div id="mood">Sober. Crystal clear.</div>
       </div>
+    </div>
+    <div class="vol" aria-label="Radio volume">
+      <button id="vol-up" aria-label="Volume up">▲</button>
+      <div class="vol-meter" id="vol-meter"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <button id="vol-down" aria-label="Volume down">▼</button>
+      <span>VOL</span>
     </div>
   </div>
 
@@ -225,16 +370,19 @@
   <div id="log"></div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js"></script>
 <script>
-  // ---- Relay: copied from relay-test.html (Echo Show role) ----
+  // ---- Relay (Echo Show role): MQTT over secure WebSockets, same messages as relay-test.html ----
 
-  // ntfy topic both devices share. Anyone who knows it can send to it, so
-  // change the random tail before the demo. Override with ?topic=... in the URL.
-  const TOPIC = new URLSearchParams(location.search).get('topic') || 'camhack-driving-k7q2m9x4p1';
+  // Topic both devices share. Anyone who knows it can send to it, so use a random
+  // one for the demo. Set with ?topic=... in the URL (and the same on the game).
+  const PARAMS = new URLSearchParams(location.search);
+  const TOPIC = PARAMS.get('topic') || 'camhack-driving-k7q2m9x4p1';
+  const BROKER = PARAMS.get('broker') || 'wss://broker.emqx.io:8084/mqtt'; // same default as src/echo/relay.ts
+  const CHANNEL = 'bac-to-the-future/' + TOPIC; // same as channelFor() in src/echo/relay.ts
   const PING_TIMEOUT_MS = 5000;
   const BURST_GAP_MS = 300;
 
-  const NTFY = 'https://ntfy.sh/' + encodeURIComponent(TOPIC);
   const statusEl = document.getElementById('status');
   const logEl = document.getElementById('log');
   const role = 'show';
@@ -252,25 +400,31 @@
     document.getElementById('led').classList.toggle('ok', ok);
   }
 
-  async function send(obj) {
-    try {
-      await fetch(NTFY, { method: 'POST', body: JSON.stringify(obj) });
-    } catch (err) {
-      log('send failed: ' + err);
-    }
+  // Reconnects by itself every 2 s after a dropout; messages sent while offline are queued.
+  const client = window.mqtt
+    ? mqtt.connect(BROKER, { clientId: 'oos-show-' + Math.random().toString(36).slice(2, 10), reconnectPeriod: 2000, connectTimeout: 8000 })
+    : null;
+  if (!client) setStatus('MQTT library failed to load (no internet?)', false);
+
+  function send(obj) {
+    if (client) client.publish(CHANNEL, JSON.stringify(obj));
   }
 
   function listen(onMessage) {
-    const es = new EventSource(NTFY + '/sse');
-    es.onopen = () => setStatus(`Connected to ${TOPIC} as ${role}`, true);
-    es.onerror = () => setStatus('Connection lost, retrying…', false);
-    es.onmessage = (e) => {
-      const outer = JSON.parse(e.data);
-      if (outer.event !== 'message') return;
-      let inner;
-      try { inner = JSON.parse(outer.message); } catch { return; } // not ours
-      onMessage(inner);
-    };
+    if (!client) return;
+    client.on('connect', () => {
+      client.subscribe(CHANNEL);
+      setStatus(`Connected to ${TOPIC} as ${role}`, true);
+      send({ type: 'hello' }); // ask the game for its current scenery and rain state
+    });
+    client.on('reconnect', () => setStatus('Connection lost, retrying…', false));
+    client.on('offline', () => setStatus('Offline, retrying…', false));
+    client.on('error', (err) => log('link error: ' + err.message));
+    client.on('message', (_topic, payload) => {
+      let msg;
+      try { msg = JSON.parse(payload.toString()); } catch { return; } // not ours
+      onMessage(msg); // our own messages echo back too; the handler ignores their types
+    });
   }
 
   function ping() {
@@ -308,7 +462,10 @@
   const CHORDS = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
   const BASS = [45, 41, 48, 43];
 
-  let ctx = null, bus, shaper, lp, drop, staticGain, lfoGain, noise;
+  let volume = 7, volShownUntil = 0;
+  try { const v = parseInt(localStorage.getItem('radio-volume'), 10); if (v >= 0 && v <= 10) volume = v; } catch {}
+  const volGain = () => 0.1 * volume;
+  let ctx = null, master, bus, shaper, lp, drop, staticGain, lfoGain, noise;
   let dTarget = 0, dNow = 0, nextTime = 0, step = 0, drift = 0;
   const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
@@ -323,8 +480,8 @@
 
   function startRadio() {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const master = ctx.createGain();
-    master.gain.value = 0.7;
+    master = ctx.createGain();
+    master.gain.value = volGain();
     master.connect(ctx.destination);
 
     // Music bus: waveshaper -> low-pass (off-station muffle) -> dropout gate.
@@ -402,12 +559,12 @@
     src.stop(t + dur + 0.05);
   }
 
-  function kick(t) {
+  function kick(t, k = 1) {
     const o = ctx.createOscillator();
     o.frequency.setValueAtTime(120, t);
     o.frequency.exponentialRampToValueAtTime(40, t + 0.15);
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.5, t);
+    g.gain.setValueAtTime(0.5 * k, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
     o.connect(g).connect(bus);
     o.start(t);
@@ -416,20 +573,76 @@
 
   // Drums lag behind the band, more the drunker you are, and wander a little.
   const slipNow = () => dNow * DRUM_SLIP_S * (0.7 + 0.6 * Math.random());
-  const snare = (t) => hit(t, 0.18, 0.25, 'bandpass', 1800);
+  const snare = (t, k = 1) => hit(t, 0.18, 0.25 * k, 'bandpass', 1800);
   const hat = (t, g = 0.08) => hit(t, 0.04, g, 'highpass', 7000);
 
-  // "Driving in my car right after a beer", from onlinesequencer.net/4767471 (110 BPM).
-  // [16th step, MIDI note, length in 16ths]; their note index + 12 = MIDI. Top octave doubling dropped.
-  const BEER = [[0,41,2],[0,53,16],[0,65,2],[2,41,2],[2,65,2],[4,45,2],[4,69,2],[6,41,2],[6,65,2],[8,43,6],[8,67,6],[14,45,2],[14,69,2],
-    [16,38,3],[16,50,16],[16,62,3],[19,40,3],[19,64,3],[22,41,2],[22,65,2],[24,45,8],[24,69,8],
-    [32,41,2],[32,53,16],[32,65,2],[34,41,2],[34,65,2],[36,45,2],[36,69,2],[38,41,2],[38,65,2],[40,43,6],[40,67,6],[46,45,2],[46,69,2],
-    [48,38,3],[48,50,16],[48,62,3],[51,40,3],[51,64,3],[54,41,2],[54,65,2],[56,45,8],[56,69,8],
-    [64,45,4],[64,57,16],[64,69,4],[68,46,4],[68,70,4],[72,48,6],[72,72,6],[78,50,2],[78,74,2],
-    [80,41,3],[80,53,16],[80,65,3],[83,43,3],[83,67,3],[86,50,2],[86,74,2],[88,48,6],[88,72,6],[94,50,2],[94,74,2],
-    [96,52,2],[96,64,8],[96,76,2],[98,52,2],[98,76,2],[100,50,2],[100,74,2],[102,48,2],[102,72,2],
-    [104,45,13],[104,57,13],[104,69,13],[117,46,1],[117,55,11],[117,70,1],[118,45,1],[118,69,1],[119,43,9],[119,67,9]];
-  const BEER_AT = Array.from({ length: 128 }, (_, i) => BEER.filter((n) => n[0] === i));
+  // "ASGORE runs over dess with truck" fan MIDI by Danny0117 (somersault123456789.itch.io), demo use only.
+  // 120 BPM on a 32nd-note grid. Lead, violin and bass are flat triples [step, MIDI, len]; drums: one digit per step, 1 kick | 2 snare | 4 hat.
+  const BEER_STEPS = 2400;
+  const BEER_LEAD = [2,64,2,10,68,2,12,68,2,18,66,9,20,56,1,22,57,1,24,56,1,26,54,1,28,66,2,30,68,2,32,56,1,34,61,4,36,51,1,38,54,1,40,63,4,44,59,1,46,64,2,48,61,1,50,68,14,52,61,1,54,63,1,56,59,1,60,61,1,62,59,1,64,56,1,66,64,2,68,51,1,70,64,2,72,56,1,74,68,2,76,59,1,78,68,2,80,59,1,82,66,9,84,54,1,86,56,1,88,54,1,90,56,1,92,66,2,94,68,2,96,56,1,98,61,4,100,51,1,102,54,1,104,63,4,106,54,1,108,61,1,110,71,2,112,59,1,114,68,14,116,59,1,118,61,1,120,56,1,122,59,1,124,61,1,126,64,1,128,59,1,130,68,2,134,68,2,138,69,2,142,69,2,146,71,12,158,73,2,162,64,4,168,66,4,174,68,2,178,71,12,190,73,2,194,63,4,200,75,4,206,71,4,210,68,28,238,69,2,240,68,2,242,66,8,258,64,2,262,64,2,266,68,2,270,68,2,274,66,9,276,64,2,278,57,1,280,56,1,282,54,1,284,66,2,286,68,2,288,56,1,290,61,4,292,51,1,294,54,1,296,63,4,300,59,1,302,64,2,304,61,1,306,68,14,308,61,1,310,63,1,312,59,1,316,61,1,318,59,1,320,56,1,322,64,2,324,51,1,326,64,2,328,56,1,330,68,2,332,59,1,334,68,2,336,59,1,338,66,9,340,54,1,342,56,1,344,54,1,346,56,1,348,66,2,350,68,2,352,56,1,354,61,4,356,51,1,358,54,1,360,63,4,362,54,1,364,61,1,366,71,2,368,59,1,370,68,14,372,59,1,374,61,1,376,56,1,378,59,1,380,61,1,382,64,1,384,59,1,386,68,2,390,68,2,394,69,2,398,69,2,402,71,12,414,73,2,418,64,4,424,66,4,430,68,2,434,71,12,446,73,2,450,63,4,456,75,4,462,71,4,466,68,28,494,69,2,496,68,2,498,66,8,514,64,2,518,64,2,522,63,2,526,63,2,530,61,1,531,61,1,532,64,1,533,64,1,534,63,1,535,63,1,536,64,1,537,64,1,538,61,1,539,61,1,540,61,1,541,61,1,544,61,4,548,63,1,549,63,1,550,64,1,551,64,1,552,71,1,553,71,1,554,68,1,555,68,1,556,68,1,557,68,1,562,61,1,563,61,1,564,64,1,565,64,1,566,63,1,567,63,1,568,64,1,569,64,1,570,61,1,571,61,1,572,61,1,573,61,1,576,61,4,580,63,1,581,63,1,582,64,1,583,64,1,584,71,1,585,71,1,586,68,1,587,68,1,588,68,1,589,68,1,594,61,1,595,61,1,596,64,1,597,64,1,598,63,1,599,63,1,600,64,1,601,64,1,602,61,1,603,61,1,604,61,1,605,61,1,608,61,4,612,63,1,613,63,1,614,64,1,615,64,1,616,71,1,617,71,1,618,68,1,619,68,1,620,68,1,621,68,1,626,59,6,632,66,6,638,64,2,640,64,1,641,62,1,642,63,2,644,61,2,646,61,2,648,59,4,652,61,1,653,62,1,654,63,4,658,61,1,659,61,1,660,64,1,661,64,1,662,63,1,663,63,1,664,64,1,665,64,1,666,61,1,667,61,1,668,61,1,669,61,1,672,61,4,676,63,1,677,63,1,678,64,1,679,64,1,680,71,1,681,71,1,682,68,1,683,68,1,684,68,1,685,68,1,690,61,1,691,61,1,692,64,1,693,64,1,694,63,1,695,63,1,696,64,1,697,64,1,698,61,1,699,61,1,700,61,1,701,61,1,704,61,4,708,63,1,709,63,1,710,64,1,711,64,1,712,71,1,713,71,1,714,68,1,715,68,1,716,68,1,717,68,1,722,61,1,723,61,1,724,64,1,725,64,1,726,63,1,727,63,1,728,64,1,729,64,1,730,61,1,731,61,1,732,61,1,733,61,1,736,61,4,740,63,1,741,63,1,742,64,1,743,64,1,744,71,1,745,71,1,746,68,1,747,68,1,748,68,1,749,68,1,754,59,6,760,66,6,766,64,2,768,64,1,769,62,1,770,63,2,772,61,2,774,61,2,776,59,4,780,61,1,781,62,1,782,63,4,786,61,1,787,61,1,788,64,1,789,64,1,790,63,1,791,63,1,792,64,1,793,64,1,794,61,1,795,61,1,796,61,1,797,61,1,800,61,4,804,63,1,805,63,1,806,64,1,807,64,1,808,71,1,809,71,1,810,68,1,811,68,1,812,68,1,813,68,1,818,61,1,819,61,1,820,64,1,821,64,1,822,63,1,823,63,1,824,64,1,825,64,1,826,61,1,827,61,1,828,61,1,829,61,1,832,61,4,836,63,1,837,63,1,838,64,1,839,64,1,840,71,1,841,71,1,842,68,1,843,68,1,844,68,1,845,68,1,850,61,1,851,61,1,852,64,1,853,64,1,854,63,1,855,63,1,856,64,1,857,64,1,858,61,1,859,61,1,860,61,1,861,61,1,864,61,4,868,63,1,869,63,1,870,64,1,871,64,1,872,71,1,873,71,1,874,68,1,875,68,1,876,68,1,877,68,1,882,59,6,883,51,1,884,54,1,885,54,1,886,56,1,887,56,1,888,66,6,889,54,1,892,56,1,893,56,1,894,64,2,896,64,1,897,62,1,898,63,2,900,61,2,902,61,2,904,59,4,908,61,1,909,62,1,910,63,4,914,61,1,915,61,1,916,64,1,917,64,1,918,63,1,919,63,1,920,64,1,921,64,1,922,61,1,923,61,1,924,61,1,925,61,1,928,61,4,932,63,1,933,63,1,934,64,1,935,64,1,936,71,1,937,71,1,938,68,1,939,68,1,940,68,1,941,68,1,946,61,1,947,61,1,948,64,1,949,64,1,950,63,1,951,63,1,952,64,1,953,64,1,954,61,1,955,61,1,956,61,1,957,61,1,960,61,4,964,63,1,965,63,1,966,64,1,967,64,1,968,71,1,969,71,1,970,68,1,971,68,1,972,68,1,973,68,1,978,61,1,979,61,1,980,64,1,981,64,1,982,63,1,983,63,1,984,64,1,985,64,1,986,61,1,987,61,1,988,61,1,989,61,1,992,61,4,996,63,1,997,63,1,998,64,1,999,64,1,1000,71,1,1001,71,1,1002,68,1,1003,68,1,1004,68,1,1005,68,1,1010,60,6,1011,51,1,1012,54,1,1013,54,1,1014,56,1,1015,56,1,1016,66,6,1017,54,1,1020,56,1,1021,56,1,1022,64,2,1024,64,1,1025,62,1,1026,63,2,1028,61,2,1030,61,2,1032,60,4,1036,61,1,1037,62,1,1038,63,4,1042,61,1,1043,61,1,1044,64,1,1045,64,1,1046,63,1,1047,63,1,1048,64,1,1049,64,1,1050,61,1,1051,61,1,1052,61,1,1053,61,1,1056,61,4,1060,63,1,1061,63,1,1062,64,1,1063,64,1,1064,71,1,1065,71,1,1066,68,1,1067,68,1,1068,68,1,1069,68,1,1074,61,1,1075,61,1,1076,64,1,1077,64,1,1078,63,1,1079,63,1,1080,64,1,1081,64,1,1082,61,1,1083,61,1,1084,61,1,1085,61,1,1088,61,4,1092,63,1,1093,63,1,1094,64,1,1095,64,1,1096,71,1,1097,71,1,1098,68,1,1099,68,1,1100,68,1,1101,68,1,1106,61,1,1107,61,1,1108,64,1,1109,64,1,1110,63,1,1111,63,1,1112,64,1,1113,64,1,1114,61,1,1115,61,1,1116,61,1,1117,61,1,1120,61,4,1124,63,1,1125,63,1,1126,64,1,1127,64,1,1128,71,1,1129,71,1,1130,68,1,1131,68,1,1132,68,1,1133,68,1,1138,59,6,1139,51,1,1140,54,1,1141,54,1,1142,56,1,1143,56,1,1144,66,6,1145,54,1,1148,56,1,1149,56,1,1150,64,2,1152,64,1,1153,62,1,1154,63,2,1156,61,2,1158,61,2,1160,59,4,1164,61,1,1165,62,1,1166,63,4,1170,61,1,1171,61,1,1172,64,1,1173,64,1,1174,63,1,1175,63,1,1176,64,1,1177,64,1,1178,61,1,1179,61,1,1180,61,1,1181,61,1,1184,61,4,1188,63,1,1189,63,1,1190,64,1,1191,64,1,1192,71,1,1193,71,1,1194,68,1,1195,68,1,1196,68,1,1197,68,1,1202,61,1,1203,61,1,1204,64,1,1205,64,1,1206,63,1,1207,63,1,1208,64,1,1209,64,1,1210,61,1,1211,61,1,1212,61,1,1213,61,1,1216,61,4,1220,63,1,1221,63,1,1222,64,1,1223,64,1,1224,71,1,1225,71,1,1226,68,1,1227,68,1,1228,68,1,1229,68,1,1234,61,1,1235,61,1,1236,64,1,1237,64,1,1238,63,1,1239,63,1,1240,64,1,1241,64,1,1242,61,1,1243,61,1,1244,61,1,1245,61,1,1248,61,4,1252,63,1,1253,63,1,1254,64,1,1255,64,1,1256,71,1,1257,71,1,1258,68,1,1259,68,1,1260,68,1,1261,68,1,1266,60,6,1267,51,1,1268,54,1,1269,54,1,1270,56,1,1271,56,1,1272,66,6,1273,54,1,1276,56,1,1277,56,1,1278,64,2,1280,64,1,1281,62,1,1282,63,2,1284,61,2,1286,61,2,1288,60,4,1292,61,1,1293,62,1,1294,63,4,1298,73,24,1306,45,4,1314,45,4,1322,68,2,1324,68,2,1326,71,2,1328,71,2,1330,73,12,1338,47,4,1342,76,4,1346,78,2,1348,76,2,1350,76,1,1351,74,1,1352,75,4,1354,47,2,1356,75,2,1358,76,4,1362,73,14,1370,49,4,1378,68,2,1380,68,2,1382,68,2,1384,71,2,1386,71,2,1388,71,1,1389,75,1,1390,76,2,1392,76,2,1394,75,12,1400,44,2,1406,44,2,1410,73,6,1412,49,2,1414,49,2,1416,76,6,1418,51,2,1420,51,2,1422,78,4,1424,56,2,1426,80,16,1450,76,2,1452,76,2,1454,78,2,1456,78,2,1458,80,8,1470,78,4,1474,76,4,1478,78,2,1480,75,2,1486,71,4,1490,73,16,1514,76,2,1516,76,2,1518,78,2,1520,78,2,1522,80,8,1533,77,1,1534,78,2,1538,76,4,1542,78,2,1544,75,2,1550,83,4,1554,80,16,1578,76,2,1580,76,2,1582,78,2,1584,78,2,1586,80,8,1598,78,4,1602,76,4,1606,78,2,1608,75,2,1614,71,4,1618,73,30,1650,75,24,1810,88,2,1812,87,2,1813,88,2,1814,85,2,1815,87,2,1816,83,2,1818,85,1,1819,83,2,1821,85,1,1825,80,1,1826,73,3,1829,82,3,1832,78,2,1835,78,2,1838,73,2,1840,75,2,1841,73,2,1843,75,2,1845,76,3,1851,78,1,1852,73,2,1855,73,2,1857,83,1,1861,80,13,1874,88,2,1876,87,2,1877,88,2,1878,85,2,1879,87,2,1880,83,2,1882,85,1,1883,83,2,1885,85,1,1889,80,1,1890,73,3,1893,82,3,1896,78,2,1899,78,2,1902,73,2,1904,75,2,1905,73,2,1907,75,2,1909,76,3,1915,75,1,1916,68,2,1918,75,1,1919,68,2,1921,75,1,1925,73,13,1938,90,2,1940,88,2,1941,90,2,1942,86,1,1943,88,2,1944,85,1,1946,86,1,1948,85,1,1949,86,2,1950,83,1,1951,85,2,1952,86,2,1953,83,1,1954,85,2,1955,86,2,1957,85,2,1960,80,2,1963,80,2,1966,80,2,1968,85,2,1969,80,1,1970,90,2,1971,80,2,1972,88,2,1973,90,2,1974,86,1,1975,88,2,1976,85,1,1977,86,2,1978,83,1,1979,85,2,1980,81,1,1981,83,2,1982,92,2,1983,81,2,1984,90,2,1985,92,2,1986,88,1,1987,90,2,1989,88,1,1993,90,1,1997,92,1,1998,92,2,2000,94,2,2001,88,2,2002,92,1,2003,94,1,2004,94,1,2005,94,1,2006,92,1,2007,94,2,2008,90,1,2010,92,1,2012,90,1,2014,92,1,2015,87,2,2016,94,2,2018,92,1,2019,94,2,2021,92,2,2024,85,2,2027,85,2,2030,85,2,2032,87,2,2033,80,2,2034,85,1,2035,87,2,2037,88,3,2043,90,3,2046,90,3,2049,93,1,2050,92,2,2053,92,2,2054,87,2,2057,87,2,2058,84,2,2061,84,2,2062,80,2,2065,80,2,2066,90,2,2068,88,2,2069,90,2,2070,86,1,2071,88,2,2072,85,1,2074,86,1,2076,85,1,2077,86,2,2078,83,1,2079,85,2,2080,86,2,2081,83,1,2082,85,2,2083,86,2,2085,85,2,2088,80,2,2091,80,2,2094,80,2,2096,85,2,2097,80,1,2098,90,2,2099,80,2,2100,88,2,2101,90,2,2102,86,1,2103,88,2,2104,85,1,2105,86,2,2106,83,1,2107,85,2,2108,81,1,2109,83,2,2110,92,2,2111,81,2,2112,90,2,2113,92,2,2114,88,1,2115,90,2,2117,88,1,2121,90,1,2125,92,1,2126,92,2,2128,94,2,2129,88,2,2130,92,1,2131,94,1,2132,94,1,2133,94,1,2134,92,1,2135,94,2,2136,90,1,2138,92,1,2140,90,1,2142,92,1,2143,87,2,2144,94,2,2146,92,1,2147,94,2,2149,92,2,2152,85,2,2155,85,2,2158,85,2,2160,87,2,2161,80,2,2162,85,1,2163,87,2,2165,88,3,2171,87,3,2174,83,3,2177,83,1,2181,85,9,2190,85,2,2192,87,2,2193,80,2,2194,85,1,2195,87,2,2197,88,3,2203,87,3,2206,83,3,2209,83,1,2213,85,9,2222,85,2,2224,87,2,2225,80,2,2226,85,1,2227,87,2,2229,88,3,2235,87,3,2238,83,3,2241,83,1,2245,85,9,2254,85,2,2256,87,2,2257,80,2,2258,85,1,2259,87,2,2261,88,3,2267,87,3,2270,83,3,2273,83,1,2277,85,9,2289,83,1,2293,85,61];
+  const BEER_BASS = [10,51,2,18,45,1,20,45,1,22,49,1,24,45,1,26,45,1,28,51,1,30,45,1,32,52,1,34,45,1,36,45,1,38,54,1,40,45,1,42,45,1,44,52,1,46,45,1,48,45,1,50,45,1,52,45,1,54,51,1,56,45,1,58,45,1,60,52,1,62,45,1,64,52,1,66,45,1,68,49,1,70,52,1,72,45,1,74,47,1,76,51,1,78,54,1,80,47,1,82,49,1,84,49,1,86,56,1,88,49,1,90,49,1,92,54,1,94,52,1,96,47,1,98,49,1,100,49,1,102,56,1,104,49,1,106,49,1,108,54,1,110,52,1,112,47,1,114,49,1,116,49,1,118,56,1,120,49,1,122,49,1,124,54,1,126,52,1,128,47,1,130,49,1,132,49,1,138,47,1,140,47,1,146,42,1,148,42,1,150,49,1,152,42,1,154,42,1,156,42,1,158,54,1,160,56,1,162,42,1,164,42,1,166,49,1,168,42,1,170,42,1,172,42,1,174,54,1,176,56,1,178,44,1,180,44,1,182,51,1,184,44,1,186,54,1,188,44,1,190,56,1,192,59,1,194,44,1,196,44,1,198,51,1,200,44,1,202,54,1,204,44,1,206,56,1,208,59,1,210,45,1,212,45,1,214,52,1,216,45,1,218,54,1,220,45,1,222,52,1,224,45,1,226,56,1,228,45,1,230,52,1,232,45,1,234,54,1,236,45,1,238,52,1,240,45,1,242,47,1,244,47,1,246,51,1,248,47,1,250,54,1,252,47,1,254,51,1,256,54,1,258,49,2,266,51,2,274,45,1,276,45,1,276,49,2,278,49,1,280,45,1,282,45,1,284,51,1,286,45,1,288,52,1,290,45,1,292,45,1,294,54,1,296,45,1,298,45,1,300,52,1,302,45,1,304,45,1,306,45,1,308,45,1,310,51,1,312,45,1,314,45,1,316,52,1,318,45,1,320,52,1,322,45,1,324,49,1,326,52,1,328,45,1,330,47,1,332,51,1,334,54,1,336,47,1,338,49,1,340,49,1,342,56,1,344,49,1,346,49,1,348,54,1,350,52,1,352,47,1,354,49,1,356,49,1,358,56,1,360,49,1,362,49,1,364,54,1,366,52,1,368,47,1,370,49,1,372,49,1,374,56,1,376,49,1,378,49,1,380,54,1,382,52,1,384,47,1,386,49,1,388,49,1,394,47,1,396,47,1,402,42,1,404,42,1,406,49,1,408,42,1,410,42,1,412,42,1,414,54,1,416,56,1,418,42,1,420,42,1,422,49,1,424,42,1,426,42,1,428,42,1,430,54,1,432,56,1,434,44,1,436,44,1,438,51,1,440,44,1,442,54,1,444,44,1,446,56,1,448,59,1,450,44,1,452,44,1,454,51,1,456,44,1,458,54,1,460,44,1,462,56,1,464,59,1,466,45,1,468,45,1,470,52,1,472,45,1,474,54,1,476,45,1,478,52,1,480,45,1,482,56,1,484,45,1,486,52,1,488,45,1,490,54,1,492,45,1,494,52,1,496,45,1,498,44,8,514,49,2,522,47,2,530,45,2,536,45,2,544,45,2,550,45,2,554,45,2,558,47,4,562,45,2,568,45,2,576,45,2,582,45,2,586,45,2,590,47,4,594,49,2,600,49,2,608,49,2,614,49,2,618,49,2,622,47,4,626,44,2,632,44,2,638,44,2,642,47,2,648,51,2,654,54,4,658,45,2,664,45,2,672,45,2,678,45,2,682,45,2,686,47,4,690,45,2,696,45,2,704,45,2,710,45,2,714,45,2,718,47,4,722,49,2,728,49,2,736,49,2,742,49,2,746,49,2,750,47,4,754,44,2,760,44,2,766,44,2,770,47,2,776,51,2,782,54,4,786,45,1,788,45,1,790,52,1,792,45,1,794,45,1,796,45,1,798,52,1,800,45,1,802,45,1,804,45,1,806,52,1,808,45,1,810,45,2,814,47,2,818,45,1,820,45,1,822,52,1,824,45,1,826,45,1,828,45,1,830,52,1,832,45,1,834,45,1,836,45,1,838,52,1,840,45,1,842,45,2,846,47,2,850,49,1,852,49,1,854,56,1,856,49,1,858,49,1,860,49,1,862,56,1,864,49,1,866,49,1,868,49,1,870,56,1,872,49,1,874,49,2,878,47,2,882,44,2,888,44,2,894,44,2,898,47,2,904,51,2,910,54,4,914,45,1,916,45,1,918,52,1,920,45,1,922,45,1,924,45,1,926,52,1,928,45,1,930,45,1,932,45,1,934,52,1,936,45,1,938,45,2,942,47,2,946,45,1,948,45,1,950,52,1,952,45,1,954,45,1,956,45,1,958,52,1,960,45,1,962,45,1,964,45,1,966,52,1,968,45,1,970,45,2,974,47,2,978,49,1,980,49,1,982,56,1,984,49,1,986,49,1,988,49,1,990,56,1,992,49,1,994,49,1,996,49,1,998,56,1,1000,49,1,1002,49,2,1006,47,2,1010,44,2,1016,44,2,1022,44,2,1026,48,2,1032,51,2,1038,54,4,1042,45,1,1044,45,1,1046,52,1,1048,45,1,1050,45,1,1052,45,1,1054,52,1,1056,45,1,1058,45,1,1060,45,1,1062,52,1,1064,45,1,1066,45,2,1070,47,2,1074,45,1,1076,45,1,1078,52,1,1080,45,1,1082,45,1,1084,45,1,1086,52,1,1088,45,1,1090,45,1,1092,45,1,1094,52,1,1096,45,1,1098,45,2,1102,47,2,1106,49,1,1108,49,1,1110,56,1,1112,49,1,1114,49,1,1116,49,1,1118,56,1,1120,49,1,1122,49,1,1124,49,1,1126,56,1,1128,49,1,1130,49,2,1134,47,2,1138,44,2,1144,44,2,1150,44,2,1154,47,2,1160,51,2,1166,54,4,1170,45,1,1172,45,1,1174,52,1,1176,45,1,1178,45,1,1180,45,1,1182,52,1,1184,45,1,1186,45,1,1188,45,1,1190,52,1,1192,45,1,1194,45,2,1198,47,2,1202,45,1,1204,45,1,1206,52,1,1208,45,1,1210,45,1,1212,45,1,1214,52,1,1216,45,1,1218,45,1,1220,45,1,1222,52,1,1224,45,1,1226,45,2,1230,47,2,1234,49,1,1236,49,1,1238,56,1,1240,49,1,1242,49,1,1244,49,1,1246,56,1,1248,49,1,1250,49,1,1252,49,1,1254,56,1,1256,49,1,1258,49,2,1262,47,2,1266,44,2,1272,44,2,1278,44,2,1282,48,2,1288,51,2,1294,54,4,1298,33,2,1300,45,1,1302,52,1,1304,45,1,1306,33,2,1308,45,1,1310,52,1,1312,45,1,1314,33,2,1316,45,1,1318,52,1,1320,45,1,1322,33,2,1326,37,4,1330,35,2,1332,47,1,1334,54,1,1336,47,1,1338,35,2,1340,47,1,1342,54,1,1344,47,1,1346,35,2,1348,47,1,1350,54,1,1352,47,1,1354,35,2,1358,39,4,1362,37,2,1364,49,1,1366,56,1,1368,49,1,1370,37,2,1372,49,1,1374,56,1,1376,49,1,1378,37,2,1380,49,1,1382,56,1,1384,37,2,1386,49,2,1390,35,4,1394,32,2,1400,32,2,1406,32,2,1410,37,2,1416,39,2,1422,44,2,1426,42,1,1428,49,1,1430,54,1,1432,49,1,1434,42,1,1436,49,1,1438,54,1,1440,49,1,1442,42,1,1444,49,1,1446,54,1,1448,49,1,1450,44,2,1454,47,2,1458,44,1,1460,51,1,1462,56,1,1464,51,1,1466,44,1,1468,51,1,1470,56,1,1472,51,1,1474,44,1,1476,51,1,1478,56,1,1480,51,1,1482,47,2,1486,51,2,1490,45,1,1492,52,1,1494,57,1,1496,52,1,1498,45,1,1500,52,1,1502,57,1,1504,52,1,1506,45,1,1508,52,1,1510,57,1,1512,52,1,1514,45,1,1516,52,1,1518,57,1,1520,52,1,1522,44,1,1524,51,1,1526,56,1,1528,51,1,1530,44,1,1532,51,1,1534,56,1,1536,51,1,1538,47,2,1544,51,2,1550,56,4,1554,42,1,1556,49,1,1558,54,1,1560,49,1,1562,42,1,1564,49,1,1566,54,1,1568,49,1,1570,42,1,1572,49,1,1574,54,1,1576,49,1,1578,44,2,1582,47,2,1586,44,1,1588,51,1,1590,56,1,1592,51,1,1594,44,1,1596,51,1,1598,56,1,1600,51,1,1602,44,1,1604,51,1,1606,56,1,1608,51,1,1610,47,2,1614,51,2,1618,45,1,1620,52,1,1622,57,1,1624,52,1,1626,45,1,1628,52,1,1630,57,1,1632,52,1,1634,45,1,1636,52,1,1638,57,1,1640,52,1,1642,45,1,1644,52,1,1646,57,1,1648,52,1,1650,44,14,1666,47,2,1672,51,2,1678,54,4,1938,50,2,1940,45,2,1942,50,2,1944,52,4,1948,50,2,1950,47,2,1952,50,2,1954,49,2,1956,61,2,1958,44,2,1960,56,2,1962,40,2,1964,52,2,1966,44,2,1968,56,2,1970,50,2,1972,45,2,1974,50,2,1976,52,4,1980,50,2,1982,47,2,1984,62,2,1986,49,2,1988,61,2,1990,51,2,1992,63,2,1994,52,2,1996,64,2,1998,59,2,2000,52,2,2002,54,2,2004,49,2,2006,54,2,2008,59,4,2012,58,2,2014,54,2,2016,52,2,2018,49,2,2020,44,2,2022,51,2,2024,44,2,2026,52,2,2028,44,2,2030,54,2,2032,44,2,2034,45,2,2036,49,2,2038,52,2,2040,57,4,2044,56,2,2046,52,2,2048,49,2,2050,48,2,2054,56,2,2058,51,2,2062,56,2,2066,50,2,2068,45,2,2070,50,2,2072,52,4,2076,50,2,2078,47,2,2080,50,2,2082,49,2,2084,61,2,2086,44,2,2088,56,2,2090,40,2,2092,52,2,2094,44,2,2096,56,2,2098,50,2,2100,45,2,2102,50,2,2104,52,4,2108,50,2,2110,47,2,2112,62,2,2114,49,2,2116,61,2,2118,51,2,2120,63,2,2122,52,2,2124,64,2,2126,59,2,2128,52,2,2130,54,2,2132,49,2,2134,54,2,2136,59,4,2140,58,2,2142,54,2,2144,52,2,2146,49,2,2148,44,2,2150,51,2,2152,44,2,2154,52,2,2156,44,2,2158,54,2,2160,44,2,2162,45,2,2164,49,2,2166,52,2,2168,57,4,2172,56,2,2174,52,2,2176,49,2,2178,45,2,2180,49,2,2182,52,2,2184,57,4,2188,56,2,2190,52,2,2192,49,2,2194,47,2,2196,51,2,2198,54,2,2200,59,4,2204,54,2,2206,51,2,2208,49,2,2210,47,2,2212,51,2,2214,54,2,2216,59,4,2220,54,2,2222,51,2,2224,47,2,2226,45,2,2228,49,2,2230,52,2,2232,57,4,2236,56,2,2238,52,2,2240,49,2,2242,45,2,2244,49,2,2246,52,2,2248,57,4,2252,56,2,2254,52,2,2256,49,2,2258,47,2,2260,51,2,2262,54,2,2264,59,4,2268,54,2,2270,51,2,2272,49,2,2274,47,2,2276,51,2,2278,54,2,2280,59,4,2286,56,4,2290,49,2,2296,44,2,2302,47,2,2306,46,2,2312,42,2,2318,44,2,2322,49,2,2328,44,2,2334,47,2,2338,46,2,2344,42,2,2350,44,2,2354,49,2];
+  const BEER_DRUMS = '000000000000000000504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604040000000400000005040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040000000000000000050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060404000000040000000504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040000000000000000000000000000000000000400000004000000040000000400000004000000040000000400000004000000040000000400000004000000040000000400000004000000040000000400000004000000040000000400000004000000040000000400000004000000040000000400000004000000040000000400000000000000000000000000000000000504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040000000000000000050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050406040504060405040604050404050404050405040405040405040504040504040504050404050404050405000000000000000000000000000000000000000000000';
+  const BEER_VIOLIN = [130,76,2,134,76,2,138,78,2,142,78,2,146,83,12,158,85,2,162,76,4,168,78,4,174,80,2,178,83,12,190,85,2,194,75,4,200,87,4,206,83,4,210,80,28,238,81,2,240,80,2,242,78,8,386,76,2,390,76,2,394,78,2,398,78,2,402,83,12,414,85,2,418,76,4,424,78,4,430,80,2,434,83,12,446,85,2,450,75,4,456,87,4,462,83,4,466,80,28,494,81,2,496,80,2,498,78,8,786,85,64,787,73,1,788,76,1,789,76,1,790,75,1,791,75,1,792,76,1,793,76,1,794,73,1,795,73,1,796,73,1,797,73,1,800,73,4,804,75,1,805,75,1,806,76,1,807,76,1,808,83,1,809,83,1,810,80,1,811,80,1,812,80,1,813,80,1,818,73,1,819,73,1,820,76,1,821,76,1,822,75,1,823,75,1,824,76,1,825,76,1,826,73,1,827,73,1,828,73,1,829,73,1,832,73,4,836,75,1,837,75,1,838,76,1,839,76,1,840,83,1,841,83,1,842,80,1,843,80,1,844,80,1,845,80,1,850,87,32,851,73,1,852,76,1,853,76,1,854,75,1,855,75,1,856,76,1,857,76,1,858,73,1,859,73,1,860,73,1,861,73,1,864,73,4,868,75,1,869,75,1,870,76,1,871,76,1,872,83,1,873,83,1,874,80,1,875,80,1,876,80,1,877,80,1,882,90,32,888,78,6,894,76,2,896,76,1,897,74,1,898,75,2,900,73,2,902,73,2,904,71,4,908,73,1,909,74,1,910,75,4,914,85,64,915,73,1,916,76,1,917,76,1,918,75,1,919,75,1,920,76,1,921,76,1,922,73,1,923,73,1,924,73,1,925,73,1,928,73,4,932,75,1,933,75,1,934,76,1,935,76,1,936,83,1,937,83,1,938,80,1,939,80,1,940,80,1,941,80,1,946,73,1,947,73,1,948,76,1,949,76,1,950,75,1,951,75,1,952,76,1,953,76,1,954,73,1,955,73,1,956,73,1,957,73,1,960,73,4,964,75,1,965,75,1,966,76,1,967,76,1,968,83,1,969,83,1,970,80,1,971,80,1,972,80,1,973,80,1,978,87,32,979,73,1,980,76,1,981,76,1,982,75,1,983,75,1,984,76,1,985,76,1,986,73,1,987,73,1,988,73,1,989,73,1,992,73,4,996,75,1,997,75,1,998,76,1,999,76,1,1000,83,1,1001,83,1,1002,80,1,1003,80,1,1004,80,1,1005,80,1,1010,90,32,1016,78,6,1022,76,2,1024,76,1,1025,74,1,1026,75,2,1028,73,2,1030,73,2,1032,72,4,1036,73,1,1037,74,1,1038,75,4,1042,85,64,1043,73,1,1044,76,1,1045,76,1,1046,75,1,1047,75,1,1048,76,1,1049,76,1,1050,73,1,1051,73,1,1052,73,1,1053,73,1,1056,73,4,1060,75,1,1061,75,1,1062,76,1,1063,76,1,1064,83,1,1065,83,1,1066,80,1,1067,80,1,1068,80,1,1069,80,1,1074,73,1,1075,73,1,1076,76,1,1077,76,1,1078,75,1,1079,75,1,1080,76,1,1081,76,1,1082,73,1,1083,73,1,1084,73,1,1085,73,1,1088,73,4,1092,75,1,1093,75,1,1094,76,1,1095,76,1,1096,83,1,1097,83,1,1098,80,1,1099,80,1,1100,80,1,1101,80,1,1106,87,32,1107,73,1,1108,76,1,1109,76,1,1110,75,1,1111,75,1,1112,76,1,1113,76,1,1114,73,1,1115,73,1,1116,73,1,1117,73,1,1120,73,4,1124,75,1,1125,75,1,1126,76,1,1127,76,1,1128,83,1,1129,83,1,1130,80,1,1131,80,1,1132,80,1,1133,80,1,1138,90,32,1144,78,6,1150,76,2,1152,76,1,1153,74,1,1154,75,2,1156,73,2,1158,73,2,1160,71,4,1164,73,1,1165,74,1,1166,75,4,1170,85,64,1171,73,1,1172,76,1,1173,76,1,1174,75,1,1175,75,1,1176,76,1,1177,76,1,1178,73,1,1179,73,1,1180,73,1,1181,73,1,1184,73,4,1188,75,1,1189,75,1,1190,76,1,1191,76,1,1192,83,1,1193,83,1,1194,80,1,1195,80,1,1196,80,1,1197,80,1,1202,73,1,1203,73,1,1204,76,1,1205,76,1,1206,75,1,1207,75,1,1208,76,1,1209,76,1,1210,73,1,1211,73,1,1212,73,1,1213,73,1,1216,73,4,1220,75,1,1221,75,1,1222,76,1,1223,76,1,1224,83,1,1225,83,1,1226,80,1,1227,80,1,1228,80,1,1229,80,1,1234,87,32,1235,73,1,1236,76,1,1237,76,1,1238,75,1,1239,75,1,1240,76,1,1241,76,1,1242,73,1,1243,73,1,1244,73,1,1245,73,1,1248,73,4,1252,75,1,1253,75,1,1254,76,1,1255,76,1,1256,83,1,1257,83,1,1258,80,1,1259,80,1,1260,80,1,1261,80,1,1266,90,32,1272,78,6,1278,76,2,1280,76,1,1281,74,1,1282,75,2,1284,73,2,1286,73,2,1288,72,4,1292,73,1,1293,74,1,1294,75,4,2290,85,2,2296,80,2,2302,83,2,2306,82,2,2312,78,2,2318,80,2,2322,85,2,2328,80,2,2334,83,2,2338,82,2,2344,78,2,2350,80,2,2354,85,2];
+
+  // XMAS FM: public-domain carols written out by hand, [MIDI, 16ths]. Jingle Bells chorus (4/4), then
+  // We Wish You a Merry Christmas (3/4, with a 1-beat pickup).
+  const JINGLE = [[64,4],[64,4],[64,8],[64,4],[64,4],[64,8],[64,4],[67,4],[60,6],[62,2],[64,16],
+    [65,4],[65,4],[65,6],[65,2],[65,4],[64,4],[64,4],[64,2],[64,2],[64,4],[62,4],[62,4],[64,4],[62,8],[67,8],
+    [64,4],[64,4],[64,8],[64,4],[64,4],[64,8],[64,4],[67,4],[60,6],[62,2],[64,16],
+    [65,4],[65,4],[65,4],[65,4],[65,4],[64,4],[64,4],[64,2],[64,2],[67,4],[67,4],[65,4],[62,4],[60,16]];
+  const JINGLE_ROOTS = [48, 48, 48, 48, 53, 48, 50, 43, 48, 48, 48, 48, 53, 48, 43, 48];
+  const WISH = [[62,4],[67,4],[67,2],[69,2],[67,2],[66,2],[64,4],[64,4],[64,4],[69,4],[69,2],[71,2],[69,2],[67,2],
+    [66,4],[62,4],[62,4],[71,4],[71,2],[72,2],[71,2],[69,2],[67,4],[64,4],[62,2],[62,2],[64,4],[69,4],[66,4],[67,12]];
+  const WISH_ROOTS = [43, 48, 45, 50, 52, 48, 50, 43];
+  const XMAS = [], XMAS_BASS = [];
+  let at = 0;
+  for (const [n, len] of JINGLE) { XMAS.push([at, n, len]); at += len; }
+  JINGLE_ROOTS.forEach((r, b) => { for (let q = 0; q < 4; q++) XMAS_BASS.push([b * 16 + q * 4, r + (q % 2 ? 7 : 0), 3]); });
+  const WISH_AT = at + 4; // first full 3/4 bar, after the pickup
+  for (const [n, len] of WISH) { XMAS.push([at, n, len]); at += len; }
+  WISH_ROOTS.forEach((r, b) => { for (let q = 0; q < 3; q++) XMAS_BASS.push([WISH_AT + b * 12 + q * 4, r + (q ? 7 : 0), 3]); });
+  const XMAS_STEPS = at;
+
+  /** Phrases of [MIDI, 16ths] (MIDI 0 = rest) laid end to end -> [step, MIDI, len] notes. */
+  function lay(phrases) {
+    const out = [];
+    let pos = 0;
+    for (const [n, len] of phrases) { if (n) out.push([pos, n, len]); pos += len; }
+    return out;
+  }
+
+  // PEAK FM (mountain): original, D dorian, 84 BPM, 16 bars of 16ths. Pan flute over a drone of open fifths.
+  const PEAK = lay([
+    [69,4],[74,4],[76,4],[77,4], [76,8],[74,4],[72,4], [74,6],[71,2],[67,8], [69,16],
+    [77,4],[76,4],[74,4],[77,4], [79,8],[76,4],[72,4], [74,6],[76,2],[77,4],[76,4], [74,16],
+    [81,8],[79,4],[77,4], [76,8],[79,8], [74,4],[71,4],[74,4],[79,4], [77,8],[81,8],
+    [86,8],[84,4],[81,4], [79,8],[76,8], [76,4],[73,4],[76,4],[81,4], [74,16]]);
+  const PEAK_ROOTS = [38, 36, 43, 38, 46, 48, 38, 38, 41, 36, 43, 38, 46, 48, 45, 38]; // Dm C G Dm Bb C Dm Dm | F C G Dm Bb C A Dm
+  const PEAK_AT = byStep(PEAK, 256);
+
+  // MIRAGE 99.9 (desert): original, E Phrygian dominant, 76 BPM, 16 bars of 16ths.
+  // Twangy guitar on bars 1-4 and 9-12, a whistled answer on bars 5-8 and 13-16.
+  const MIRAGE = lay([
+    [64,2],[65,2],[68,4],[65,2],[64,6], [71,6],[69,2],[68,4],[65,4], [69,4],[68,2],[65,2],[64,4],[65,4], [64,16],
+    [0,4],[83,4],[81,2],[80,2],[81,4], [80,8],[76,8], [77,4],[76,4],[74,4],[77,4], [76,16],
+    [69,2],[72,2],[76,4],[74,2],[72,6], [71,4],[72,4],[69,8], [72,2],[71,2],[69,4],[68,4],[65,4], [64,8],[68,4],[71,4],
+    [0,4],[77,4],[76,2],[74,2],[77,4], [76,8],[72,8], [77,4],[76,4],[77,2],[76,2],[74,4], [76,12],[0,4]]);
+  const MIRAGE_ROOTS = [40, 40, 41, 40, 40, 40, 38, 40, 45, 45, 41, 40, 38, 36, 41, 40]; // E E F E E E D E | A A F E D C F E
+  const MIRAGE_AT = byStep(MIRAGE, 256);
+
+  /** Notes listed as [step, MIDI, len] (or a flat list of triples) -> notes starting on each step. */
+  function byStep(list, steps) {
+    const out = Array.from({ length: steps }, () => []);
+    const flat = typeof list[0] === 'number';
+    for (let k = 0; k < (flat ? list.length / 3 : list.length); k++) {
+      const [s, n, len] = flat ? list.slice(k * 3, k * 3 + 3) : list[k];
+      if (s < steps) out[s].push([n, len]);
+    }
+    return out;
+  }
+  const BEER_LEAD_AT = byStep(BEER_LEAD, BEER_STEPS), BEER_BASS_AT = byStep(BEER_BASS, BEER_STEPS);
+  const BEER_VIOLIN_AT = byStep(BEER_VIOLIN, BEER_STEPS);
+  const XMAS_AT = byStep(XMAS, XMAS_STEPS), XMAS_BASS_AT = byStep(XMAS_BASS, XMAS_STEPS);
 
   // Neon 88: E minor synthwave, Em C G D.
   const NEON_CHORDS = [[52, 55, 59], [48, 52, 55], [55, 59, 62], [50, 54, 57]];
@@ -437,7 +650,7 @@
 
   // Each station: step length (s), loop length (steps), and what plays on step i.
   const STATIONS = [
-    { name: 'SYNC FM', freq: 97.3, stepS: 30 / 92, steps: 32,
+    { name: 'SYNC FM', freq: 97.3, stepS: 30 / 92, steps: 32, bar: 8,
       rds: 'SYNC FM \u266a NOW PLAYING: NIGHT DRIVE \u266a DON\'T DRINK AND DRIVE \u266a',
       play(i, t, dur) { // 8th-note steps, 4 bars
         const bar = Math.floor(i / 8), pos = i % 8, chord = CHORDS[bar];
@@ -452,19 +665,21 @@
         if (pos === 2 || pos === 6) snare(s);
         hat(s);
       } },
-    { name: 'BEER FM', freq: 101.1, stepS: 15 / 110, steps: 128,
-      rds: 'BEER FM \u266a DRIVING IN MY CAR RIGHT AFTER A BEER \u266a',
-      play(i, t, dur) { // 16th-note steps
-        for (const [, n, len] of BEER_AT[i]) {
-          if (n < 52) note('triangle', n, t, len * dur * 0.95, 0.16);
-          else { note('square', n, t, len * dur * 0.9, 0.04); note('triangle', n, t, len * dur * 0.9, 0.06); }
+    { name: 'BEER FM', freq: 101.1, stepS: 7.5 / 120, steps: BEER_STEPS, bar: 32, scenery: 'forest',
+      rds: 'BEER FM \u266a ASGORE RUNS OVER DESS \u266a DRIVING IN MY CAR RIGHT AFTER A BEER \u266a',
+      play(i, t, dur) { // 32nd-note steps, the whole song
+        for (const [n, len] of BEER_LEAD_AT[i]) { note('square', n, t, len * dur * 0.9, 0.035); note('triangle', n, t, len * dur * 0.9, 0.05); }
+        for (const [n, len] of BEER_VIOLIN_AT[i]) { note('sawtooth', n, t, len * dur * 0.95, 0.018, 4); note('sine', n, t, len * dur * 0.95, 0.04); } // violin
+        for (const [n, len] of BEER_BASS_AT[i]) note('triangle', n, t, len * dur * 0.95, 0.12);
+        const m = +BEER_DRUMS[i];
+        if (m) {
+          const s = t + slipNow();
+          if (m & 1) kick(s, 0.75);
+          if (m & 2) snare(s, 0.75);
+          if (m & 4) hat(s, 0.045);
         }
-        const s = t + slipNow();
-        if (i % 4 === 0) kick(s);
-        if (i % 8 === 4) snare(s);
-        if (i % 2 === 0) hat(s, 0.06);
       } },
-    { name: 'NEON 88', freq: 88.8, stepS: 15 / 118, steps: 64,
+    { name: 'NEON 88', freq: 88.8, stepS: 15 / 118, steps: 64, bar: 16, scenery: 'city',
       rds: 'NEON 88 \u266a SYNTHWAVE ALL NIGHT \u266a STAY IN YOUR LANE \u266a',
       play(i, t, dur) { // 16th-note steps, 4 bars
         const bar = Math.floor(i / 16), pos = i % 16, chord = NEON_CHORDS[bar];
@@ -476,13 +691,58 @@
         if (pos % 8 === 4) snare(s);
         if (pos % 4 === 2) hat(s, 0.1);
       } },
+    { name: 'XMAS FM', freq: 102.5, stepS: 15 / 120, steps: XMAS_STEPS, bar: 16, scenery: 'snow',
+      rds: 'XMAS FM \u266a JINGLE BELLS \u266a DRIVE HOME FOR CHRISTMAS (SOBER) \u266a',
+      play(i, t, dur) { // 16th-note steps
+        for (const [n, len] of XMAS_AT[i]) { note('square', n + 12, t, len * dur * 0.85, 0.03); note('triangle', n, t, len * dur * 0.9, 0.06); }
+        for (const [n, len] of XMAS_BASS_AT[i]) note('triangle', n, t, len * dur, 0.11);
+        const s = t + slipNow();
+        if (i % 2 === 0) hit(s, 0.09, 0.05, 'highpass', 8000); // sleigh bells
+        if (i < WISH_AT - 4 ? i % 8 === 0 : i >= WISH_AT && (i - WISH_AT) % 12 === 0) kick(s, 0.75);
+      } },
+    { name: 'PEAK FM', freq: 94.1, stepS: 15 / 84, steps: 256, bar: 16, scenery: 'mountain',
+      rds: 'PEAK FM \u266a ABOVE THE CLOUDS \u266a MIND THE DROP \u266a',
+      play(i, t, dur) { // 16th-note steps
+        for (const [n, len] of PEAK_AT[i]) { // pan flute: pure sine, a breath of triangle a little sharp
+          note('sine', n, t, len * dur * 0.95, 0.07);
+          note('triangle', n, t, len * dur * 0.9, 0.022, 6);
+        }
+        const root = PEAK_ROOTS[i >> 4];
+        if (i % 16 === 0) { // drone: open fifth over the root
+          note('sawtooth', root + 12, t, 16 * dur, 0.01);
+          note('sine', root + 19, t, 16 * dur, 0.03);
+        }
+        if (i % 8 === 0) note('triangle', root, t, 8 * dur, 0.12);
+        const s = t + slipNow();
+        if (i % 8 === 0) kick(s, 0.6); // low toms on 1 and 3
+        if (i % 8 === 4) hit(s, 0.03, 0.05, 'bandpass', 3000); // rim click
+      } },
+    { name: 'MIRAGE', freq: 99.9, stepS: 15 / 76, steps: 256, bar: 16, scenery: 'desert',
+      rds: 'MIRAGE 99.9 \u266a DUST AND DIESEL \u266a STAY HYDRATED \u266a',
+      play(i, t, dur) { // 16th-note steps
+        const whistle = ((i >> 4) >> 2) % 2 === 1; // bars 5-8 and 13-16
+        for (const [n, len] of MIRAGE_AT[i]) {
+          if (whistle) note('sine', n, t, len * dur * 0.9, 0.05);
+          else { // twangy pluck: rings out and dies fast
+            note('sawtooth', n, t, Math.min(len, 6) * dur * 0.7, 0.035);
+            note('triangle', n + 12, t, dur * 1.5, 0.02);
+          }
+        }
+        const root = MIRAGE_ROOTS[i >> 4], pos = i % 16;
+        if (pos === 0 || pos === 6) note('triangle', root, t, 4 * dur, 0.12); // gallop: root, root,
+        if (pos === 8) note('triangle', root + 7, t, 4 * dur, 0.1); // fifth,
+        if (pos === 12) note('triangle', root, t, 2 * dur, 0.1); // root
+        const s = t + slipNow();
+        if (pos === 0 || pos === 8) kick(s, 0.7);
+        if (pos % 4 === 2 || pos === 15) hit(s, 0.02, 0.06, 'highpass', 5000); // castanets
+      } },
   ];
   let station = 0;
 
   function playStep(t) {
     const st = STATIONS[station];
     const i = step % st.steps;
-    if (i % (st.steps / 4) === 0) drift = (Math.random() * 2 - 1) * DRIFT_CENTS * dNow; // station drifts off each bar or two
+    if (i % st.bar === 0) drift = (Math.random() * 2 - 1) * DRIFT_CENTS * dNow; // the station drifts off each bar
     st.play(i, t, st.stepS);
 
     // Signal drops out for a moment when very drunk.
@@ -495,12 +755,24 @@
 
   /** Seek to another station: restart its loop with a burst of static between stations. */
   function tune(next) {
-    station = (next + STATIONS.length) % STATIONS.length;
+    station = next;
     step = 0;
     if (!ctx) return;
     nextTime = ctx.currentTime + 0.2;
     staticGain.gain.cancelScheduledValues(ctx.currentTime);
     staticGain.gain.setValueAtTime(0.35, ctx.currentTime);
+  }
+
+  /** SEEK: step through every station; the next scenery change tunes back to that scenery's own. */
+  function seek(dir) {
+    tune((station + dir + STATIONS.length) % STATIONS.length);
+  }
+
+  /** The game says which scenery it is driving in: light that preset and play that scenery's station. */
+  function followScenery(sc) {
+    document.querySelectorAll('[data-scenery]').forEach((x) => x.classList.toggle('on', x.dataset.scenery === sc));
+    const k = STATIONS.findIndex((st) => st.scenery === sc);
+    if (k >= 0 && k !== station) tune(k);
   }
 
   let lastCurveD = -1;
@@ -544,7 +816,8 @@
     rdsPos = (rdsPos + 1) % rdsText.length;
     let text = (rdsText + rdsText).slice(rdsPos, rdsPos + RDS_W);
     stName.textContent = st.name;
-    if (!radioOn) text = '  PUSH PWR TO TUNE IN   ';
+    if (performance.now() < volShownUntil) text = ` VOLUME ${'▮'.repeat(volume)}${'▯'.repeat(10 - volume)}`.padEnd(RDS_W);
+    else if (!radioOn) text = '  PUSH PWR TO TUNE IN   ';
     else text = [...text].map((c) => (c !== ' ' && Math.random() < d * 0.5 ? JUNK[(Math.random() * JUNK.length) | 0] : c)).join('');
     rds.textContent = text;
     mood.textContent = dTarget < 0.25 ? 'Sober. Crystal clear.' : dTarget < 0.5 ? 'Tipsy. A bit of hiss.'
@@ -570,16 +843,66 @@
     }, 100);
   };
 
-  $('seek-prev').onclick = () => { tune(station - 1); rdsPos = 0; log('station ' + STATIONS[station].name); };
-  $('seek-next').onclick = () => { tune(station + 1); rdsPos = 0; log('station ' + STATIONS[station].name); };
-  $('home').onclick = () => { send({ type: 'home' }); log('sent home'); };
+  $('seek-prev').onclick = () => { seek(-1); rdsPos = 0; log('station ' + STATIONS[station].name); };
+  $('seek-next').onclick = () => { seek(1); rdsPos = 0; log('station ' + STATIONS[station].name); };
+  // The game decides; this button just asks it to flip and then shows what the game reports back.
+  function showRain(on) {
+    const b = $('rain');
+    b.className = on ? 'on' : 'off';
+    b.setAttribute('aria-pressed', String(on));
+    b.querySelector('span').textContent = on ? '☂ RAIN ON' : '☂ RAIN OFF';
+  }
+  $('rain').onclick = () => {
+    send({ type: 'ambience' });
+    $('rain').classList.add('pending');
+    log('asked game to flip rain');
+  };
 
   $('svc-toggle').onclick = () => { $('svc').hidden = !$('svc').hidden; };
+
+  // Volume rocker: 0-10, remembered on this device. 7 is the old fixed level (master gain 0.7).
+  function setVolume(v) {
+    volume = Math.max(0, Math.min(10, v));
+    try { localStorage.setItem('radio-volume', String(volume)); } catch {}
+    if (master) master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.05);
+    [...$('vol-meter').children].forEach((seg, i) => seg.classList.toggle('on', 9 - i < volume)); // fills from the bottom
+    volShownUntil = performance.now() + 1500;
+  }
+  $('vol-up').onclick = () => setVolume(volume + 1);
+  $('vol-down').onclick = () => setVolume(volume - 1);
+  setVolume(volume);
+  volShownUntil = 0; // don't flash the level on load
+
+  // Full screen hides the browser's own bars. Browsers only allow it from a tap, so the first tap
+  // of the power knob asks for it, and the FULL button toggles it. Pages without the API just
+  // stay as they are (the layout already fills the window).
+  const root = document.documentElement;
+  const canFs = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+  const inFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  function enterFs() {
+    try { const p = (root.requestFullscreen || root.webkitRequestFullscreen).call(root); if (p && p.catch) p.catch(() => {}); } catch {}
+  }
+  function exitFs() {
+    try { const p = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (p && p.catch) p.catch(() => {}); } catch {}
+  }
+  if (!canFs) $('fs').hidden = true;
+  $('fs').onclick = () => (inFs() ? exitFs() : enterFs());
+  const fsLabel = () => { $('fs').textContent = inFs() ? '⛶ EXIT' : '⛶ FULL'; };
+  document.addEventListener('fullscreenchange', fsLabel);
+  document.addEventListener('webkitfullscreenchange', fsLabel);
+  let askedFs = false;
+  $('power').addEventListener('click', () => { if (canFs && !askedFs && !inFs()) { askedFs = true; enterFs(); } });
 
   listen((msg) => {
     if (msg.type === 'drunk' && typeof msg.d === 'number') {
       dTarget = Math.min(1, Math.max(0, msg.d));
       log(`drunk d=${dTarget}`);
+    } else if (msg.type === 'rain' && typeof msg.on === 'boolean') {
+      showRain(msg.on);
+      log('game rain ' + (msg.on ? 'on' : 'off'));
+    } else if (msg.type === 'scenery' && typeof msg.scenery === 'string') {
+      followScenery(msg.scenery);
+      log('game scenery ' + msg.scenery);
     } else if (msg.type === 'pong' && pending.has(msg.id)) {
       // Round trip / 2 = one-way delay, from the Show's own clock only.
       const oneWay = (performance.now() - pending.get(msg.id)) / 2;
@@ -592,13 +915,13 @@
   document.querySelectorAll('[data-scenery]').forEach((b) =>
     b.addEventListener('click', () => {
       send({ type: 'choice', scenery: b.dataset.scenery, sentAt: Date.now() });
-      document.querySelectorAll('[data-scenery]').forEach((x) => x.classList.toggle('on', x === b));
+      followScenery(b.dataset.scenery); // switch station right away; the game confirms with {type:'scenery'}
       log('sent ' + b.dataset.scenery);
     }));
 
   document.getElementById('ping1').onclick = () => ping();
   document.getElementById('ping20').onclick = burst;
-  setStatus('Connecting…', false);
+  if (client) setStatus('Connecting…', false);
 </script>
 </body>
 </html>

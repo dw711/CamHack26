@@ -1,4 +1,4 @@
-# Out of Sync: final build spec
+# BAC to the Future: final build spec
 
 Nov 28, 2026 · Jack Wang · Live doc: https://claude.ai/artifact/DTyCVLprYjtEnpPscszwMt
 
@@ -14,7 +14,7 @@ Everything below is settled; a new session should treat it as fixed unless the t
 | Message | Don't drink and drive. The PSA shows on every end screen |
 | Roles | 4 players: steer, gas/brake, stick, clutch |
 | Gears | 4 gears, shift up and shift down are separate inputs |
-| Input to the game | Keystrokes only. The hardware types keys; the key map is one config file so it is easy to change. **One exception (branch `echo-radio`):** the Echo Show can pick the scenery over the ntfy relay. It is cosmetic only, and V does the same on the keyboard |
+| Input to the game | Keystrokes only. The hardware types keys; the key map is one config file so it is easy to change. **One exception (branch `echo-radio`):** the Echo Show can pick the scenery over the MQTT relay. It is cosmetic only, and V does the same on the keyboard |
 | Echo Show | Car radio and scenery picker, see "Echo Show radio and scenery" under Software build |
 | Renderer | three.js from scratch: primitive low-poly shapes, fixed driver's-seat camera. Game logic kept separate from rendering |
 | MANI engine | **Dropped on Sat 28 Nov.** The MANI build looked much worse than the three.js one. Its prompts are archived in `mani/`; don't build on it |
@@ -32,7 +32,7 @@ Everything below is settled; a new session should treat it as fixed unless the t
 | Side of the road | UK: drive on the left, gear stick on the driver's left, oncoming traffic in the right lane |
 | Clutch | Behaves like a real clutch (see Car and gears) |
 | Leaderboard | Not for now. May come back later |
-| Menu | One select screen: Drive Home, Endless, Tutorial |
+| Menu | One select screen: Drive Home, Endless, Tutorial. After 10 s untouched, a self-driving demo plays |
 
 ## Game rules
 
@@ -47,7 +47,7 @@ The key map lives in one file (`src/input/keymap.json`) so keys can change witho
 | Stick | Shift up / shift down | E / Q | Tap: one gear per press |
 | Clutch | Clutch in | Space | Hold |
 
-Debug keys (not used by the hardware): R restart, P pause, M mode select, B projector brightness, N sound on/off, V scenery (forest, snow, mountain, desert, neon city), Esc back to the title screen from anywhere, F1 debug overlay with live sync timings.
+Debug keys (not used by the hardware): R restart, P pause, M mode select, B projector brightness, N sound on/off, V scenery (forest, snow, mountain, desert, neon city), Esc pause menu in a run (Resume, Restart, Controls, Rain sound, All sound, Quit to title; keys Esc/R/C/T/N/M or click; Esc on the end and key-check screens still goes to the title), C controls popup (title screen), T rain and thunder sound on/off, F1 debug overlay with live sync timings.
 
 ### Car and gears
 
@@ -168,13 +168,23 @@ Sync points = rating points × the streak multiplier (×1, +0.5 per Perfect or G
 
 ### Screens
 
-1. Title and select screen: **Drive Home**, **Endless**, **Tutorial**.
+1. Title and select screen: **Drive Home**, **Endless**, **Tutorial**. Built as the D2 "Live Scenery" design (`mockups/title-live-scenery/`): the live 3D view sits in a framed box on the right, dithered in the scenery's duotone, with hazard tags on the next hazards (stacked, nearest first) or ROUTE CLEAR; boot lines (route, hazard count, radio link); clickable mode buttons (click again to start) and CONTROLS; scenery chips; the mode and difficulty blurbs.
+   - **Demo** (ported from the `demo-hud-ghost-inputs` branch; `sim/bot.ts`, `CONFIG.bot`): after 10 s with no key, click or Echo Show input on the title screen, the car drives itself round a Drive Home road with obstacles, at about 60 km/h, played like a person rather than a robot: each key press lands a reaction time late (40–170 ms, now and then 260–480 ms), so ratings come out PERFECT, GREAT, GOOD and the odd MISS; sync drains like a run but never below 60; about one obstacle in four in its lane is missed and hit. It never hits an oncoming car (a head-on would end it), keeps one oncoming car in three so it can overtake, and slow traffic queues behind it. It shows the full driving HUD, including the rank meter: the bot's key presses light the key boxes like a player's (stick taps stay lit 150 ms), and the clock counts down but never ends the run. A "DEMO · PRESS ANY KEY TO PLAY" strip sits at the top centre. Each lap is a new road in the next scenery. Any key or click, or a scenery pick on the Echo Show, goes back to the title screen in the picked scenery and does nothing else.
 2. Calibration check (before Drive Home and Endless; the Tutorial skips it): each player presses their key, and the game shows it light up. Starts the run by itself 1.2 s after all four have pressed. Skippable with Enter.
 3. Tutorial (picked from the select screen): a scripted pull-away and first gear change, about 20 s.
 4. Driving (mockup A), with rating pops (mockup B) and drunk effects (mockup C).
 5. Breakdown and repair (Drive Home).
 5b. Homecoming cutscene (Drive Home, on reaching home; about 11 s, Enter skips): fade to black, "You made it home." Then you're standing by the car, and the lit building is a pub, The Last Orders: "This isn't home. It's the pub." The camera turns to the car, totalled round the car-park lamp post, whatever happened on the drive: "You never left the car park. You were never fit to drive." The end screen then reads HOME SAFE? with "You never made it home. Your car is totalled outside the pub." The clock and score freeze when home is reached.
-6. End screen: result, score, best streak, the latest player most often, the breathalyser (peak BAC and SDLP verdict), **what cost you** (the causes that lost the most sync or health, worst first), and "Don't drink and drive."
+6. End screen: the E3 rank screen (`mockups/end-screen-rank/`), over the last frame dithered like the title. It shows the outcome (HOME SAFE? keeps the twist line), the mode · scenery · difficulty, three **graded criteria** per mode, up to three bonus/penalty lines, the **crew** (each player's timing % and rank, the late player ringed), the **overall rank**, the mode's **challenge**, the **total**, and "Don't drink and drive." The total counts up and the grades stamp in.
+
+### Drunk ranks
+Five ranks, best to worst: **S**OBER, **A**DDLED, **B**OOZY, **C**OOKED, **D**ROP-DEAD DRUNK, always shown as the big letter followed by the rest of the word (`sim/rank.ts`, thresholds in `CONFIG.rank`).
+- **Live:** the IN SYNC scoreboard shows the current rank, one rank per 20% of sync (100–80 S, 80–60 A, 60–40 B, 40–20 C, under 20 D), with tick marks on the bar.
+- **Drive Home criteria:** TIME left if home (S ≥ 40% of the clock, A ≥ 25%, B ≥ 10%, C > 0), otherwise DISTANCE (B ≥ 90%, C ≥ 60%, else D); LANE WEAVING (S < 15 cm, A < 25, B < 45, C < 80); PEAK BAC (the same 20% bands as the meter). Challenge: stay under the limit (peak BAC < 0.08%).
+- **Endless criteria:** DISTANCE (S ≥ 3 km, A ≥ 2, B ≥ 1, C ≥ 500 m); LEVEL REACHED (S ≥ 8, A ≥ 6, B ≥ 4, C ≥ 2); AVERAGE SYNC (20% bands). Challenge: survive to level 5.
+- **Crew:** each player's timing % = the sync events they took part in, minus the Misses where they were late (S ≥ 90, A ≥ 80, B ≥ 65, C ≥ 50). A player who took part in no events (a short run) gets 0%, rank D.
+- **Overall:** the mean of the three criteria (S = 4 … D = 0) rounded down; a head-on crash is always D.
+- **Bonuses:** Drive Home +500 no stalls; both modes +100 per best-streak step, +500 no head-on, −2,000 head-on; Endless +100 per level reached. Total = score + bonuses.
 
 While driving, the HUD lists what just lost points under the clock (top left): each Miss with its sync cost and any streak it broke, and each hit with its health cost. Lines fade after 8 s.
 
@@ -269,16 +279,18 @@ The sim runs on a fixed 60 Hz tick and exposes a plain state object; render and 
 ### Echo Show radio and scenery
 
 - The Echo Show 8 opens `radio.html?topic=<topic>` in Silk. The game runs with the same `?topic=<topic>`. Without `?topic=` the game never connects.
-- Transport: the same as `public/relay-test.html` (ntfy.sh topic, POST to send, `EventSource` on `/sse` to listen, JSON inside `message`). The game is the "laptop" role and the Show is the "Echo Show" role. relay-test still works against the real game.
-- Show → game: `{type:'choice', scenery}` sets the scenery (forest, snow, mountain, desert, city). It rebuilds the world on the title screen; mid-run, the next run picks it up. `{type:'home'}` (the radio's HOME button) does the same as Esc. `{type:'ping', id}` gets `{type:'pong', id}` back.
-- Game → Show: `{type:'drunk', d}`. d is rounded to 0.1, sent only when it changes, at most once a second (`CONFIG.echo`), and 0 when not playing.
+- Transport: a free public MQTT broker over secure WebSockets (`wss://broker.emqx.io:8084/mqtt`, MQTT topic `bac-to-the-future/<topic>`, plain JSON payloads; override with `?broker=` on both pages). Same message shapes as `public/relay-test.html`; the game is the "laptop" role and the Show the "Echo Show" role. It replaced ntfy.sh on 28 Nov: ntfy's free tier allows only 250 messages per 12 h per internet address, and the laptop and Show share one address, so a day of testing locked the link out. relay-test.html still uses ntfy, so it no longer talks to the game. The game only loads the MQTT library when `?topic=` is set. One-way delay measured at about 110 ms.
+- Show → game: `{type:'choice', scenery}` sets the scenery (forest, snow, mountain, desert, city). It rebuilds the world on the title screen; mid-run it never changes the world, the next run picks it up. The radio switches to that scenery's station as soon as the button is tapped, either way. `{type:'ambience'}` (the radio's RAIN button) does the same as T. `{type:'ping', id}` gets `{type:'pong', id}` back.
+- Game → Show: `{type:'scenery', scenery}` whenever the built world's scenery changes (so the radio plays XMAS FM in the snow), `{type:'rain', on}` whenever rain/thunder sound is turned on or off (T or the RAIN button), and `{type:'drunk', d}`. The game owns these states; the Show only displays them. When the Show (re)connects it sends `{type:'hello'}` and the game resends scenery and rain, so the two can't get out of step. d is rounded to 0.1, sent only when it changes, at most once a second (`CONFIG.echo`), and 0 when not playing.
 - The radio is a generated WebAudio loop (no files). As d rises it gets pitch wobble and drift, a harder waveshaper, a muffled and drifting low-pass, static (≈0.4·d²), drums slipping up to 120 ms behind the band, and dropouts above d = 0.7. Its constants are at the top of `radio.html`.
 - Scenery is render-only (`render/scene.ts` `LOOKS`). The sim doesn't change.
+- Each scenery has its own props (`render/scenery.ts`, all instanced): forest has mixed pines and round trees, bushes, rocks, logs, fences and DEER signs; snow has snow banks, capped pines, snow poles, frozen lakes with lit cabins and snowmen; mountain has a cliff face, guard rail, boulders, ROCKS signs and tunnels under its peaks; desert has cacti, telephone wires, a neon EAT diner, mesas, tumbleweeds, moon and stars; neon city has lit windows, rooftop billboards, sidewalks, traffic lights, gantry signs and wet-road glints. All have cat's eyes on the centre line.
 - Obstacles look different per scenery, with the same sizes, damage and physics (`makeObstacle`, `HAZARD_NAME`). Snow: pothole → BLACK ICE, fallen tree → SNOWDRIFT, cars with snowy roofs. Mountain: tree → ROCKFALL. Desert: tree → SAND DRIFT, dusty cars. Neon city: pothole → OPEN MANHOLE, tree → BARRIER, cars with neon underglow. The HUD warning and the end screen use the scenery's names; the sim keeps recording the forest names.
-- The radio has 3 stations, changed with SEEK ◀ ▶ on the Show: SYNC FM (the original loop), BEER FM ("Driving in my car right after a beer", notes taken from onlinesequencer.net/4767471, demo use only) and NEON 88 (synthwave). The drunk distortion applies to all of them.
+- Each scenery has its own radio station; the radio tunes to it whenever the game reports a scenery change. Forest: BEER FM (the full "ASGORE runs over dess with truck" fan MIDI by Danny0117 on itch.io, lead + violin + bass + drums, 2.5 min, demo use only). Snow: XMAS FM (Jingle Bells and We Wish You a Merry Christmas, public domain). Mountain: PEAK FM 94.1 (original, D dorian pan flute over open-fifth drones, 84 BPM). Desert: MIRAGE 99.9 (original spaghetti-western, E Phrygian dominant twang guitar and whistle, 76 BPM). Neon city: NEON 88 (synthwave). SYNC FM (the original loop) plays until the game first reports in. SEEK ◀ ▶ steps through all six until the next scenery change. The drunk distortion applies to all of them.
+- The keys table lives in a controls popup (C) instead of on the title. While driving, the four key boxes stay small and dim until a player is needed. Rain and thunder are quieter and softer.
 - The title screen is a left-hand panel, so the picked scenery shows on the right, with its name in the bottom-right corner.
 - `radio.html` looks like a retro car stereo: power knob, amber LCD that wobbles and scrambles with d, tuning needle, 5 scenery presets, ping/log behind SERVICE.
-- Unverified: ntfy.sh free-tier message cap, and how well Silk handles WebAudio and EventSource on the Show 8.
+- Unverified: MQTT over WebSockets on the Show 8's Silk browser (it is Chromium-based, so expected to work), and the public broker's uptime on the day. Anyone who knows the topic can read or send on it: use a random `?topic=`.
 
 ### Tuning constants
 

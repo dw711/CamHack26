@@ -19,6 +19,8 @@
     "mute": ["KeyN"],
     "difficulty": ["KeyH"],
     "scenery": ["KeyV"],
-    "title": ["Escape"]
+    "title": ["Escape"],
+    "controls": ["KeyC"],
+    "ambience": ["KeyT"]
   }
 }

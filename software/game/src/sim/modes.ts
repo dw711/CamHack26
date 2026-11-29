@@ -1,3 +1,4 @@
+import { rankRun } from './rank';
 import { CONFIG } from './config';
 import { startRepair } from './repair';
 import { rand, spawnObstacles } from './route';
@@ -66,15 +67,18 @@ export function end(s: GameState, outcome: Outcome): void {
     }
   }
   const distance = Math.min(s.car.z, s.route.length);
+  // Endless: 1 point per metre plus sync points. Drive Home: sync points plus 100 per second left.
+  const score = s.mode === 'endless' ? Math.round(distance) + s.syncPoints : s.syncPoints + secondsLeft * CONFIG.secondsLeftPoints;
+  const sdlp = sdlpCm(s);
   s.result = {
     outcome,
-    // Endless: 1 point per metre plus sync points. Drive Home: sync points plus 100 per second left.
-    score: s.mode === 'endless' ? Math.round(distance) + s.syncPoints : s.syncPoints + secondsLeft * CONFIG.secondsLeftPoints,
+    score,
     bestStreak: s.bestStreak,
     mostLate,
     peakBac: s.peakBac,
-    sdlpCm: sdlpCm(s),
+    sdlpCm: sdlp,
     distance,
+    ...rankRun(s, outcome, score, distance, s.peakBac, sdlp),
   };
   s.phase = 'ended';
 }

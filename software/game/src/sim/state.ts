@@ -1,3 +1,5 @@
+import type { Bot } from './bot';
+import type { Bonus, CrewGrade, Grade, Rank } from './rank';
 // GameState: the contract between sim and render/HUD. The sim writes it every tick;
 // render and HUD only read it. Change only with both software people agreeing.
 
@@ -110,9 +112,17 @@ export interface Result {
   peakBac: number;
   sdlpCm: number;
   distance: number;
+  // End-screen ranks (sim/rank.ts)
+  grades: Grade[];
+  crew: CrewGrade[];
+  rank: Rank;
+  bonuses: Bonus[];
+  total: number;
+  challenge: { text: string; met: boolean };
 }
 
-export type Mode = 'driveHome' | 'endless' | 'tutorial';
+// demo: the title-screen attract loop, all four roles played by the computer (sim/bot.ts).
+export type Mode = 'driveHome' | 'endless' | 'tutorial' | 'demo';
 /** Easy adds a warm-up, lane assist and forgiving stalls (CONFIG.easy). Hard is the spec as written. */
 export type Difficulty = 'easy' | 'hard';
 
@@ -147,6 +157,10 @@ export interface GameState {
   ratings: RatingEvent[]; // newest last, capped
   nextRatingId: number;
   lateCounts: Record<Role, number>;
+  roleTally: Record<Role, { events: number; late: number }>; // per player: sync events taken part in, and Misses where they were late
+  stalls: number;
+  syncSum: number; // sum of sync over playing ticks, for the Endless average
+  syncTicks: number;
 
   pullAwayClutchUpAt: number | null;
   shiftRatedThisClutch: boolean; // only the first shift per clutch press is rated
@@ -178,6 +192,7 @@ export interface GameState {
   losses: Loss[]; // what lost points, newest last, capped (sim/losses.ts)
   nextLossId: number;
   lossTally: Record<string, { count: number; sync: number; car: number }>; // by cause, whole run
+  bot: Bot | null; // computer co-driver playing every role (the title-screen demo)
   /** Set at a head-on crash: when, how fast we were going (km/h), and which oncoming car. */
   headOn: { at: number; speed: number; otherId: number } | null;
 }

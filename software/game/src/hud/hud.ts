@@ -8,6 +8,7 @@ import { bac, drunkenness, inputDelayMs } from '../sim/drunk';
 import type { GameState, Obstacle, RatingEvent, Role } from '../sim/state';
 import { REPAIR_KEYS } from '../sim/repair';
 import { multiplier } from '../sim/sync';
+import { RANKS, syncRank, type Rank } from '../sim/rank';
 import { Speedo } from './speedo';
 import { CueBar } from './cue';
 import type { RenderFx } from '../render/scene';
@@ -19,6 +20,7 @@ const ROLES: { role: Role; label: string; caps: () => string }[] = [
   { role: 'clutch', label: 'CLUTCH', caps: () => keyLabel('clutch') },
 ];
 const POP_MS = 950;
+const GHOST_MIN_MS = 150; // demo: shortest time a ghost key press stays lit
 const LOSS_SHOW_MS = 8000; // how long a lost-points line stays under the clock
 const LOSS_FADE_MS = 1500; // it fades out over its last this-many ms
 const LOSS_LINES = 5; // most lines shown at once
@@ -46,6 +48,8 @@ export class Hud {
   private syncPct: HTMLDivElement;
   private syncFill: HTMLDivElement;
   private bacBox: HTMLDivElement;
+  private rankWord: HTMLDivElement;
+  private shownRank: Rank | null = null;
   private bacText: HTMLDivElement;
   private bacTag: HTMLDivElement;
   private score: HTMLDivElement;
@@ -57,6 +61,7 @@ export class Hud {
   private hint: HTMLDivElement;
   private boxes = new Map<Role, HTMLDivElement>();
   private boxNames = new Map<Role, HTMLDivElement>();
+  private heldAt = new Map<Role, number>(); // demo: when each box was last held, so one-tick bot taps stay visible
   private pops: HTMLDivElement;
   private shownPops = new Set<number>();
   private debug: HTMLPreElement;
@@ -76,6 +81,7 @@ export class Hud {
     this.healthFill = el('div', 'health-fill', hb);
     this.clockLabel = el('div', 'clock-label', tl, 'DRIVE HOME SAFE');
     this.clock = el('div', 'clock', tl, '');
+    el('div', 'esc-hint', tl, 'ESC · MENU');
     this.lossList = el('div', 'losses', tl);
 
     const sb = el('div', 'scoreboard', this.root);
@@ -84,6 +90,11 @@ export class Hud {
     this.syncPct = el('div', 'sb-pct', top, '80%');
     const bar = el('div', 'sb-bar', sb);
     this.syncFill = el('div', 'sb-fill', bar);
+    // Drunk rank: one rank per 20% of sync (sim/rank.ts), shown as a big letter and the rest of the word.
+    const rk = el('div', 'sb-rank', sb);
+    el('div', 'sb-rank-label', rk, 'RANK');
+    this.rankWord = el('div', 'sb-rank-word', rk);
+    this.rankWord.innerHTML = '<b></b><span></span>';
     this.bacBox = el('div', 'sb-bac', sb);
     this.bacText = el('div', 'sb-bac-text', this.bacBox, 'BAC 0.05%');
     this.bacTag = el('div', 'sb-bac-tag', this.bacBox, 'UNDER LIMIT');
@@ -121,6 +132,7 @@ export class Hud {
   }
 
   update(s: GameState, fx: RenderFx, now: number, fps: number, wanted: Role[] = []): void {
+    this.root.classList.toggle('demo', s.mode === 'demo'); // ghost presses glow brighter (style.css)
     const d = drunkenness(s.sync);
     const health = Math.round(s.health);
     set(this.healthLabel, `CAR ${health}%`);
@@ -142,6 +154,18 @@ export class Hud {
     const sync = Math.round(s.sync);
     set(this.syncPct, `${sync}%`);
     this.syncFill.style.width = `${s.sync}%`;
+    const rank = syncRank(s.sync);
+    if (rank !== this.shownRank) {
+      this.shownRank = rank;
+      this.rankWord.className = `sb-rank-word rk${rank}`;
+      this.rankWord.querySelector('b')!.textContent = RANKS[rank].letter;
+      this.rankWord.querySelector('span')!.textContent = RANKS[rank].rest;
+      // Restart the stamp so each change of rank is felt.
+      const b = this.rankWord.querySelector('b')!;
+      b.classList.remove('stamp');
+      void b.offsetWidth;
+      b.classList.add('stamp');
+    }
     const b = bac(d);
     set(this.bacText, `BAC ${b.toFixed(2)}%`);
     const over = b > CONFIG.bacLimit;
@@ -177,12 +201,20 @@ export class Hud {
       stick: s.raw.shiftUp || s.raw.shiftDown,
       clutch: s.raw.clutch,
     };
+    if (s.mode === 'demo') {
+      // The bot taps the stick for a single 16 ms tick; keep each ghost press lit long enough to see.
+      for (const { role } of ROLES) {
+        if (held[role]) this.heldAt.set(role, now);
+        else if (now - (this.heldAt.get(role) ?? -Infinity) < GHOST_MIN_MS) held[role] = true;
+      }
+    }
     for (const { role, label } of ROLES) {
       const box = this.boxes.get(role)!;
       const missed = lastMiss?.late === role;
       box.classList.toggle('held', held[role]);
       box.classList.toggle('miss', missed);
       box.classList.toggle('want', wanted.includes(role) && !held[role]);
+      box.classList.toggle('cue', this.cue.role === role);
       set(this.boxNames.get(role)!, missed ? `${label} ✕` : label);
     }
 
@@ -289,7 +321,8 @@ export class Hud {
     const rootBox = this.root.getBoundingClientRect();
     const kb = box.getBoundingClientRect();
     const scale = rootBox.width / 1280;
-    p.style.left = `${(kb.left - rootBox.left) / scale + kb.width / scale / 2 - 110}px`;
+    // Clamped inside the 1280 px stage: the key boxes sit at the right edge.
+    p.style.left = `${Math.min(1280 - 228, Math.max(8, (kb.left - rootBox.left) / scale + kb.width / scale / 2 - 110))}px`;
     p.style.top = `${(kb.top - rootBox.top) / scale - 150}px`;
     window.setTimeout(() => p.remove(), POP_MS);
   }
