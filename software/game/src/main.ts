@@ -5,6 +5,7 @@ import { Sound } from './audio/audio';
 import { Hud } from './hud/hud';
 import { Keyboard, type DebugKey } from './input/keyboard';
 import { Effects } from './render/effects';
+import { drawInterpolated, snapshot, type Snapshot } from './render/interpolate';
 import { World } from './render/scene';
 import { Calibration } from './screens/calibration';
 import { Screens } from './screens/screens';
@@ -98,6 +99,7 @@ const TICK_MS = 1000 / CONFIG.tickHz;
 let last = performance.now();
 let acc = 0;
 let fps = 60;
+let prevTick: Snapshot | null = null; // the moving values before the latest tick, for smooth drawing
 
 function frame(now: number): void {
   const dtMs = Math.min(250, now - last);
@@ -110,9 +112,15 @@ function frame(now: number): void {
     let simNow = now - acc;
     while (acc >= TICK_MS && state.phase === 'playing') {
       simNow += TICK_MS;
+      prevTick = snapshot(state);
       step(state, keyboard.drain(simNow), TICK_MS / 1000, simNow);
       acc -= TICK_MS;
     }
+  } else if (state.phase === 'crashing') {
+    // Head-on crash: the sim only waits out the animation; keys do nothing until the end screen.
+    acc = 0;
+    keyboard.clear();
+    step(state, [], 0, now);
   } else {
     acc = 0;
     if (state.phase !== 'paused') keyboard.clear();
@@ -120,7 +128,8 @@ function frame(now: number): void {
 
   if (calibration.update(state.phase === 'calibrate', now)) restart(false);
 
-  world.render(state, now);
+  // Draw partway between the last two ticks (acc / TICK_MS of the way), so motion is smooth at any refresh rate.
+  drawInterpolated(state, prevTick, acc / TICK_MS, () => world.render(state, now));
   sound.update(state, world.fx, now);
   effects.update(state, now);
   hud.setVisible(state.phase === 'playing' || state.phase === 'paused');

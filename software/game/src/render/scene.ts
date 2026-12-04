@@ -5,12 +5,12 @@ import { CONFIG } from '../sim/config';
 import { drunkenness, effectLevels } from '../sim/drunk';
 import { makeRng } from '../sim/route';
 import type { GameState, Obstacle, Route } from '../sim/state';
+import { CrashScene } from './crash';
 
 export const RENDER_W = 320;
 export const RENDER_H = 180;
 
 const C = {
-  night: 0x0c1210,
   fog: 0x1c2a25,
   ground: 0x111a16,
   road: 0x2a302d,
@@ -132,6 +132,13 @@ export class World {
   private wipers: THREE.Group[] = [];
   private nextFlash = 4000;
   private thunderAt: number | null = null;
+  // Camera inertia state (see CONFIG.camera). Reset by setRoute so a new run starts level.
+  // Ground that follows the car, so the world has no edge however far Endless goes.
+  private ground: THREE.Mesh | null = null;
+  // Head-on crash cinematic, and the cockpit meshes it hides while it plays.
+  private crash = new CrashScene();
+  private cockpitParts: THREE.Object3D[] = [];
+  private inertia = { ready: false, last: 0, yaw: 0, roll: 0, pitch: 0, prevYaw: 0, prevSpeed: 0 };
   readonly fx: RenderFx = { flashUntil: 0, thunderIn: null, thunderAt: null };
 
   constructor(canvas: HTMLCanvasElement) {
@@ -139,7 +146,9 @@ export class World {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(RENDER_W, RENDER_H, false);
-    this.scene.background = new THREE.Color(C.night);
+    // Sky and fog share one colour, so distant road and trees fade into the sky
+    // instead of showing up as lighter shapes against a darker sky.
+    this.scene.background = new THREE.Color(C.fog);
     this.scene.fog = this.fog;
     this.scene.add(this.hemi, this.worldGroup, this.rig);
     this.rig.add(this.camera);
@@ -167,6 +176,8 @@ export class World {
     this.camera.add(this.rain);
 
     this.buildCockpit();
+    this.cockpitParts = this.camera.children.filter((c) => c !== this.rain);
+    this.scene.add(this.crash.group);
   }
 
   private spawnDrop(i: number, y: number, r: () => number = Math.random): void {
@@ -245,16 +256,20 @@ export class World {
       c.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
     }
     this.obstacleMeshes.clear();
+    this.inertia.ready = false;
+    this.crash.stop();
     this.line = new Centreline(route);
     const L = this.line;
     const end = L.end - 2;
     const hw = CONFIG.roadHalfWidth;
     const r = makeRng(route.seed + 99);
 
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), lambert(C.ground));
+    // 1200 m across is well past the camera's far plane (400 m); render() keeps it centred on the car.
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), lambert(C.ground));
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.02;
     this.worldGroup.add(ground);
+    this.ground = ground;
     this.worldGroup.add(new THREE.Mesh(ribbon(L, -80, end, -hw - 0.4, hw + 0.4, 0, 4), lambert(C.road)));
     this.worldGroup.add(new THREE.Mesh(ribbon(L, -80, end, -0.07, 0.07, 0.01, 1, 3, 4), basic(C.line)));
     this.worldGroup.add(new THREE.Mesh(ribbon(L, -80, end, -hw, -hw + 0.12, 0.01, 4), basic(C.edge)));
@@ -412,7 +427,9 @@ export class World {
     // Driver sits on the right of the car (UK right-hand drive).
     const p = L.at(car.z, car.x + 0.35);
     this.rig.position.set(p.x, 0, p.z);
-    this.rig.rotation.y = p.h - car.heading;
+    this.ground?.position.set(p.x, -0.02, p.z);
+    const lean = this.updateInertia(p.h - car.heading, car.speed, now);
+    this.rig.rotation.y = lean.yaw;
 
     const t = now / 1000;
     const hitAge = now - s.lastHitAt;
@@ -422,7 +439,26 @@ export class World {
     const dip = hitAge < 300 ? Math.sin((hitAge / 300) * Math.PI) * 0.06 * s.lastHitSeverity : 0;
     const shudder = car.lugging ? 0.006 : 0;
     this.camera.position.set((Math.random() - 0.5) * shake, 1.15 + (Math.random() - 0.5) * (shake + shudder), 0);
-    this.camera.rotation.set(-0.04 - dip, 0, (fx.rollDeg * Math.PI) / 180 * Math.sin(t * 0.7) + (Math.random() - 0.5) * shake * 0.5);
+    this.camera.rotation.set(
+      -0.04 - dip + lean.pitch,
+      0,
+      (fx.rollDeg * Math.PI) / 180 * Math.sin(t * 0.7) + (Math.random() - 0.5) * shake * 0.5 + lean.roll,
+    );
+
+    // Head-on crash: cut to the chase camera (render/crash.ts) until the run is restarted.
+    const crashing = s.headOn !== null;
+    if (crashing && !this.crash.active) {
+      const at = L.at(car.z, car.x);
+      this.crash.start({ x: at.x, z: at.z, yaw: at.h - car.heading, speedKmh: s.headOn!.speed }, now);
+    } else if (!crashing && this.crash.active) this.crash.stop();
+    for (const c of this.cockpitParts) c.visible = !crashing;
+    if (crashing) {
+      // The camera sits in the rig, so take out the rig's turn and place the camera in world terms.
+      this.rig.rotation.set(0, 0, 0);
+      this.rig.updateMatrixWorld(true);
+      this.camera.rotation.set(0, 0, 0);
+      this.crash.update(now, this.camera, this.rig.position);
+    }
 
     // Cockpit animation.
     this.wheel.rotation.z = -car.steer * 1.4;
@@ -483,10 +519,44 @@ export class World {
     this.updateLightning(now, d);
     const flash = now < this.fx.flashUntil;
     this.hemi.intensity = flash ? 4 : 1.1;
-    (this.scene.background as THREE.Color).setHex(flash ? 0x5a6a70 : C.night);
-    this.fog.color.setHex(flash ? 0x6a7f86 : C.fog);
+    // Sky and fog change together, so the horizon never shows a seam, even in a flash.
+    const skyHex = flash ? 0x6a7f86 : C.fog;
+    (this.scene.background as THREE.Color).setHex(skyHex);
+    this.fog.color.setHex(skyHex);
 
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /**
+   * Camera inertia, drawing only. Smoothly follows the car's yaw, and works out the body's
+   * lean (roll, outward in turns) and dip (pitch, nose down on the brakes) from the car's
+   * sideways and forward acceleration. Uses real frame time, so it feels the same at any
+   * refresh rate.
+   */
+  private updateInertia(targetYaw: number, speedKmh: number, now: number): { yaw: number; roll: number; pitch: number } {
+    const ci = this.inertia;
+    const k = CONFIG.camera;
+    if (!ci.ready) Object.assign(ci, { ready: true, last: now, yaw: targetYaw, roll: 0, pitch: 0, prevYaw: targetYaw, prevSpeed: speedKmh });
+    const dt = Math.min(0.1, (now - ci.last) / 1000);
+    ci.last = now;
+    if (dt > 0) {
+      // Exponential smoothing: move a fraction of the way to the target each frame.
+      const follow = (lag: number) => (lag > 0 ? 1 - Math.exp(-dt / lag) : 1);
+      const clamp = (x: number, m: number) => Math.max(-m, Math.min(m, x));
+      const v = speedKmh / 3.6;
+      const sideAccel = v * ((targetYaw - ci.prevYaw) / dt); // m/s^2, + = force to the left
+      const forwardAccel = (speedKmh - ci.prevSpeed) / 3.6 / dt; // m/s^2, + = speeding up
+      // Turning left pushes the body right (outward), so roll right, and vice versa.
+      const rollTarget = clamp(-sideAccel * k.rollPerAccel, k.maxRoll);
+      // Braking tips the nose down (negative pitch looks down); accelerating lifts it slightly.
+      const pitchTarget = clamp(forwardAccel * k.pitchPerAccel, k.maxPitch);
+      ci.yaw += (targetYaw - ci.yaw) * follow(k.yawLagS);
+      ci.roll += (rollTarget - ci.roll) * follow(k.leanLagS);
+      ci.pitch += (pitchTarget - ci.pitch) * follow(k.leanLagS);
+    }
+    ci.prevYaw = targetYaw;
+    ci.prevSpeed = speedKmh;
+    return { yaw: ci.yaw, roll: ci.roll, pitch: ci.pitch };
   }
 
   /** How far a hit obstacle has been shoved (road metres) and turned, easing out over ~1 s. */

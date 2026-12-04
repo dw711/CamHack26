@@ -227,6 +227,28 @@ describe('steering', () => {
     expect(h.s.car.heading).toBeCloseTo(heading, 3); // unchanged on a straight road
     expect(h.s.car.x).toBeGreaterThan(x); // still moving right
   });
+
+  it('is grip-limited: full lock turns the car less sharply at high speed', () => {
+    // How much heading 0.3 s of full right lock adds at a held speed (gear chosen to suit it).
+    const turn = (kmh: number, gear: number) => {
+      const h = harness();
+      h.s.sync = 100;
+      Object.assign(h.s.car, { connected: true, speed: kmh, gear });
+      h.key('gas', true, 10);
+      h.key('steerRight', true, 100);
+      h.until(1000); // wheel fully over
+      const before = h.s.car.heading;
+      h.until(1300);
+      return h.s.car.heading - before;
+    };
+    const slow = turn(50, 3);
+    const fast = turn(120, 4);
+    expect(fast).toBeGreaterThan(0);
+    expect(fast).toBeLessThan(slow); // tightest radius grows as v^2 / grip
+    // The tightest bend (143 m) can't be held at 120 km/h: full lock bends less than the road.
+    const v = 120 / 3.6;
+    expect(CONFIG.gripLateral / (v * v)).toBeLessThan(0.007);
+  });
 });
 
 describe('multi-gear shift', () => {
@@ -391,5 +413,42 @@ describe('anti-farming', () => {
     h.key('shiftDown', true, 1200); // 600 ms after the clutch
     h.until(1500);
     expect(h.s.ratings.filter((r) => r.kind === 'gear').map((r) => r.rating)).toEqual(['PERFECT', 'MISS']);
+  });
+});
+
+describe('road sections', () => {
+  it('alternates straights and bends, with one marker per bend', () => {
+    const r = generateRoute(7);
+    const kinds = r.chunks.slice(2, 16).map((c) => Math.sign(c.curvature));
+    // Within a bend the direction never flips chunk to chunk.
+    for (let i = 1; i < kinds.length; i++) if (kinds[i] !== 0 && kinds[i - 1] !== 0) expect(kinds[i]).toBe(kinds[i - 1]);
+    // Every marker sits 30 m before the first chunk of a bend.
+    for (const m of r.markers) {
+      const i = Math.round((m.z + 30) / 100);
+      expect(r.chunks[i].curvature).not.toBe(0);
+      expect(r.chunks[i - 1].curvature).toBe(0);
+    }
+  });
+});
+
+describe('head-on crash', () => {
+  it('ends the run as HEAD-ON CRASH after the crash animation, in Drive Home and Endless', () => {
+    for (const mode of ['driveHome', 'endless'] as const) {
+      const s = createState(5, 0, mode);
+      s.route.markers = [];
+      startRun(s, 0);
+      Object.assign(s.car, { connected: true, speed: 60, gear: 3, x: 1.75, z: 200 });
+      s.route.obstacles = [{ id: 99, kind: 'oncoming', z: 201, x: 1.75, w: 1.8, speed: -45, hit: false }];
+      const health = s.health;
+      step(s, [], DT, 1000);
+      expect(s.phase).toBe('crashing');
+      expect(s.headOn?.speed).toBeCloseTo(60, 0);
+      expect(s.health).toBe(health); // no damage: the run simply ends
+      step(s, [], 0, 1000 + CONFIG.headOnAnimMs - 1);
+      expect(s.phase).toBe('crashing');
+      step(s, [], 0, 1000 + CONFIG.headOnAnimMs);
+      expect(s.phase).toBe('ended');
+      expect(s.result?.outcome).toBe('HEAD-ON CRASH');
+    }
   });
 });

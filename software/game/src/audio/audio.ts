@@ -17,6 +17,7 @@ export class Sound {
   private engineFilter!: BiquadFilterNode;
   private lastRatingId = 0;
   private lastHitAt = -1e9;
+  private lastHeadOnAt = -1e9;
   private lastThunderAt: number | null = null;
   muted = false;
 
@@ -106,6 +107,13 @@ export class Sound {
       }
     }
 
+    // Head-on crash: a long crunch, then a two-tone siren in the distance.
+    if (s.headOn && s.headOn.at > this.lastHeadOnAt) {
+      this.lastHeadOnAt = s.headOn.at;
+      this.burst(0.7, 0.5, 'lowpass', 900);
+      for (let i = 0; i < 6; i++) this.blip(i % 2 ? 900 : 700, 0.48, 0.05, 1.2 + i * 0.5, 'triangle');
+    }
+
     if (s.lastHitAt > this.lastHitAt) {
       this.lastHitAt = s.lastHitAt;
       this.thump(0.25 + 0.6 * s.lastHitSeverity);
@@ -118,6 +126,7 @@ export class Sound {
   }
 
   reset(): void {
+    this.lastHeadOnAt = -1e9;
     this.lastRatingId = 0;
     this.lastHitAt = -1e9;
   }

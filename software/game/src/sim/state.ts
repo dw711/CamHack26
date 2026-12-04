@@ -97,7 +97,7 @@ export type Effect =
   | { kind: 'stall' };
 export type Pending = Effect & { at: number };
 
-export type Outcome = 'HOME SAFE' | 'TIME UP' | 'WRECKED' | 'END OF THE ROAD';
+export type Outcome = 'HOME SAFE' | 'OUT OF TIME' | 'WRECKED' | 'HEAD-ON CRASH' | 'END OF THE ROAD';
 
 export interface Result {
   outcome: Outcome;
@@ -119,7 +119,8 @@ export interface Repair {
 
 export interface GameState {
   mode: Mode;
-  phase: 'title' | 'calibrate' | 'playing' | 'paused' | 'ended';
+  // crashing: a head-on crash happened; the sim waits out the crash animation, then ends the run.
+  phase: 'title' | 'calibrate' | 'playing' | 'crashing' | 'paused' | 'ended';
   now: number; // ms, same clock as InputEvent.t
   runTime: number; // s since the run started
   car: CarState;
@@ -161,4 +162,6 @@ export interface GameState {
   route: Route;
   rng: number;
   result: Result | null;
+  /** Set at a head-on crash: when, how fast we were going (km/h), and which oncoming car. */
+  headOn: { at: number; speed: number; otherId: number } | null;
 }

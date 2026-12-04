@@ -73,8 +73,10 @@ export function updateCar(s: GameState, dt: number, d: number, prevSteerTarget: 
   // The wheel turns the car; released, the car keeps its heading. The road bending under
   // a car that holds its heading is what pushes it outward on curves.
   const v = car.speed / 3.6;
-  const grip = Math.min(1, v / 12);
-  const yaw = car.steer * CONFIG.maxYawRate * grip + curvatureAt(s.route, car.z) * v;
+  const grip = Math.min(1, v / 12); // drift builds up with speed
+  // Full lock = the tightest path grip allows: 1/minTurnRadius slow, gripLateral / v^2 fast.
+  const maxCurvature = v > 0 ? Math.min(1 / CONFIG.minTurnRadius, CONFIG.gripLateral / (v * v)) : 0;
+  const yaw = car.steer * v * maxCurvature + curvatureAt(s.route, car.z) * v;
   car.heading = Math.max(-CONFIG.maxHeading, Math.min(CONFIG.maxHeading, car.heading + yaw * dt));
   car.vx = v * Math.sin(car.heading) + car.drift * grip;
   const x = car.x + car.vx * dt;

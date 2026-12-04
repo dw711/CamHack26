@@ -16,7 +16,7 @@ Everything below is settled; a new session should treat it as fixed unless the t
 | Gears | 4 gears, shift up and shift down are separate inputs |
 | Input to the game | Keystrokes only. The hardware types keys; the key map is one config file so it is easy to change |
 | Renderer | three.js from scratch: primitive low-poly shapes, fixed driver's-seat camera. Game logic kept separate from rendering |
-| MANI engine | Used to generate an environment and a backup version from prompts (MANI engine prompts) |
+| MANI engine | **Dropped on Sat 28 Nov.** The MANI build looked much worse than the three.js one. Its prompts are archived in `mani/`; don't build on it |
 | Drive Home mode | Reach home before the clock runs out. Crashes drain health; at 0 the car breaks down and a 4-player repair quick-time event fixes it while the clock runs |
 | Endless mode | No clock. Crashes drain health; at 0 the run ends with the PSA |
 | Sync feedback | Rhythm-game ratings per event: Perfect, Great, Good, Miss |
@@ -67,7 +67,7 @@ Arcade physics, not a simulation.
 - **Stopping:** braking to a stop without the clutch held stalls the engine (a Miss).
 - Shifting without the clutch held is a Miss: gears grind, the car lurches and loses 10% speed.
 - No neutral and no reverse. Shift down in 1st or shift up in 4th is ignored (no penalty).
-- **Steering keeps its heading.** Holding left or right turns the car; letting go does not straighten it. The car carries on in the direction it is pointing, so the steer player straightens up by steering the other way. Turn rate is at most 0.4 rad/s at full lock, and the car can point at most 0.6 rad away from the road.
+- **Steering keeps its heading.** Holding left or right turns the car; letting go does not straighten it. The car carries on in the direction it is pointing, so the steer player straightens up by steering the other way. Steering is grip-limited: full lock bends the car's path to the tightest turn grip allows, an 8 m radius when slow and v²/6 m/s² when fast, so the tightest bend can only be held up to about 105 km/h and fast bends need braking. The car can point at most 0.6 rad away from the road.
 - Curves push the car outward, so the steer player must hold into each curve. (This falls out of the steering: the road bends away under a car that holds its heading.)
 
 ### Sync events and ratings
@@ -271,7 +271,9 @@ All in `src/sim/config.ts`, so playtesting only edits one file.
 | Endless ramp | every 20 s, windows ×0.9 each time |
 | Endless window floor | 40% of the starting window |
 | Road-edge penalty | −5 health per wheel over the line, and 4% speed |
-| Steering | 0.4 rad/s turn rate at full lock, 0.6 rad max heading |
+| Steering | grip-limited: 8 m tightest turn when slow, 6 m/s² sideways grip, 0.6 rad max heading |
+| Road shape | straights of 100–200 m alternate with bends of 100–200 m (one direction and radius each, one corner marker per bend) |
+| Camera inertia (render only) | view trails turns by 0.12 s, leans outward up to 3.4°, dips under braking up to 2.9°, settling over 0.25 s |
 | Crash speed kept / knock | see the table under Health |
 | Obstacles | 0–2 per 100 m, at least 45 m apart, first 100 m clear; oncoming car 30% per 100 m |
 | Hazard warning | 70 m |
@@ -293,34 +295,12 @@ About 22 hours from Saturday 16:00 to Sunday 14:30. Feature freeze Sunday 11:00.
 | Checkpoint Sat 22:00 | Drive Home playable start to finish on keyboard; hardware types all 7 keys | | | |
 | Sat 22:00–02:00 | Plug hardware into the game, tune thresholds | Same, plus spare electrode kits | Drunk effects, rain, fog, lightning, sound | Endless mode, select screen, end screens, breathalyser |
 | Sat 02:00–08:00 | Sleep in shifts | | | |
-| Sun 08:00–11:00 | Playtests with fresh people; re-tune | Projector and laptop test | MANI environment attempt; polish | Tune windows in `config.ts`; record a backup run |
+| Sun 08:00–11:00 | Playtests with fresh people; re-tune | Projector and laptop test | Polish | Tune windows in `config.ts`; record a backup run |
 | Sun 11:00 | Feature freeze | | | |
 | Sun 11:00–13:30 | Fix bugs only | Pack the hardware for the table | Video edit | README and submission page |
 | Sun 13:30–14:30 | Rehearse the demo 3 times; submit by 14:15 | | | |
 
-MANI work is a side track: if it isn't working by Sunday 10:00, drop it.
-
-## MANI engine prompts
-
-Use these in order. The first gives the world, the second makes it playable, the third adds our systems. Paste the whole Game rules section after prompt 3 if MANI accepts long input.
-
-**1. Environment**
-
-```
-Create a low-poly night driving environment in a PS1 style: flat-shaded polygons, low-resolution textures, dithering, thick green-black distance fog. A two-lane country road winding through pine forest, with orange sodium streetlamps every 80 m, a few fallen trees and potholes on the road, and occasional slow cars with red tail lights ahead. A thunderstorm: heavy rain, lightning flashes that light the scene for 2 frames, wet road reflections. The camera sits in the driver's seat of an old car: dark dashboard, octagonal steering wheel, two round gauges, a gear stick on the right, a rear-view mirror with a small hanging air freshener, A-pillars framing the windscreen, and two wipers.
-```
-
-**2. Playable car**
-
-```
-Make the road endless by generating road chunks ahead of the car (straights, left and right curves, hills) and remove chunks behind it. Controls: W accelerate, S brake, A and D steer (hold), Space clutch (hold), E shift up, Q shift down. The car has 4 gears with speed bands 0-30, 20-60, 45-90 and 70-130 km/h; gas only accelerates within the current band; shifting without holding Space grinds the gears and loses 10% speed. Curves push the car outward. Collisions with obstacles reduce car health from 100.
-```
-
-**3. Out-of-sync systems and HUD**
-
-```
-Add a sync value from 0 to 100 that starts at 80 and drains 1 per second. Rate each gear change by the time between Space going down and E or Q being pressed: within 100 ms PERFECT (+10), 200 ms GREAT (+6), 300 ms GOOD (+3), otherwise MISS (-15, gears grind). Let drunkenness = 1 - sync/100 and scale with it: camera roll up to 10 degrees, screen blur, black tunnel-vision vignette, yellow-brown tint, rain and fog density, and up to 300 ms delay on every key. HUD: a glowing cyan scoreboard top right with IN SYNC %, score, streak, best streak and a BAC readout (0.02% + 0.14% x drunkenness) that turns red and says OVER LIMIT above 0.08%; green car health and a countdown labelled DRIVE HOME SAFE top left; four key boxes at the bottom (STEER, GAS/BRK, STICK, CLUTCH) where a comic-book MISS! or PERFECT! burst pops beside the latest player. End screen: result, score, peak BAC and the line "Don't drink and drive."
-```
+MANI was dropped on Sat 28 Nov (see Decisions).
 
 ## Risks and fallbacks
 
@@ -344,5 +324,4 @@ None of these blocks the software team from starting; the defaults in this spec 
 - [ ] Confirm the deadline is Sunday 14:30 and the video length / format required
 - [ ] Team names against H1, H2, S1, S2
 - [ ] A sourced mapping from SDLP to equivalent BAC, or show SDLP in cm only
-- [ ] Does MANI let us export code or assets, or only host the game?
 - [ ] Projector resolution at the venue (sets the render size)

@@ -70,17 +70,24 @@ export const CONFIG = {
   // Steering and road.
   steerRate: 2.6, // wheel units per second while held
   steerCentre: 3.5,
-  maxYawRate: 0.4, // rad/s the car turns at full lock; it keeps that heading when the keys are released
+  // Grip-limited steering (ported from the MANI build). Full lock bends the car's path to the
+  // tightest turn grip allows at this speed: minTurnRadius when slow, v^2 / gripLateral when fast.
+  // So fast bends need braking. The car keeps its heading when the keys are released.
+  minTurnRadius: 8, // m, tightest turn at low speed. Smaller = sharper slow turns
+  gripLateral: 6, // m/s^2 sideways grip. 6 holds a 143 m bend (the tightest) up to ~105 km/h; raise for more grip
   maxHeading: 0.6, // rad, most the car can point away from the road direction
   laneWidth: 3.5,
   roadHalfWidth: 3.5, // two lanes, centre line at x = 0, UK: drive in the left lane (x < 0)
   carHalfWidth: 0.9,
   verge: 7,
+  // Road shape: straight and curve sections alternate, in 100 m chunks.
+  straightSectionChunks: [1, 2] as const, // a straight lasts 100-200 m. More = calmer road
+  curveSectionChunks: [1, 2] as const, // a bend lasts 100-200 m, one direction and radius. More = longer bends
   offRoadDrag: 0.6, // fraction of speed lost per second with wheels off the road
 
   // Health.
   startHealth: 100,
-  damage: { pothole: 10, cones: 10, car: 25, oncoming: 25, tree: 35 }, // cones: not in the spec yet
+  damage: { pothole: 10, cones: 10, car: 25, oncoming: 25, tree: 35 }, // oncoming: only used if crash() is called directly; a head-on ends the run
   edgePerWheel: 5,
 
   // Crashes: keep = share of speed kept, kick = rad the car is knocked away from the obstacle.
@@ -99,6 +106,19 @@ export const CONFIG = {
   obstacleGapM: 45, // minimum distance between obstacles, so one lane is always passable
   oncomingChance: 0.3, // per 100 m
   hazardWarnM: 70, // HUD warns when something is in your lane this close
+  headOnAnimMs: 3600, // a head-on crash plays its animation this long before the end screen
+
+  // Camera inertia (render only, ported from the MANI build). The view trails the car a little
+  // when it turns, leans outward in bends and dips under braking, instead of being welded on.
+  // Each lag is a time constant: bigger = slower, floatier camera; 0 = rigid.
+  camera: {
+    yawLagS: 0.12, // how far the view trails the car when it turns
+    leanLagS: 0.25, // how quickly roll and pitch settle
+    rollPerAccel: 0.006, // rad per m/s^2 of sideways force; leans outward in turns (~2 deg at full grip)
+    pitchPerAccel: 0.004, // rad per m/s^2 of speeding up / braking; nose dips on the brakes
+    maxRoll: 0.06, // rad (~3.4 deg)
+    maxPitch: 0.05, // rad (~2.9 deg)
+  },
 } as const;
 
 export const LEFT_LANE_X = -CONFIG.laneWidth / 2;
